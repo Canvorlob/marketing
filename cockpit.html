@@ -88,8 +88,8 @@ td.n,th.n{text-align:right}
    <h2>Realit&auml;ts-Anker &mdash; Account-MER</h2>
    <div class="anchor">
     <div class="merbox"><div class="big" id="mer-val">&middot;</div><div class="lbl">Blended MER (netto+Vers.)</div></div>
-    <div class="merbox" style="background:#fff;border:1px dashed var(--line)"><div class="big" id="be-val" style="color:var(--mut);font-size:26px">1,85</div><div class="lbl">Break-even-MER</div></div>
-    <div class="merbox"><div class="big" id="db-val" style="font-size:26px;color:var(--green)">&middot;</div><div class="lbl">&euro; DB nach Werbung</div><div class="sm muted" style="margin-top:4px">Netto &times; 54,1 % &minus; Ad-Spend &middot; vor Fixkosten</div></div>
+    <div class="merbox" style="background:#fff;border:1px dashed var(--line)"><div class="big" id="be-val" style="color:var(--mut);font-size:26px">2,01</div><div class="lbl">Break-even-MER</div></div>
+    <div class="merbox"><div class="big" id="db-val" style="font-size:26px;color:var(--green)">&middot;</div><div class="lbl">&euro; DB nach Werbung</div><div class="sm muted" style="margin-top:4px">Netto &times; 49,7 % &minus; Ad-Spend &middot; vor Fixkosten</div></div>
     <div class="merbox" style="background:#fff;border:1px dashed var(--line)"><div class="big" id="k-profit" style="font-size:26px">&middot;</div><div class="lbl">Gewinn im Zeitraum (EBITDA)</div><div class="sm muted" id="k-profit-sub" style="margin-top:4px">nach anteiligen Fixkosten</div></div>
     <div class="txt">
       <div id="mer-verdict" style="font-weight:700;margin-bottom:4px">&hellip;</div>
@@ -143,17 +143,17 @@ td.n,th.n{text-align:right}
    <div class="foot">Brand/Search &amp; gemischte Assets = „PR&Uuml;FEN" (nicht kategorie-sauber). Feeds gegen Juni-Break-even.</div>
   </div>
   <div class="card">
-   <h2>Alle Kategorien &mdash; DB-Wahrheit &amp; Break-even (Ist-COGS September 2026, 01.&ndash;07.09.)</h2>
+   <h2>Alle Kategorien &mdash; DB-Wahrheit &amp; Break-even (Ist-COGS Oktober 2026, 01.&ndash;31.10.)</h2>
    <div style="overflow-x:auto"><table><thead><tr><th>Kategorie</th><th class="n">COGS %</th><th class="n">BE-MER</th><th class="n">BE-ROAS</th></tr></thead><tbody id="cat-body"></tbody></table></div>
-   <div class="foot">Monats-Snapshot (Ist-COGS <b>September 2026, 01.&ndash;07.09.</b> &mdash; nach Summersale, manuell aktualisiert, <b>nicht live</b>). COGS = echte Warenkosten aus Shopify. BE-MER = 1 &divide; Marge vor Werbung, BE-ROAS = BE-MER &times; 1,19. <b>Bettw&auml;sche bereinigt</b> (ohne Abverkaufsfarbe Hellgrau @ €25 → COGS 31,6 % statt roh 36,5 %). Accessoires/Aufbewahrung/Servietten niedriger als im Juli.</div>
+   <div class="foot">Monats-Snapshot (Ist-COGS <b>Oktober 2026, 01.&ndash;31.10.</b> &mdash; manuell aktualisiert, <b>nicht live</b>). COGS = echte Warenkosten aus Shopify; aktueller Einkaufspreis gegengerechnet (Geschirr, Gl&auml;ser, Keramikbecher, Bettw&auml;sche, Vasen: keine Abweichung &gt; 2 Prozentpunkte, daher Shopify-Ist-COGS verwendet). BE-MER = 1 &divide; Marge vor Werbung, BE-ROAS = BE-MER &times; 1,19.</div>
   </div>
  </div>
 </div>
 <script>
-// ---------- Konfiguration (Monats-Snapshot: Ist-COGS September 2026, 01.–07.09., nach Summersale) ----------
-const BEROAS={"Gläser":1.93,"Geschirr":2.50,"Keramikbecher":2.08,"Bettwäsche":2.08,"Accessoires":2.28,"Vasen":2.70,"Bloom":1.81,"Broad":2.20};
-const PORTF_MARGE=1/1.85;
-const CATS=[["Gläser",21.0,1.63,1.93],["Geschirr",41.3,2.10,2.50],["Keramikbecher",25.1,1.74,2.08],["Bettwäsche",31.6,1.75,2.08],["Accessoires",23.5,1.91,2.28],["Aufbewahrungsgläser",23.7,1.53,1.82],["Bloom (Kunstblume)",22.9,1.52,1.81],["Vasen",29.9,2.27,2.70],["Servietten",38.5,2.10,2.50]];
+// ---------- Konfiguration (Monats-Snapshot: Ist-COGS Oktober 2026, 01.–31.10.) ----------
+const BEROAS={"Gläser":2.07,"Geschirr":3.09,"Keramikbecher":2.10,"Bettwäsche":2.32,"Accessoires":2.26,"Vasen":2.49,"Bloom":1.84,"Broad":2.40};
+const PORTF_MARGE=1/2.01;
+const CATS=[["Gläser",25.1,1.74,2.07],["Geschirr",50.3,2.59,3.09],["Keramikbecher",25.7,1.76,2.10],["Bettwäsche",37.5,1.95,2.32],["Accessoires",32.4,1.90,2.26],["Aufbewahrungsgläser",24.7,1.55,1.85],["Bloom (Kunstblume)",23.8,1.55,1.84],["Vasen",26.3,2.09,2.49],["Servietten",41.9,2.27,2.70]];
 const AD="564040751856144", GADS="6107591423";
 const T_SHOP="mcp__4051df72-0308-4349-a668-8e97076eb4a2__run-analytics-query";
 const T_META="mcp__9219a61a-d6a2-4323-b804-c31ff1d9b919__ads_get_ad_entities";
@@ -194,12 +194,12 @@ function gBE(n){ n=(n||"").toLowerCase();
   if(n.includes("brand")||n.includes("search"))return null;
   if(n.includes("asset-only")&&(n.includes("bettw")||n.includes("sonstiges")))return null;
   if(n.includes("sonstiges"))return null;
-  if(n.includes("geschirr"))return 2.50; if(n.includes("bettw"))return 2.08;
-  if(n.includes("tassen")||n.includes("kannen"))return 2.08;
-  if(n.includes("vorratsgläser")||n.includes("vorratsglaeser"))return 1.82;
-  if(n.includes("accessoires"))return 2.28;
-  if(n.includes("kunstblume")||n.includes("bloom"))return 1.81;
-  if(n.includes("gläser")||n.includes("glaeser"))return 1.93;
+  if(n.includes("geschirr"))return 3.09; if(n.includes("bettw"))return 2.32;
+  if(n.includes("tassen")||n.includes("kannen"))return 2.10;
+  if(n.includes("vorratsgläser")||n.includes("vorratsglaeser"))return 1.85;
+  if(n.includes("accessoires"))return 2.26;
+  if(n.includes("kunstblume")||n.includes("bloom"))return 1.84;
+  if(n.includes("gläser")||n.includes("glaeser"))return 2.07;
   return null; }
 function gCat(n){ n=(n||"").toLowerCase();
   if(n.includes("brand")||n.includes("search"))return null;
@@ -295,10 +295,10 @@ function render(W,label,k){
   const spend=W.metaTotal+W.googleTotal;
   const netAll=W.net+(W.ship||0);                 // Umsatz netto + Versanderlöse (kommt real rein)
   const f=W.net>0?netAll/W.net:1;                  // Versand-Faktor
-  const mer=W.net/spend;                           // Entscheidungs-MER (auf net, Schwelle 1,85 – bleibt gleich)
+  const mer=W.net/spend;                           // Entscheidungs-MER (auf net, Schwelle 2,01 – bleibt gleich)
   const merAll=spend>0?netAll/spend:0;             // angezeigte MER inkl. Versand
-  const beAll=1.85*f;                              // Break-even mit demselben Faktor skaliert -> Signal unverändert
-  const db=W.net*PORTF_MARGE-spend;                // DB nach Werbung: Produktmarge (Versand ~kostenneutral -> nicht mit 54,1% bewertet)
+  const beAll=2.01*f;                              // Break-even mit demselben Faktor skaliert -> Signal unverändert
+  const db=W.net*PORTF_MARGE-spend;                // DB nach Werbung: Produktmarge (Versand ~kostenneutral -> nicht mit 49,7% bewertet)
   document.getElementById("mer-val").textContent=W.metaErr?"—":de(merAll);
   const beEl=document.getElementById("be-val"); if(beEl) beEl.textContent=de(beAll);
   const dbEl=document.getElementById("db-val"); dbEl.textContent=W.metaErr?"—":eur(db); dbEl.style.color=db>=0?"var(--green)":"var(--red)";
@@ -307,19 +307,19 @@ function render(W,label,k){
   document.getElementById("k-split").textContent=eur(W.metaTotal)+" / "+eur(W.googleTotal);
   document.getElementById("k-ord").textContent=W.orders.toLocaleString("de-DE");
   lastW=W; updateProfitCard(W);
-  let v,c; if(W.metaErr){v="⚠ Meta-Connector getrennt — bitte neu verbinden (Einstellungen → Connectors → Meta), dann oben aktualisieren. Ohne Meta sind MER & Meta-Tabelle unvollständig; Shopify & Google unten stimmen.";c="var(--red)";}else if(mer>=2.4){v="Grün — komfortabel über Break-even (~"+de(beAll)+"). Gas geben erlaubt.";c="var(--green)";}else if(mer>=1.85){v="Gelb — über Break-even, aber Puffer schrumpft. Vorsichtig skalieren.";c="var(--amber)";}else{v="Rot — unter Break-even-MER. Bremsen, Budget umschichten.";c="var(--red)";}
+  let v,c; if(W.metaErr){v="⚠ Meta-Connector getrennt — bitte neu verbinden (Einstellungen → Connectors → Meta), dann oben aktualisieren. Ohne Meta sind MER & Meta-Tabelle unvollständig; Shopify & Google unten stimmen.";c="var(--red)";}else if(mer>=2.4){v="Grün — komfortabel über Break-even (~"+de(beAll)+"). Gas geben erlaubt.";c="var(--green)";}else if(mer>=2.01){v="Gelb — über Break-even, aber Puffer schrumpft. Vorsichtig skalieren.";c="var(--amber)";}else{v="Rot — unter Break-even-MER. Bremsen, Budget umschichten.";c="var(--red)";}
   const mv=document.getElementById("mer-verdict"); mv.textContent=v; mv.style.color=c;
   // Region
   const r=W.region,tot=r.dach+r.eu,dp=tot?r.dach/tot*100:0,ep=tot?r.eu/tot*100:0;
-  const merh=m=>{if(m==null||!m)return "<b>—</b>";const cc=m>=2.4?"var(--green)":(m>=1.85?"var(--amber)":"var(--red)");return `<b style="color:${cc}">${de(m)}</b>`;};
-  const tile=(val,l,pct,ml,m,dash)=>`<div class="merbox" style="min-width:200px;${dash?'background:#fff;border:1px dashed var(--line)':''}"><div class="big" style="font-size:23px">${eur(val)}</div><div class="lbl">${l} · ${de(pct)} %</div><div class="sm muted" style="margin-top:5px">${ml}: ${merh(m)} <span class="muted">(BE 1,85)</span></div></div>`;
+  const merh=m=>{if(m==null||!m)return "<b>—</b>";const cc=m>=2.4?"var(--green)":(m>=2.01?"var(--amber)":"var(--red)");return `<b style="color:${cc}">${de(m)}</b>`;};
+  const tile=(val,l,pct,ml,m,dash)=>`<div class="merbox" style="min-width:200px;${dash?'background:#fff;border:1px dashed var(--line)':''}"><div class="big" style="font-size:23px">${eur(val)}</div><div class="lbl">${l} · ${de(pct)} %</div><div class="sm muted" style="margin-top:5px">${ml}: ${merh(m)} <span class="muted">(BE 2,01)</span></div></div>`;
   document.getElementById("region-body").innerHTML=tile(r.dach,"DACH-Umsatz",dp,"DACH-MER",r.dachMer,false)+tile(r.eu,"EU o. DACH",ep,"EU-MER",r.euMer,true)+`<div class="txt muted sm">DACH-MER = DACH-Umsatz ÷ (DE-AT-CH-Meta + gesamter Google). EU-MER = (Nicht-DACH-Umsatz × Sicherheitsfaktor 0,85) ÷ EU_-Meta-Spend.</div>`;
   // Meta
   document.getElementById("meta-body").innerHTML=W.meta.slice().sort((a,b)=>b.spend-a.spend).map(m=>{
     let be,oaf,adj,ratio,rev,rc;
     if(/^EU/i.test(m.raw)){
       const share=W.region.euMeta>0?m.spend/W.region.euMeta:1; const revV=W.region.euAttr*share; const emer=m.spend>0?revV/m.spend:0;
-      be=1.85; oaf=1; adj=emer; ratio=be>0?emer/be:0;
+      be=2.01; oaf=1; adj=emer; ratio=be>0?emer/be:0;
       rev=eur(revV)+'<sup style="color:var(--teal)" title="Nicht-DACH-Umsatz × Sicherheitsfaktor '+W.region.euSF+'">SF</sup>';
       rc=de(emer)+'<sup style="color:var(--teal)" title="geografischer MER = Nicht-DACH-Umsatz×SF ÷ EU-Spend">M</sup>';
     } else {
@@ -330,7 +330,7 @@ function render(W,label,k){
     const[a,ac]=decide(ratio); const[pt,pc,warn]=budgetCell(m.cat,ratio,W.gErr,W.catDB);
     return `<tr><td>${warn?m.name+' <span style="color:var(--red)" title="Kategorie unter Break-even">&#9888;</span>':m.name}</td><td class="muted">${m.cat}</td><td class="n">${eur(m.spend)}</td><td class="n">${rc}</td><td class="n muted">${de(be)}</td><td class="n ratio">${de(ratio)}</td><td>${chip(a,ac)}</td><td class="n">${chip(pt,pc)}</td><td class="n">${rev}</td></tr>`;
   }).join("");
-  document.getElementById("meta-foot").innerHTML='Ratio = ROAS ÷ Break-even-ROAS. <b>*</b> attributions-bereinigt (kleine Kategorien). <b>Δ Budget:</b> ≥2,2→+30 · 1,5–2,2→+20 · 1,2–1,5→+10 · 1,0–1,2→0 · 0,8–1,0→−20 · &lt;0,8→−40/Stop. Max ±30 %/Schritt, danach MER nachmessen. <b style="color:var(--red)">&#9888; = Kategorie absolut unter Break-even (Meta+Google) → nicht hochfahren, erst redundante Plattform kürzen.</b> <b style="color:var(--teal)">EU-Kampagne:</b> Umsatz = Nicht-DACH-Umsatz × Sicherheitsfaktor 0,85 (<b>SF</b>), Spalte ROAS zeigt den geografischen <b>MER</b>, Ratio = MER ÷ BE-MER 1,85.';
+  document.getElementById("meta-foot").innerHTML='Ratio = ROAS ÷ Break-even-ROAS. <b>*</b> attributions-bereinigt (kleine Kategorien). <b>Δ Budget:</b> ≥2,2→+30 · 1,5–2,2→+20 · 1,2–1,5→+10 · 1,0–1,2→0 · 0,8–1,0→−20 · &lt;0,8→−40/Stop. Max ±30 %/Schritt, danach MER nachmessen. <b style="color:var(--red)">&#9888; = Kategorie absolut unter Break-even (Meta+Google) → nicht hochfahren, erst redundante Plattform kürzen.</b> <b style="color:var(--teal)">EU-Kampagne:</b> Umsatz = Nicht-DACH-Umsatz × Sicherheitsfaktor 0,85 (<b>SF</b>), Spalte ROAS zeigt den geografischen <b>MER</b>, Ratio = MER ÷ BE-MER 2,01.';
   // Google
   document.getElementById("g-body").innerHTML=W.google.length?W.google.slice().sort((a,b)=>(b.spend||0)-(a.spend||0)).map(g=>{
     const be=gBE(g.name),gc=gCat(g.name); const sp=`<td class="n">${eur(g.spend||0)}</td>`;

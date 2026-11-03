@@ -84,7 +84,7 @@ function render(){
  // Resttage-Box laufender Monat (Stand bis gestern)
  renderMonthBox(M);
  // Tabelle
- let h='<table><tr><th class=l>Monat</th><th>Plan-Umsatz</th><th>Ist-Umsatz</th><th>Zielerreichung</th><th>Wachstum ’25</th><th>Plan-Mkt</th><th>Plan Mkt-%</th><th>Ist-Mkt</th><th>Ist Mkt-%</th><th class=l>Notiz</th></tr>';
+ let h='<table><tr><th class=l>Monat</th><th>Plan-Umsatz</th><th>Ist-Umsatz</th><th>Zielerreichung</th><th>Wachstum ’25</th><th>Plan-Mkt</th><th>Plan Mkt-%</th><th>Ist-Mkt</th><th>Ist Mkt-%</th><th style="border-left:1px solid var(--line)">Plan-COGS</th><th>Plan COGS-%</th><th>Ist-COGS</th><th>Ist COGS-%</th><th class=l>Notiz</th></tr>';
  h+=M.map(m=>{
   const has=m.ist.has, cur=m.mi===nowMi;
   const att=m.attain, attCls=!has?'':(att>=1?'good':(att>=0.9?'':'bad'));
@@ -101,12 +101,16 @@ function render(){
    +'<td style="color:var(--mut)">'+pc(m.plan.mktPct)+'</td>'
    +'<td>'+(has?eur(m.ist.mkt):'–')+'</td>'
    +'<td>'+(has?pc(m.ist.mktPct):'–')+'</td>'
+   +'<td style="border-left:1px solid var(--line)">'+eur(m.plan.cogs)+'</td>'
+   +'<td style="color:var(--mut)">'+pc(m.plan.cogsPct)+'</td>'
+   +'<td>'+(has?eur(m.ist.cogs):'–')+'</td>'
+   +'<td class="'+(has?(m.ist.cogsPct>m.plan.cogsPct?'bad':'good'):'')+'">'+(has?pc(m.ist.cogsPct):'–')+'</td>'
    +'<td class=l><button class="notebtn'+(noteHas?' has':'')+'" onclick="toggleNote('+m.mi+')">'+(noteHas?'📝':'+')+'</button>'
      +(noteHas?'<div class=notetext><div class=why>'+esc(m.note.why)+'</div>'+(m.note.loesung?'<div class=lo>→ '+esc(m.note.loesung)+'</div>':'')+'</div>':'')+'</td>'
    +'</tr>';
   let er='';
   if(OPEN===m.mi){
-   er='<tr class=noterow><td colspan=10><div class=noteedit>'
+   er='<tr class=noterow><td colspan=14><div class=noteedit>'
     +'<div class=col><label>Current trading — Why?</label><textarea id=nw>'+esc(m.note.why)+'</textarea></div>'
     +'<div class=col><label>Lösungsansätze</label><textarea id=nl>'+esc(m.note.loesung)+'</textarea></div>'
     +'<button class=save onclick="saveNote(\''+m.key+'\')">Speichern</button></div>'
@@ -116,6 +120,10 @@ function render(){
  }).join("");
  // Summenzeile
  const planMktFull=M.reduce((a,m)=>a+m.plan.mkt,0);
+ const planCogsFull=M.reduce((a,m)=>a+m.plan.cogs,0);
+ const cogsYTD=elapsed.reduce((a,m)=>a+m.ist.cogs,0);
+ const planCogsElapsed=elapsed.reduce((a,m)=>a+m.plan.cogs,0);
+ const planUmsElapsed=elapsed.reduce((a,m)=>a+m.plan.umsatz,0);
  const baseElapsed=elapsed.reduce((a,m)=>a+m.base2025.umsatz,0);
  const grYTD=baseElapsed?(istYTD-baseElapsed)/baseElapsed:0;
  h+='<tr style="border-top:2px solid var(--dark);font-weight:700;background:#f4f1ea">'
@@ -128,6 +136,10 @@ function render(){
   +'<td style="color:var(--mut)">'+pc(planFull?planMktFull/planFull:0)+'</td>'
   +'<td>'+eur(mktYTD)+'</td>'
   +'<td>'+(istYTD?pc(mktYTD/istYTD):'–')+'</td>'
+  +'<td style="border-left:1px solid var(--line)">'+eur(planCogsFull)+'</td>'
+  +'<td style="color:var(--mut)">'+pc(planFull?planCogsFull/planFull:0)+'</td>'
+  +'<td>'+eur(cogsYTD)+'</td>'
+  +'<td class="'+(istYTD&&planUmsElapsed&&(cogsYTD/istYTD)>(planCogsElapsed/planUmsElapsed)?'bad':'good')+'">'+(istYTD?pc(cogsYTD/istYTD):'–')+'</td>'
   +'<td class=l>YTD</td></tr>';
  h+='</table>';
  h+='<div style="margin-top:12px;padding:12px 15px;background:#fbf7ee;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;font-size:13.5px">'
@@ -191,6 +203,6 @@ $("uplEdit").onclick=()=>{
   .then(r=>r.json()).then(d=>{if(d.error){alert("Fehler: "+d.error);if(d.error==="unauthorized")sessionStorage.removeItem("fcpw");return;}load();}).catch(e=>alert(e));
 };
 function load(){$("stand").textContent="lädt …";fetch(W+"?z="+Date.now()).then(r=>r.json()).then(d=>{CUR=d;render();}).catch(e=>{$("stand").textContent="Fehler: "+e;});}
-$("legend").innerHTML="<b>Plan</b> = 2025-Ist-Umsatz × (1+Uplift); Plan-Budget je Kanal = Plan-Umsatz × (Kanal-Anteil 2025). <b>Ist</b> = Shopify Netto+Versand (ohne MwSt) & Meta/Google/IFM-Spend je Monat, live. <b>Zielerreichung</b> = Ist-Umsatz ÷ Plan-Umsatz. <b>Wachstum ’25</b> = Ist 2026 vs. Ist 2025. Notizen/Uplift passwortgeschützt. Die Excel-Dateien werden vom Weekly-Task parallel weiter befüllt.";
+$("legend").innerHTML="<b>Plan</b> = 2025-Ist-Umsatz × (1+Uplift); Plan-Budget je Kanal = Plan-Umsatz × (Kanal-Anteil 2025). <b>Ist</b> = Shopify Netto+Versand (ohne MwSt) & Meta/Google/IFM-Spend je Monat, live. <b>Zielerreichung</b> = Ist-Umsatz ÷ Plan-Umsatz. <b>Wachstum ’25</b> = Ist 2026 vs. Ist 2025. <b>Plan-COGS</b> = Plan-Umsatz × COGS-Quote 2025; <b>Ist-COGS</b> = Wareneinsatz live aus Shopify, <b>Ist COGS-%</b> rot = über Plan-Quote (Marge schlechter), grün = darunter. Notizen/Uplift passwortgeschützt. Die Excel-Dateien werden vom Weekly-Task parallel weiter befüllt.";
 load();
 </script></body></html>

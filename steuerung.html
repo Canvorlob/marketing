@@ -63,6 +63,12 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
  <div class=tw style="margin-top:12px"><table id=plan></table></div>
 </div>
 
+<div class=sec id=hebelSec>
+ <h2>Hebel-Check</h2>
+ <div class=h2s id=hebelSub>Was je Kategorie läuft – und was noch ungenutzt ist. Rote und gelbe Kategorien aus „Plan gegen Ist" stehen oben.</div>
+ <div class=tw><table id=hebel></table></div>
+</div>
+
 <div class=sec>
  <h2>Kategorien</h2>
  <div class=h2s>Erlaubte Quote nach Marge und Warenkorb-Effekt, im Schnitt 25 % für den Shop. Kategorien aus Sevio. Umsatz, Marge und Faktor aus den letzten 28 Tagen.</div>
@@ -156,6 +162,19 @@ function render(){
   const g=P.gesamt, ga=g.erreichung==null?null:g.erreichung>=d.regeln.planGruen?"gruen":g.erreichung>=d.regeln.planGelb?"gelb":"rot";
   document.getElementById("planTiles").innerHTML=[["Plan Monat",eur(g.plan),"Sevio-Forecast"],["Ist bisher",eur(g.ist),"Shopify netto"],["Hochrechnung",eur(g.hochrechnung),"auf Monatsende"],["Erreichung",(ga?`<span class="amp ${ga}"></span> `:"")+pct(g.erreichung),"Hochrechnung ÷ Plan"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("");
   document.getElementById("plan").innerHTML=`<tr><th class=l>Kategorie</th><th>Plan</th><th>Ist bisher</th><th>Hochrechnung</th><th>Erreichung</th><th>Ampel</th></tr>`+P.kategorien.filter(k=>k.plan>0||k.ist>0).map(k=>`<tr><td class=l><b>${esc(k.kategorie)}</b></td><td>${eur(k.plan)}</td><td>${eur(k.ist)}</td><td>${eur(k.hochrechnung)}</td><td>${pct(k.erreichung)}</td><td>${k.ampel?`<span class="amp ${k.ampel}"></span>`:"–"}</td></tr>`).join("");
+ }
+ const H=d.hebel;
+ if(!H){document.getElementById("hebelSub").textContent="Noch keine Daten.";}
+ else{
+  const amp={};if(d.plan)for(const k of d.plan.kategorien)amp[k.kategorie]=k;
+  const rank=a=>a==="rot"?0:a==="gelb"?1:a==="gruen"?2:3;
+  const names=Object.keys(H.kategorien).sort((a,b)=>rank(amp[a]?.ampel)-rank(amp[b]?.ampel)||(amp[b]?.plan||0)-(amp[a]?.plan||0));
+  const ago=s=>{if(!s)return "–";const n=Math.floor((Date.now()-Date.parse(s))/864e5);return n<=0?"heute":"vor "+n+" T"};
+  const src=H.quellen||{};
+  document.getElementById("hebelSub").textContent="Was je Kategorie läuft – und was noch ungenutzt ist. Klaviyo: "+(src.klaviyo||"–")+" · Influencer: "+(src.influencer||"–")+(src.influencerHinweis?" ("+src.influencerHinweis+")":"")+".";
+  document.getElementById("hebel").innerHTML=`<tr><th class=l>Kategorie</th><th>Plan</th><th>Meta</th><th>Formate (Video/Bild/Karussell)</th><th>Google</th><th>Klaviyo zuletzt</th><th>Mails 30 T</th><th>Flows</th><th>Influencer-Pakete 30 T</th><th class=l>Ungenutzt</th></tr>`+
+   names.map(n=>{const h=H.kategorien[n],a=amp[n];const f=h.meta.formate;
+    return `<tr><td class=l><b>${esc(n)}</b></td><td>${a&&a.ampel?`<span class="amp ${a.ampel}"></span> ${pct(a.erreichung)}`:"–"}</td><td>${h.meta.aktiv?eur(h.meta.spend14):"–"}</td><td>${h.meta.aktiv?f.video+" / "+f.image+" / "+f.carousel:"–"}</td><td>${h.google.aktiv?eur(h.google.spend14):"–"}</td><td>${ago(h.klaviyo.letzteKampagne)}</td><td>${h.klaviyo.kampagnen30}</td><td title="${esc(h.klaviyo.flows.join(", "))}">${h.klaviyo.flows.length}</td><td>${h.influencer.pakete30}${h.influencer.warenwert30?` <span class=g>(${eur(h.influencer.warenwert30)})</span>`:""}</td><td class=w>${h.offen.length?h.offen.map(esc).join(" · "):"<span style='color:var(--green)'>alles aktiv</span>"}</td></tr>`}).join("");
  }
  document.getElementById("offen").innerHTML=[...d.offen,...d.hinweise].map(x=>`<li>${esc(x)}</li>`).join("");
 }

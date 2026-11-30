@@ -19,6 +19,7 @@ jobs:
       - name: Konfiguration lesen
         run: |
           api() { curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$ACC/$1"; }
+          mkdir -p worker
           api "workers/scripts/$W/settings" > s.json
           api "workers/scripts/$W/schedules" > c.json
           api "workers/scripts/$W/subdomain" > d.json

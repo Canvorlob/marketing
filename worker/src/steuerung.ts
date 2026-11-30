@@ -16,8 +16,8 @@ import { fetchGraphPage, MetaUsage } from "./meta-graph.ts";
 import { GRAPH_VERSION } from "./meta-insights.ts";
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v3:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
-const KV_LINKMAP = "steu:v1:linkmap";
+const KV_RESULT = "steu:v4:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_LINKMAP = "steu:v2:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
 
@@ -100,6 +100,7 @@ function destinationOf(ad: any): string | null {
 }
 
 let linkFehler: string | null = null;
+let lookupFehler: string[] = [];
 async function fetchAdLinks(env: Env, ids: string[]): Promise<Record<string, string | null>> {
   linkFehler = null;
   const out: Record<string, string | null> = {};
@@ -130,23 +131,31 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
   const key = `${h.kind}:${h.handle}`;
   if (map[key]) return map[key];
   let cat = ALLGEMEIN;
+  let ok = false;
+  const headers = { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; 7oclock-steuerung/1.0)" };
   try {
     if (h.kind === "product") {
-      const r = await fetch(`${SHOP}/products/${h.handle}.js`, { headers: { accept: "application/json" } });
-      if (r.ok) { const p: any = await r.json(); if (p?.type) cat = String(p.type); }
-    } else if (!ALLGEMEIN_HANDLES.has(h.handle!)) {
-      const r = await fetch(`${SHOP}/collections/${h.handle}/products.json?limit=250`);
+      const r = await fetch(`${SHOP}/products/${h.handle}.js`, { headers });
+      if (r.ok) { const p: any = await r.json(); ok = true; if (p?.type) cat = String(p.type); }
+      else if (r.status === 404) ok = true; // Produkt gibt es nicht mehr → Allgemein, darf gemerkt werden
+      else lookupFehler.push(`${key}: HTTP ${r.status}`);
+    } else if (ALLGEMEIN_HANDLES.has(h.handle!)) {
+      ok = true;
+    } else {
+      const r = await fetch(`${SHOP}/collections/${h.handle}/products.json?limit=250`, { headers });
       if (r.ok) {
+        ok = true;
         const j: any = await r.json();
         const types: Record<string, number> = {};
         for (const p of j?.products ?? []) if (p?.product_type) types[p.product_type] = (types[p.product_type] ?? 0) + 1;
         const total = Object.values(types).reduce((a, b) => a + b, 0);
         const top = Object.entries(types).sort((a, b) => b[1] - a[1])[0];
         if (top && total > 0 && top[1] / total >= RULES.allgemeinSchwelle) cat = top[0];
-      }
+      } else if (r.status === 404) ok = true;
+      else lookupFehler.push(`${key}: HTTP ${r.status}`);
     }
-  } catch { /* Storefront nicht erreichbar → Allgemein */ }
-  map[key] = cat;
+  } catch (e) { lookupFehler.push(`${key}: ${String((e as Error)?.message ?? e).slice(0, 80)}`); }
+  if (ok) map[key] = cat; // Fehlschläge nicht merken, nächster Lauf versucht es neu
   return cat;
 }
 
@@ -221,6 +230,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   kat[ALLGEMEIN] = allg;
 
   // ---- 2) Anzeigen → Kategorie über den Link
+  lookupFehler = [];
   const map: Record<string, string> = JSON.parse((await env.KV.get(KV_LINKMAP)) ?? "{}");
   const adIds = [...new Set(((ins.levels.ad?.rows ?? []) as any[]).filter((a) => a.spend > 0 && a.ad_id).map((a) => a.ad_id as string))];
   const adLink = await fetchAdLinks(env, adIds);
@@ -330,6 +340,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     kampagnen,
     anzeigen: adIds.map((id) => ({ id, link: adLink[id] ?? null, kategorie: adCat[id] ?? ALLGEMEIN, spend: r2((ins.levels.ad?.rows ?? []).find((a: any) => a.ad_id === id)?.spend ?? 0) })).sort((a, b) => b.spend - a.spend),
     linkFehler,
+    lookupFehler: lookupFehler.slice(0, 20),
     hinweise,
     offen: [
       "Nur Meta – Google, Affiliate, Pinterest, TikTok folgen.",

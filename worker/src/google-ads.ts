@@ -114,7 +114,7 @@ export async function loadGoogle(env: Env, since: string, until: string, vorSinc
   const lastChange: Record<string, string> = {};
   try {
     const from = new Date(Date.parse(until + "T00:00:00Z") - 20 * 86400000).toISOString().slice(0, 10);
-    const ch = await g.query(`SELECT change_event.change_date_time, change_event.campaign, change_event.change_resource_type FROM change_event WHERE change_event.change_date_time >= '${from} 00:00:00' AND change_event.change_resource_type IN ('CAMPAIGN_BUDGET', 'CAMPAIGN') ORDER BY change_event.change_date_time DESC LIMIT 1000`);
+    const ch = await g.query(`SELECT change_event.change_date_time, change_event.campaign, change_event.change_resource_type FROM change_event WHERE change_event.change_date_time >= '${from} 00:00:00' AND change_event.change_date_time <= '${until} 23:59:59' AND change_event.change_resource_type IN ('CAMPAIGN_BUDGET', 'CAMPAIGN') ORDER BY change_event.change_date_time DESC LIMIT 1000`);
     for (const r of ch) {
       const id = /campaigns\/(\d+)/.exec(String(r.changeEvent?.campaign ?? ""))?.[1];
       const t = String(r.changeEvent?.changeDateTime ?? "").replace(" ", "T");

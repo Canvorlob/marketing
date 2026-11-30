@@ -35,7 +35,7 @@ const katOfHandle = (h: string | null | undefined): string | null => topf(h ? SE
 const katOfProductId = (id: string | null | undefined): string | null => topf(id ? SEV.productId[String(id).replace(/\D/g, "")] : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v10:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v11:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v5:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -280,6 +280,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const kat: Record<string, Kat> = {};
   for (const [name, c] of Object.entries(k)) {
     if (c.umsatz < 0.005 * shop28) continue; // Kleinstkategorien (<0,5 % Umsatz) nicht eigenständig steuern
+    if (name === OHNE) continue;             // keine echte Kategorie → zählt gegen den Shop (Allgemein), bis Sevio gepflegt ist
     const wq = c.umsatzMitEK > 0 ? c.ek / c.umsatzMitEK : (shopMitEK > 0 ? shopEK / shopMitEK : 0.35);
     const db = 1 - wq - c.var / c.umsatz;
     const faktor = c.mainOwnNet > 0 ? c.mainOrderNet / c.mainOwnNet : 1;

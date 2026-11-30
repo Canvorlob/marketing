@@ -17,6 +17,7 @@ import { adFormat } from "./meta-catalog.ts";
 import { buildHebel } from "./hebel.ts";
 import { GRAPH_VERSION } from "./meta-insights.ts";
 import SEVIO from "./sevio-kategorien.json";
+import TYP_KAT from "./shopify-typ-kategorie.json";
 import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
 import { googleConfigured, loadGoogle } from "./google-ads.ts";
 
@@ -66,11 +67,24 @@ export const TOEPFE: Record<string, string> = {
 };
 const topf = (k: string | null | undefined): string | null => (k ? TOEPFE[k] ?? k : null);
 const katOfHandle = (h: string | null | undefined): string | null => topf(h ? SEV.handle[h.toLowerCase()] : null);
-const katOfProductId = (id: string | null | undefined): string | null => topf(id ? SEV.productId[String(id).replace(/\D/g, "")] : null);
+/** Shopify-Typ je Produkt-ID (aus Bestellungen/Storefront gesammelt) – nur für die Ersatz-Zuordnung. */
+const TYP_BY_ID = new Map<string, string>();
+const TYPMAP = TYP_KAT as unknown as Record<string, string>;
+let ersatzGenutzt = 0;
+const katOfTyp = (typ: string | null | undefined): string | null => (typ && TYPMAP[typ.trim()] ? topf(TYPMAP[typ.trim()]) : null);
+/** Sevio zuerst; fehlt das Produkt dort, Shopify-Typ → Sevio-Kategorie (Ersatz). */
+const katOfProductId = (id: string | null | undefined, typ?: string | null): string | null => {
+  const pid = id ? String(id).replace(/\D/g, "") : "";
+  const sev = topf(pid ? SEV.productId[pid] : null);
+  if (sev) return sev;
+  const k = katOfTyp(typ ?? (pid ? TYP_BY_ID.get(pid) : null));
+  if (k) ersatzGenutzt++;
+  return k;
+};
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v24:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
-const KV_LINKMAP = "steu:v7:linkmap";
+const KV_RESULT = "steu:v25:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_LINKMAP = "steu:v8:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
 
@@ -207,7 +221,7 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
       if (direct) { cat = direct; ok = true; }
       else {
         const r = await fetch(`${SHOP}/products/${h.handle}.js`, { headers });
-        if (r.ok) { const p: any = await r.json(); ok = true; cat = katOfProductId(String(p?.id ?? "")) ?? ALLGEMEIN; }
+        if (r.ok) { const p: any = await r.json(); ok = true; cat = katOfProductId(String(p?.id ?? ""), p?.type) ?? ALLGEMEIN; }
         else if (r.status === 404) {
           // Alter Produkt-Link? Shopify leitet per 301 auf den neuen Handle um → diesem folgen
           const rr = await fetch(`${SHOP}/products/${h.handle}`, { headers, redirect: "manual" });
@@ -217,7 +231,7 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
             cat = katOfHandle(neu.handle) ?? ALLGEMEIN;
             if (cat === ALLGEMEIN) {
               const r2 = await fetch(`${SHOP}/products/${neu.handle}.js`, { headers });
-              if (r2.ok) { const p2: any = await r2.json(); cat = katOfProductId(String(p2?.id ?? "")) ?? ALLGEMEIN; }
+              if (r2.ok) { const p2: any = await r2.json(); cat = katOfProductId(String(p2?.id ?? ""), p2?.type) ?? ALLGEMEIN; }
             }
           }
           ok = true;
@@ -232,7 +246,7 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
         ok = true;
         const j: any = await r.json();
         const types: Record<string, number> = {};
-        for (const p of j?.products ?? []) { const g = katOfHandle(p?.handle) ?? katOfProductId(String(p?.id ?? "")); if (g) types[g] = (types[g] ?? 0) + 1; }
+        for (const p of j?.products ?? []) { const g = katOfHandle(p?.handle) ?? katOfProductId(String(p?.id ?? ""), p?.product_type); if (g) types[g] = (types[g] ?? 0) + 1; }
         const total = Object.values(types).reduce((a, b) => a + b, 0);
         const top = Object.entries(types).sort((a, b) => b[1] - a[1])[0];
         if (top && total > 0 && top[1] / total >= RULES.allgemeinSchwelle) cat = top[0];
@@ -245,7 +259,7 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
 }
 
 // ------------------------------------------------- Bestellungen je Produkt (Shopify)
-interface PLine { productId: string; title: string; net: number; quantity: number; unitCost: number | null }
+interface PLine { productId: string; title: string; net: number; quantity: number; unitCost: number | null; typ?: string }
 export interface POrderPublic { id: string; name: string; day: string; lines: PLine[] }
 interface POrder { id: string; name?: string; day: string; lines: PLine[] }
 
@@ -267,19 +281,19 @@ export async function loadProductOrders(env: Env, since: string, until: string, 
   return { orders, missingDays };
 }
 
-const dayKey = (day: string) => `steu:od:v2:${day}`;
+const dayKey = (day: string) => `steu:od:v3:${day}`;
 
 async function loadProductDay(env: Env, day: string, today: string): Promise<POrder[]> {
   const key = dayKey(day);
   const rows = await shopifyQlAll(env as unknown as ShopifyEnv,
-    `FROM sales SHOW net_sales, net_items_sold, cost_of_goods_sold GROUP BY order_id, order_name, product_id, product_title SINCE ${day} UNTIL ${day}`);
+    `FROM sales SHOW net_sales, net_items_sold, cost_of_goods_sold GROUP BY order_id, order_name, product_id, product_title, product_type SINCE ${day} UNTIL ${day}`);
   const map = new Map<string, POrder>();
   for (const r of rows as any[]) {
     const id = String(r.order_id ?? "").replace(/\D/g, "");
     if (!id) continue;
     const o = map.get(id) ?? { id, name: String(r.order_name ?? "").replace(/^#/, ""), day, lines: [] };
     const qty = Number(r.net_items_sold) || 0, cogs = Number(r.cost_of_goods_sold) || 0;
-    o.lines.push({ productId: String(r.product_id ?? "").replace(/\D/g, ""), title: String(r.product_title ?? ""), net: Number(r.net_sales) || 0, quantity: qty, unitCost: cogs > 0 && qty > 0 ? cogs / qty : null });
+    o.lines.push({ productId: String(r.product_id ?? "").replace(/\D/g, ""), title: String(r.product_title ?? ""), net: Number(r.net_sales) || 0, quantity: qty, unitCost: cogs > 0 && qty > 0 ? cogs / qty : null, typ: r.product_type ? String(r.product_type) : undefined });
     map.set(id, o);
   }
   const out = [...map.values()];
@@ -302,6 +316,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const sevio = await useSevio(env);
   if (!sevio) hinweise.push("Sevio-Live-Abruf noch nicht eingerichtet – Kategorien vom hinterlegten Stand " + SEV._stand + ", Plan/Ist folgt.");
   const ordersRes = await loadProductOrders(env, since28, until, today, 2);
+  ersatzGenutzt = 0;
+  for (const o of ordersRes.orders as POrder[]) for (const l of o.lines) if (l.productId && l.typ) TYP_BY_ID.set(l.productId, l.typ);
   if (!ins?.levels) throw new Error("Meta-Daten nicht verfügbar: " + JSON.stringify(ins).slice(0, 200));
   if (!ordersRes?.orders) throw new Error("Bestelldaten nicht verfügbar: " + JSON.stringify(ordersRes).slice(0, 200));
   if (ordersRes.missingDays.length) hinweise.push(`Bestelldaten unvollständig (${ordersRes.missingDays.length} Tage fehlen) – wird beim nächsten Lauf nachgeladen.`);
@@ -320,7 +336,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const varCost = ship + pack + payFix + payPct * onet * RULES.vat;
     const byCat: Record<string, number> = {};
     for (const l of lines) {
-      const kn = katOfProductId(l.productId) ?? OHNE;
+      const kn = katOfProductId(l.productId, l.typ) ?? OHNE;
       if (kn === OHNE) { const e = (ohne[l.productId || l.title] ??= { titel: l.title || "Ohne Produktbezug (z. B. Gutscheine)", umsatz: 0 }); e.umsatz += l.net; }
       const c = ensure(kn);
       c.umsatz += l.net; c.var += varCost * (l.net / onet);
@@ -549,6 +565,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     },
     kategorien: Object.values(kat).sort((a, b) => (a.name === ALLGEMEIN ? 1 : 0) - (b.name === ALLGEMEIN ? 1 : 0) || b.umsatz - a.umsatz),
     kampagnen,
+    ersatzZuordnungen: ersatzGenutzt,
     ohneSevio: ohneListe.slice(0, 30).map((x) => ({ titel: x.titel, umsatz: r2(x.umsatz) })),
     sevioStand: SEV._stand,
     sevioLive: SEV.live,

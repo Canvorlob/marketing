@@ -1,0 +1,13 @@
+{
+  "_hinweis": "Ersatz-Zuordnung NUR für Produkte, die in Sevio fehlen: Shopify-Typ -> Sevio-Kategorie. Abgeleitet aus den in Sevio gepflegten Produkten (Mehrheit je Typ), Stand 30.11.2026. Sevio hat immer Vorrang.",
+  "Kunstblume": "Kunstblumen",
+  "Bettwäsche": "Bettwäsche", "Kissenbezug": "Bettwäsche", "Spannbettlaken": "Bettwäsche", "Tagesdecke": "Bettwäsche",
+  "Trinkglas": "Glas", "Weinglas": "Glas", "Karaffe": "Glas", "Karaffe & Gläser-Set": "Glas", "Edelstahlbecher": "Glas",
+  "Keramikbecher": "Keramikbecher", "Keramik Becher/Tassen": "Keramikbecher", "Tasse": "Keramikbecher", "Untertasse": "Keramikbecher", "Matcha-Set": "Keramikbecher", "Matcha-Set + Keramik Becher": "Keramikbecher",
+  "Geschirr-Set": "Geschirrset", "Teller": "Geschirr", "Bowl": "Geschirr", "Dipschale": "Geschirracc",
+  "Vase": "Vase", "Vasen": "Vase",
+  "Vorratsglas": "Vorratsgläser",
+  "Schneidebrett": "Servierbretter/Schneidebretter", "Servierbrett": "Servierbretter/Schneidebretter",
+  "Getränkedeckel": "Acc's", "Eiswürfel": "Acc's", "Etagere": "Acc's", "Gewürzmühle": "Acc's", "Gewürzstreuer": "Acc's", "Holzware": "Acc's", "Küchenhelfer": "Acc's", "Serviette": "Acc's", "Serviettenring": "Acc's", "Strohhalm": "Acc's", "Untersetzer": "Acc's", "Accessoires": "Acc's",
+  "Besteck": "Chrome/Edelstahl Ware", "Regal": "Wandregale", "Spiegel": "Spiegel", "Tischlampe": "Lampe"
+}

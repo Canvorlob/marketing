@@ -69,7 +69,7 @@ const katOfHandle = (h: string | null | undefined): string | null => topf(h ? SE
 const katOfProductId = (id: string | null | undefined): string | null => topf(id ? SEV.productId[String(id).replace(/\D/g, "")] : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v18:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v19:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v5:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -137,7 +137,8 @@ export function handleFromLink(link: string | null): { kind: "product" | "collec
   let u: URL;
   try { u = new URL(link); } catch { return { kind: "none" }; }
   if (!/7oclock\.de$/i.test(u.hostname)) return { kind: "extern" };
-  const parts = u.pathname.split("/").filter(Boolean).map((p) => decodeURIComponent(p).toLowerCase());
+  const dec = (x: string) => { try { return decodeURIComponent(x); } catch { return x; } };
+  const parts = u.pathname.split("/").filter(Boolean).map((p) => dec(p).toLowerCase());
   const pi = parts.indexOf("products");
   if (pi >= 0 && parts[pi + 1]) return { kind: "product", handle: parts[pi + 1] };
   const ci = parts.indexOf("collections");

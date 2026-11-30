@@ -8,23 +8,24 @@
  *  - /meta/insights.json  (7 Tage Klick, 14 Tage + Vorperiode, Kampagne/Ad)
  *  - /meta/ads.json       (Ziel-Link je Anzeige)
  *  - /meta/activities.json (letzte Budgetänderung je Kampagne → 3-Tage-Sperre)
- *  - /orders/lines.json   (Bestellzeilen mit Kategorie, Netto, Einkaufspreis)
+ *  - Shopify sales je Bestellung × Produkt (eigener Abruf, Tages-Cache) → Kategorie aus Sevio
  *  - /config.json, /aktion.json (Altrouten: variable Kosten, Aktionszeitraum)
  */
 
 import { fetchGraphPage, MetaUsage } from "./meta-graph.ts";
 import { GRAPH_VERSION } from "./meta-insights.ts";
-import KATEGORIEN from "./kategorien.json";
+import SEVIO from "./sevio-kategorien.json";
+import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
 
-const KMAP = KATEGORIEN as Record<string, string>;
-export const katOf = (productType: string | null | undefined): string => {
-  const t = (productType ?? "").trim() || "Ohne Kategorie";
-  return KMAP[t] ?? t;
-};
+/** Einzige Quelle für Kategorien: Sevio (Produkt → Kategorie). Stand siehe sevio-kategorien.json. */
+const SEV = SEVIO as unknown as { _stand: string; handle: Record<string, string>; productId: Record<string, string> };
+export const OHNE = "Ohne Sevio-Kategorie";
+const katOfHandle = (h: string | null | undefined): string | null => (h ? SEV.handle[h.toLowerCase()] ?? null : null);
+const katOfProductId = (id: string | null | undefined): string | null => (id ? SEV.productId[String(id).replace(/\D/g, "")] ?? null : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v5:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
-const KV_LINKMAP = "steu:v3:linkmap";
+const KV_RESULT = "steu:v6:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_LINKMAP = "steu:v4:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
 
@@ -142,10 +143,14 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
   const headers = { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; 7oclock-steuerung/1.0)" };
   try {
     if (h.kind === "product") {
-      const r = await fetch(`${SHOP}/products/${h.handle}.js`, { headers });
-      if (r.ok) { const p: any = await r.json(); ok = true; if (p?.type) cat = katOf(String(p.type)); }
-      else if (r.status === 404) ok = true; // Produkt gibt es nicht mehr → Allgemein, darf gemerkt werden
-      else lookupFehler.push(`${key}: HTTP ${r.status}`);
+      const direct = katOfHandle(h.handle);
+      if (direct) { cat = direct; ok = true; }
+      else {
+        const r = await fetch(`${SHOP}/products/${h.handle}.js`, { headers });
+        if (r.ok) { const p: any = await r.json(); ok = true; cat = katOfProductId(String(p?.id ?? "")) ?? ALLGEMEIN; }
+        else if (r.status === 404) ok = true;
+        else lookupFehler.push(`${key}: HTTP ${r.status}`);
+      }
     } else if (ALLGEMEIN_HANDLES.has(h.handle!)) {
       ok = true;
     } else {
@@ -154,7 +159,7 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
         ok = true;
         const j: any = await r.json();
         const types: Record<string, number> = {};
-        for (const p of j?.products ?? []) if (p?.product_type) { const g = katOf(p.product_type); types[g] = (types[g] ?? 0) + 1; }
+        for (const p of j?.products ?? []) { const g = katOfHandle(p?.handle) ?? katOfProductId(String(p?.id ?? "")); if (g) types[g] = (types[g] ?? 0) + 1; }
         const total = Object.values(types).reduce((a, b) => a + b, 0);
         const top = Object.entries(types).sort((a, b) => b[1] - a[1])[0];
         if (top && total > 0 && top[1] / total >= RULES.allgemeinSchwelle) cat = top[0];
@@ -164,6 +169,43 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
   } catch (e) { lookupFehler.push(`${key}: ${String((e as Error)?.message ?? e).slice(0, 80)}`); }
   if (ok) map[key] = cat; // Fehlschläge nicht merken, nächster Lauf versucht es neu
   return cat;
+}
+
+// ------------------------------------------------- Bestellungen je Produkt (Shopify)
+interface PLine { productId: string; title: string; net: number; quantity: number; unitCost: number | null }
+interface POrder { id: string; day: string; lines: PLine[] }
+
+async function loadProductOrders(env: Env, since: string, until: string, today: string): Promise<{ orders: POrder[]; missingDays: string[] }> {
+  const days: string[] = [];
+  for (let d = since; d <= until; d = shift(d, 1)) days.push(d);
+  const orders: POrder[] = [];
+  const missingDays: string[] = [];
+  for (let i = 0; i < days.length; i += 7) {
+    const chunk = days.slice(i, i + 7);
+    const res = await Promise.all(chunk.map((d) => loadProductDay(env, d, today).catch(() => null)));
+    res.forEach((r, j) => { if (r) orders.push(...r); else missingDays.push(chunk[j]); });
+  }
+  return { orders, missingDays };
+}
+
+async function loadProductDay(env: Env, day: string, today: string): Promise<POrder[]> {
+  const key = `steu:od:v1:${day}`;
+  const cached = await env.KV.get(key);
+  if (cached) return JSON.parse(cached);
+  const rows = await shopifyQlAll(env as unknown as ShopifyEnv,
+    `FROM sales SHOW net_sales, net_items_sold, cost_of_goods_sold GROUP BY order_id, product_id, product_title SINCE ${day} UNTIL ${day}`);
+  const map = new Map<string, POrder>();
+  for (const r of rows as any[]) {
+    const id = String(r.order_id ?? "").replace(/\D/g, "");
+    if (!id) continue;
+    const o = map.get(id) ?? { id, day, lines: [] };
+    const qty = Number(r.net_items_sold) || 0, cogs = Number(r.cost_of_goods_sold) || 0;
+    o.lines.push({ productId: String(r.product_id ?? "").replace(/\D/g, ""), title: String(r.product_title ?? ""), net: Number(r.net_sales) || 0, quantity: qty, unitCost: cogs > 0 && qty > 0 ? cogs / qty : null });
+    map.set(id, o);
+  }
+  const out = [...map.values()];
+  await env.KV.put(key, JSON.stringify(out), { expirationTtl: day < today ? 40 * 86400 : 900 });
+  return out;
 }
 
 // ---------------------------------------------------------------- Hauptrechnung
@@ -177,13 +219,14 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const [ins, acts, ordersRes, cfg, aktion] = await Promise.all([
     get(`/meta/insights.json?since=${since}&until=${until}&level=all`),
     get(`/meta/activities.json`).catch(() => null),
-    get(`/orders/lines.json?since=${since28}&until=${until}`),
+    loadProductOrders(env, since28, until, today),
     get(`/config.json`).catch(() => ({})),
     get(`/aktion.json`).catch(() => ({})),
   ]);
   if (!ins?.levels) throw new Error("Meta-Daten nicht verfügbar: " + JSON.stringify(ins).slice(0, 200));
   if (!ordersRes?.orders) throw new Error("Bestelldaten nicht verfügbar: " + JSON.stringify(ordersRes).slice(0, 200));
-  if (ordersRes.partial) hinweise.push(`Bestelldaten unvollständig (${ordersRes.missingDays?.length ?? "?"} Tage fehlen) – wird beim nächsten Lauf nachgeladen.`);
+  if (ordersRes.missingDays.length) hinweise.push(`Bestelldaten unvollständig (${ordersRes.missingDays.length} Tage fehlen) – wird beim nächsten Lauf nachgeladen.`);
+  const ohne: Record<string, { titel: string; umsatz: number }> = {};
 
   // ---- 1) Kategorien aus Bestellungen: Umsatz, DB, Hauptartikel-Faktor
   const ship = +cfg.ship || 0, pack = +cfg.pack || 0, payPct = +cfg.payPct || 0, payFix = +cfg.payFix || 0;
@@ -198,7 +241,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const varCost = ship + pack + payFix + payPct * onet * RULES.vat;
     const byCat: Record<string, number> = {};
     for (const l of lines) {
-      const kn = katOf(l.productType);
+      const kn = katOfProductId(l.productId) ?? OHNE;
+      if (kn === OHNE) { const e = (ohne[l.productId || l.title] ??= { titel: l.title || "(ohne Titel)", umsatz: 0 }); e.umsatz += l.net; }
       const c = ensure(kn);
       c.umsatz += l.net; c.var += varCost * (l.net / onet);
       byCat[kn] = (byCat[kn] ?? 0) + l.net;
@@ -207,14 +251,12 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const main = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
     const m = ensure(main[0]); m.mainOrders++; m.mainOrderNet += onet; m.mainOwnNet += main[1];
     shop28 += onet; shopVar += varCost;
+    if (o.day >= since) net14 += onet; else netPrev14 += onet;
     for (const l of lines) if (l.unitCost != null) { shopEK += l.unitCost * l.quantity; shopMitEK += l.net; }
   }
-  // 14 vs. 14 für die Notbremse (Bestelldatum steckt nicht in den Zeilen → zweiter Abruf aus Cache)
-  try {
-    const cur = await get(`/orders/lines.json?since=${since}&until=${until}`);
-    net14 = (cur.orders ?? []).reduce((a: number, o: any) => a + (o.net || 0), 0);
-    netPrev14 = shop28 - net14;
-  } catch { hinweise.push("Notbremse: Umsatzvergleich nicht verfügbar."); }
+  const ohneListe = Object.values(ohne).sort((a, b) => b.umsatz - a.umsatz);
+  const ohneSumme = ohneListe.reduce((a, x) => a + x.umsatz, 0);
+  if (ohneSumme > 0) hinweise.push(`${Math.round(ohneSumme).toLocaleString("de-DE")} € Umsatz (${(ohneSumme / (shop28 || 1) * 100).toFixed(1).replace(".", ",")} %) gehören zu Produkten ohne Sevio-Kategorie – siehe Liste unten.`);
 
   const shopDB = shopMitEK > 0 ? 1 - shopEK / shopMitEK - shopVar / shop28 : null;
   const kat: Record<string, Kat> = {};
@@ -346,6 +388,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     },
     kategorien: Object.values(kat).sort((a, b) => (a.name === ALLGEMEIN ? 1 : 0) - (b.name === ALLGEMEIN ? 1 : 0) || b.umsatz - a.umsatz),
     kampagnen,
+    ohneSevio: ohneListe.slice(0, 30).map((x) => ({ titel: x.titel, umsatz: r2(x.umsatz) })),
+    sevioStand: SEV._stand,
     anzeigen: adIds.map((id) => ({ id, link: adLink[id] ?? null, kategorie: adCat[id] ?? ALLGEMEIN, spend: r2((ins.levels.ad?.rows ?? []).find((a: any) => a.ad_id === id)?.spend ?? 0) })).sort((a, b) => b.spend - a.spend),
     linkFehler,
     lookupFehler: lookupFehler.slice(0, 20),
@@ -355,6 +399,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       "Lernphase neuer Produkte (4 Wochen, bis 40 %) noch nicht automatisch erkannt.",
       "Katalog-Anzeigen laufen über ihren Link (meist Allgemein), nicht über das Produktset.",
       "Plan/Ist-Ampel aus dem Sevio-Forecast folgt mit der Kategorie-Karte.",
+      "Sevio-Kategorien als Stand vom " + SEV._stand + " hinterlegt – automatische Aktualisierung aus Sevio folgt.",
     ],
   };
 }

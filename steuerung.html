@@ -58,8 +58,14 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 
 <div class=sec>
  <h2>Kategorien</h2>
- <div class=h2s>Erlaubte Quote nach Marge und Warenkorb-Effekt, im Schnitt 25 % für den Shop. Umsatz, Marge und Faktor aus den letzten 28 Tagen.</div>
+ <div class=h2s>Erlaubte Quote nach Marge und Warenkorb-Effekt, im Schnitt 25 % für den Shop. Kategorien aus Sevio. Umsatz, Marge und Faktor aus den letzten 28 Tagen.</div>
  <div class=tw><table id=kat></table></div>
+</div>
+
+<div class=sec id=ohneSec style="display:none">
+ <h2>Produkte ohne Sevio-Kategorie</h2>
+ <div class=h2s>Diese Produkte haben in Sevio keine Kategorie bzw. sind dort nicht mit Shopify verknüpft. Ihr Umsatz fließt in keine Kategorie. Bitte in Sevio nachpflegen.</div>
+ <div class=tw><table id=ohne></table></div>
 </div>
 
 <div class=sec>
@@ -131,6 +137,7 @@ function render(){
  document.getElementById("kat").innerHTML=`<tr><th class=l>Kategorie</th><th>Umsatz 28 T</th><th>Marge vor Werbung</th><th>Warenkorb-Faktor</th><th>Erlaubte Quote</th><th>Gewinnschwelle</th><th>Meta-Spend 14 T</th><th>Quote 14 T</th><th>Ampel</th><th>Kampagnen</th></tr>`+
   d.kategorien.map(k=>`<tr${k.name==="Allgemein"?' style="background:#faf8f3"':""}><td class=l><b>${esc(k.name)}</b>${k.name==="Allgemein"?' <span class=pill>gegen den ganzen Shop</span>':""}</td><td>${eur(k.umsatz)}</td><td>${pct(k.db)}</td><td>${k.name==="Allgemein"?"–":num(k.faktor)}</td><td><b>${pct(k.erlaubt)}</b></td><td>${pct(k.gewinnschwelle)}</td><td>${eur(k.spend14)}</td><td>${pct(k.quote14)}</td><td>${k.ampel?`<span class="amp ${k.ampel}"></span>`:"–"}</td><td>${k.kampagnen||"–"}</td></tr>`).join("");
 
+ if(d.ohneSevio&&d.ohneSevio.length){document.getElementById("ohneSec").style.display="block";document.getElementById("ohne").innerHTML=`<tr><th class=l>Produkt (Shopify)</th><th>Umsatz 28 T</th></tr>`+d.ohneSevio.map(x=>`<tr><td class=l>${esc(x.titel)}</td><td>${eur(x.umsatz)}</td></tr>`).join("");}
  document.getElementById("offen").innerHTML=[...d.offen,...d.hinweise].map(x=>`<li>${esc(x)}</li>`).join("");
 }
 </script></body></html>

@@ -175,23 +175,28 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
 interface PLine { productId: string; title: string; net: number; quantity: number; unitCost: number | null }
 interface POrder { id: string; day: string; lines: PLine[] }
 
-async function loadProductOrders(env: Env, since: string, until: string, today: string): Promise<{ orders: POrder[]; missingDays: string[] }> {
-  const days: string[] = [];
-  for (let d = since; d <= until; d = shift(d, 1)) days.push(d);
+/**
+ * Lädt Bestelltage aus dem KV-Cache; höchstens `maxNew` Tage werden pro Lauf neu bei Shopify abgefragt
+ * (Cloudflare begrenzt die externen Abrufe je Lauf). Nachts kommt so nur der jeweils neue Tag dazu.
+ */
+export async function loadProductOrders(env: Env, since: string, until: string, today: string, maxNew = 4): Promise<{ orders: POrder[]; missingDays: string[] }> {
   const orders: POrder[] = [];
   const missingDays: string[] = [];
-  for (let i = 0; i < days.length; i += 7) {
-    const chunk = days.slice(i, i + 7);
-    const res = await Promise.all(chunk.map((d) => loadProductDay(env, d, today).catch(() => null)));
-    res.forEach((r, j) => { if (r) orders.push(...r); else missingDays.push(chunk[j]); });
+  let fresh = 0;
+  for (let d = until; d >= since; d = shift(d, -1)) {
+    const cached = await env.KV.get(dayKey(d));
+    if (cached) { orders.push(...JSON.parse(cached)); continue; }
+    if (fresh >= maxNew) { missingDays.push(d); continue; }
+    fresh++;
+    try { orders.push(...await loadProductDay(env, d, today)); } catch { missingDays.push(d); }
   }
   return { orders, missingDays };
 }
 
+const dayKey = (day: string) => `steu:od:v1:${day}`;
+
 async function loadProductDay(env: Env, day: string, today: string): Promise<POrder[]> {
-  const key = `steu:od:v1:${day}`;
-  const cached = await env.KV.get(key);
-  if (cached) return JSON.parse(cached);
+  const key = dayKey(day);
   const rows = await shopifyQlAll(env as unknown as ShopifyEnv,
     `FROM sales SHOW net_sales, net_items_sold, cost_of_goods_sold GROUP BY order_id, product_id, product_title SINCE ${day} UNTIL ${day}`);
   const map = new Map<string, POrder>();
@@ -216,13 +221,11 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const since28 = shift(until, -27);
   const hinweise: string[] = [];
 
-  const [ins, acts, ordersRes, cfg, aktion] = await Promise.all([
-    get(`/meta/insights.json?since=${since}&until=${until}&level=all`),
-    get(`/meta/activities.json`).catch(() => null),
-    loadProductOrders(env, since28, until, today),
-    get(`/config.json`).catch(() => ({})),
-    get(`/aktion.json`).catch(() => ({})),
-  ]);
+  const ins = await get(`/meta/insights.json?since=${since}&until=${until}&level=all`);
+  const acts = await get(`/meta/activities.json`).catch(() => null);
+  const cfg = await get(`/config.json`).catch(() => ({}));
+  const aktion = await get(`/aktion.json`).catch(() => ({}));
+  const ordersRes = await loadProductOrders(env, since28, until, today, 2);
   if (!ins?.levels) throw new Error("Meta-Daten nicht verfügbar: " + JSON.stringify(ins).slice(0, 200));
   if (!ordersRes?.orders) throw new Error("Bestelldaten nicht verfügbar: " + JSON.stringify(ordersRes).slice(0, 200));
   if (ordersRes.missingDays.length) hinweise.push(`Bestelldaten unvollständig (${ordersRes.missingDays.length} Tage fehlen) – wird beim nächsten Lauf nachgeladen.`);
@@ -414,6 +417,14 @@ function nextAdjust(today: string): string {
 }
 const pct = (x: number) => (x * 100).toFixed(1).replace(".", ",") + " %";
 const eur = (x: number) => Math.round(x).toLocaleString("de-DE") + " €";
+
+/** Vorladen der Bestelltage ohne Meta (für den ersten Aufbau des Caches). */
+export async function fillOrders(env: Env, now = Date.now()): Promise<{ missingDays: string[] }> {
+  const today = berlinToday(now);
+  const until = shift(today, -1);
+  const r = await loadProductOrders(env, shift(until, -27), until, today, 6);
+  return { missingDays: r.missingDays };
+}
 
 // ---------------------------------------------------------------- Route
 export async function readSteuerung(env: Env): Promise<string | null> {

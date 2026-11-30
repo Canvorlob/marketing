@@ -3,7 +3,7 @@ import { REICHWEITE_PATH, handleReichweite } from "./lager-reichweite.ts";
 import { ACTIVITIES_PATH, ADS_PATH, handleActivities, handleAds } from "./meta-catalog.ts";
 import { META_PATH, handleMetaInsights, type MetaEnv } from "./meta-insights.ts";
 import { ORDERS_PATH, handleOrderLines } from "./orders-lines.ts";
-import { STEUERUNG_PATH, readSteuerung, storeSteuerung } from "./steuerung.ts";
+import { STEUERUNG_PATH, fillOrders, readSteuerung, storeSteuerung } from "./steuerung.ts";
 import type { ShopifyEnv } from "./shopify.ts";
 import { authorizeRead, configuredReadKey, isProtectedRead, markAuthDisabled, preflight, unauthorized } from "./upstream-auth.ts";
 
@@ -25,10 +25,17 @@ function internal(env: Env, ctx: ExecutionContext) {
   };
 }
 
+const CRON_STEU_FILL = "31 23 * * *";
+const CRON_STEU_CALC = "46 23 * * *";
+
 const STEU_HEADERS = { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "public,max-age=60" };
 
 async function handleSteuerung(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
+  if (url.searchParams.get("fill") === "1") {
+    const r = await fillOrders(env as any);
+    return new Response(JSON.stringify(r), { headers: STEU_HEADERS });
+  }
   const wantsRefresh = url.searchParams.get("refresh") === "1" && !!env.REFRESH_KEY && url.searchParams.get("key") === env.REFRESH_KEY;
   if (!wantsRefresh) {
     const cached = await readSteuerung(env as any);
@@ -65,7 +72,9 @@ export default {
     return response;
   },
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    // Jeder Zeitplan läuft getrennt, damit sich die Läufe das Abruf-Kontingent nicht teilen.
+    if (controller.cron === CRON_STEU_FILL) { await fillOrders(env as any).catch((e) => console.error("steuerung fill", String(e))); return; }
+    if (controller.cron === CRON_STEU_CALC) { await storeSteuerung(env as any, internal(env, ctx)).catch((e) => console.error("steuerung", String(e))); return; }
     await legacy.scheduled(controller, env, ctx);
-    ctx.waitUntil(storeSteuerung(env as any, internal(env, ctx)).catch((e) => console.error("steuerung", String(e))));
   },
 };

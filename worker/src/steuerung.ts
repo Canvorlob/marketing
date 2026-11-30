@@ -35,7 +35,7 @@ const katOfHandle = (h: string | null | undefined): string | null => topf(h ? SE
 const katOfProductId = (id: string | null | undefined): string | null => topf(id ? SEV.productId[String(id).replace(/\D/g, "")] : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v11:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v12:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v5:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -45,7 +45,9 @@ export const RULES = {
   shopQuote: 0.25,          // Marketingquote Shop
   metaFaktor: 1.3,          // Annahme bis Lift-Test Januar 2027
   googleFaktor: 1.0,        // Annahme: Google-Umsatz wie gemeldet (eigene Zuordnung von Google)
-  googleMarkeRegex: /brand|marke/i, // Markensuche bleibt außen vor (Regelwerk 6)
+  // Markensuche bleibt außen vor (Regelwerk 6). Nur echte Brand-SEARCH-Kampagnen; "Brand-Shopping" ist
+  // laut Suchbegriffen zu ~90 % allgemeines Shopping und wird mitgesteuert (Can, 30.11.2026).
+  googleMarkeRegex: /\|\s*Search\s*\|\s*Brand/i,
   vat: 1.19,                // Meta meldet Brutto-Bestellwert
   windowDays: 14,
   minKaeufeHoch: 10,

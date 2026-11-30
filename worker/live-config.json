@@ -1,0 +1,148 @@
+{
+  "settings_ok": true,
+  "settings_errors": [],
+  "compatibility_date": "2024-11-01",
+  "compatibility_flags": [],
+  "usage_model": "standard",
+  "placement": {},
+  "observability": null,
+  "bindings": [
+    {
+      "name": "EDIT_PASSWORD",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "GOAFFPRO_ACCESS_TOKEN",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "GOAFFPRO_PUBLIC_TOKEN",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "GOOGLE_CLIENT_ID",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "GOOGLE_CLIENT_SECRET",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "GOOGLE_CUSTOMER_ID",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "GOOGLE_DEV_TOKEN",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "GOOGLE_REFRESH_TOKEN",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "KV",
+      "type": "kv_namespace",
+      "namespace_id": "96ecf888edda4fdd811eafce31ebac9b",
+      "text": null
+    },
+    {
+      "name": "META_ACCOUNT",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "META_TOKEN",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "REFRESH_KEY",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "SHOPIFY_API_KEY",
+      "type": "plain_text",
+      "namespace_id": null,
+      "text": "8091c5d273ed33cdc76ac5d549e02d1e"
+    },
+    {
+      "name": "SHOPIFY_API_SECRET",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    },
+    {
+      "name": "SHOPIFY_API_VERSION",
+      "type": "plain_text",
+      "namespace_id": null,
+      "text": "2026-07"
+    },
+    {
+      "name": "SHOPIFY_SCOPES",
+      "type": "plain_text",
+      "namespace_id": null,
+      "text": "read_reports,read_analytics,read_orders,read_fulfillments"
+    },
+    {
+      "name": "SHOPIFY_SHOP",
+      "type": "plain_text",
+      "namespace_id": null,
+      "text": "7oclock-de"
+    },
+    {
+      "name": "UPSTREAM_READ_KEY",
+      "type": "secret_text",
+      "namespace_id": null,
+      "text": null
+    }
+  ],
+  "schedules": {
+    "schedules": [
+      {
+        "cron": "1 0 * * *",
+        "created_on": "2026-08-07T09:26:57.442754Z",
+        "modified_on": "2026-10-07T08:17:22.535117Z"
+      }
+    ]
+  },
+  "schedules_errors": [],
+  "subdomain": {
+    "enabled": true,
+    "previews_enabled": true
+  },
+  "domains": [],
+  "scripts": [
+    {
+      "id": "marketing-steuerung",
+      "modified_on": "2026-11-27T07:52:07.051899Z"
+    },
+    {
+      "id": "rohertrag-worker",
+      "modified_on": "2026-11-27T07:14:46.812701Z"
+    },
+    {
+      "id": "tagescockpit",
+      "modified_on": "2026-11-19T12:15:42.805773Z"
+    }
+  ]
+}

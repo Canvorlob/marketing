@@ -16,7 +16,7 @@ import { fetchGraphPage, MetaUsage } from "./meta-graph.ts";
 import { GRAPH_VERSION } from "./meta-insights.ts";
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v2:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v3:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v1:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -108,10 +108,16 @@ async function fetchAdLinks(env: Env, ids: string[]): Promise<Record<string, str
   const fields = "creative{object_story_spec{link_data{link,child_attachments{link}},video_data{call_to_action},template_data{link}},asset_feed_spec{link_urls}}";
   for (let i = 0; i < ids.length; i += 50) {
     const batch = ids.slice(i, i + 50);
-    const url = `https://graph.facebook.com/${GRAPH_VERSION}/?ids=${batch.join(",")}&fields=${encodeURIComponent(fields)}`;
+    const acc = String(env.META_ACCOUNT ?? "").replace(/^act_/, "");
+    const params = new URLSearchParams({
+      fields: "id," + fields, limit: "100",
+      filtering: JSON.stringify([{ field: "id", operator: "IN", value: batch }]),
+    });
+    const url = `https://graph.facebook.com/${GRAPH_VERSION}/act_${acc}/ads?${params.toString()}`;
     try {
-      const res = await fetchGraphPage<Record<string, any>>(token, url, usage);
-      for (const id of batch) out[id] = destinationOf(res?.[id]);
+      const res = await fetchGraphPage<{ data?: any[] }>(token, url, usage);
+      for (const id of batch) out[id] = null;
+      for (const ad of res?.data ?? []) out[ad.id] = destinationOf(ad);
     } catch (e) { linkFehler = String((e as Error)?.message ?? e).slice(0, 300); for (const id of batch) out[id] = null; }
   }
   return out;

@@ -42,7 +42,8 @@ export class GoogleAds {
       if (err) {
         const msg = JSON.stringify(arr);
         if (/UNSUPPORTED_VERSION|deprecated|is not found|NOT_FOUND/i.test(msg)) { last = `unsupported ${v}`; continue; }
-        throw new Error(`Google Ads (${v}): ${msg.slice(0, 300)}`);
+        const detail = (err.details ?? []).flatMap((d: any) => (d.errors ?? []).map((e: any) => e.message)).join(" | ");
+        throw new Error(`Google Ads (${v}): ${detail || msg.slice(0, 300)}`);
       }
       if (v !== known) await this.env.KV.put("gads_ver", v, { expirationTtl: 7 * 86400 });
       return (Array.isArray(arr) ? arr : [arr]).flatMap((c: any) => c.results ?? []);
@@ -67,11 +68,20 @@ export async function loadGoogle(env: Env, since: string, until: string, vorSinc
   const g = new GoogleAds(env);
   const fehler: string[] = [];
   const byId: Record<string, GCampaign> = {};
-  const rows = await g.query(`SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, campaign.start_date, campaign_budget.amount_micros, metrics.cost_micros, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${since}' AND '${until}'`);
+  const rows = await g.query(`SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, campaign_budget.amount_micros, metrics.cost_micros, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${since}' AND '${until}'`);
   for (const r of rows) {
     const id = String(r.campaign?.id ?? "");
     const c = (byId[id] ??= { id, name: r.campaign?.name ?? "", status: r.campaign?.status ?? "", typ: r.campaign?.advertisingChannelType ?? "", start: r.campaign?.startDate ?? null, budgetTag: r.campaignBudget?.amountMicros ? micros(r.campaignBudget.amountMicros) : null, spend: 0, conversions: 0, value: 0, spendVor: 0, valueVor: 0 });
     c.spend += micros(r.metrics?.costMicros); c.conversions += Number(r.metrics?.conversions) || 0; c.value += Number(r.metrics?.conversionsValue) || 0;
+  }
+  try {
+    const st = await g.query(`SELECT campaign.id, campaign.start_date_time FROM campaign WHERE campaign.status != 'REMOVED'`);
+    for (const r of st) { const c = byId[String(r.campaign?.id ?? "")]; if (c && r.campaign?.startDateTime) c.start = String(r.campaign.startDateTime).slice(0, 10); }
+  } catch (e) {
+    try {
+      const st = await g.query(`SELECT campaign.id, campaign.start_date FROM campaign WHERE campaign.status != 'REMOVED'`);
+      for (const r of st) { const c = byId[String(r.campaign?.id ?? "")]; if (c && r.campaign?.startDate) c.start = String(r.campaign.startDate); }
+    } catch (e2) { fehler.push("Startdatum: " + String((e2 as Error).message).slice(0, 120)); }
   }
   try {
     const prev = await g.query(`SELECT campaign.id, metrics.cost_micros, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${vorSince}' AND '${vorUntil}'`);

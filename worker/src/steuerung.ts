@@ -16,7 +16,7 @@ import { fetchGraphPage, MetaUsage } from "./meta-graph.ts";
 import { GRAPH_VERSION } from "./meta-insights.ts";
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v1:result";
+const KV_RESULT = "steu:v2:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v1:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";

@@ -72,8 +72,13 @@ export default {
     if (url.pathname === STEUERUNG_PATH) return handleSteuerung(request, env, ctx);
     if (url.pathname === "/prelaunch.json") {
       // Prelaunch-Übersicht aus dem nächtlichen Sevio-Abruf (Quelle: Sevio marketing-export)
-      const raw = await env.KV.get("steu:sevio:v1");
-      const j = raw ? JSON.parse(raw) : null;
+      // Nahezu live: ist der letzte Sevio-Abruf älter als 10 Minuten, wird neu geholt (1 Abruf).
+      let raw = await env.KV.get("steu:sevio:v1");
+      let j = raw ? JSON.parse(raw) : null;
+      if (!j || Date.now() - Date.parse(j.generatedAt ?? 0) > 10 * 60 * 1000) {
+        const r = await refreshSevio(env as any);
+        if (r.ok) { raw = await env.KV.get("steu:sevio:v1"); j = raw ? JSON.parse(raw) : j; }
+      }
       return new Response(JSON.stringify({ generatedAt: j?.generatedAt ?? null, prelaunch: j?.prelaunch ?? null }), { headers: STEU_HEADERS });
     }
     if (!isProtectedRead(url.pathname)) return legacy.fetch(request, env, ctx);

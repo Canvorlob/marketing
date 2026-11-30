@@ -31,7 +31,7 @@ th{color:var(--mut);font-weight:600;font-size:10.5px;text-transform:uppercase;le
 <div class=sub id=stand>Lade …</div>
 
 <div class=sec>
- <h2>Überblick</h2><div class=h2s>Neue Produkte im Prelaunch. Gepflegt wird in Sevio (Launch-Übersicht), hier steht der Stand der letzten Nacht.</div>
+ <h2>Überblick</h2><div class=h2s>Neue Produkte im Prelaunch. Gepflegt wird in Sevio (Launch-Übersicht), diese Seite zeigt den Stand von vor höchstens 10 Minuten.</div>
  <div class=grid id=tiles></div>
 </div>
 
@@ -58,8 +58,12 @@ function phaseOf(p){return Number(p.phase)||0}
 function dates(p){const d=p.phasen_datum||{};return ["sample_da","bestellt","flugware_da","vorverkauf","schiff_da"].map(k=>d[k]||null)}
 function render(d){
  const L=d.prelaunch;
- document.getElementById("stand").textContent=L?("Stand "+new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})):"Noch keine Prelaunch-Daten – die Erweiterung in Sevio wird gerade gebaut.";
- if(!L||!L.length){document.getElementById("launches").innerHTML=`<div class=empty>Noch keine Prelaunches angelegt.</div>`;document.getElementById("tiles").innerHTML="";return}
+ document.getElementById("stand").textContent=d.generatedAt?("Stand "+new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})):"";
+ if(!L||!L.length){
+  document.getElementById("tiles").innerHTML=[["Im Prelaunch",0],["Warteliste offen",0],["Flugware da",0],["Im Vorverkauf",0]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div></div>`).join("");
+  document.getElementById("launches").innerHTML=`<div class=next><b>Noch kein Produkt im Prelaunch.</b> So kommt ein Produkt hierher: In Sevio die <a href="https://sev-io.lovable.app/neue-produkte" target="_blank">Launch-Übersicht</a> öffnen → „Spalten“ → „Prelaunch“ einblenden → beim Produkt auf den Phasen-Chip klicken → Variante und Wartelisten-Vorteil eintragen → speichern. Spätestens nach 10 Minuten erscheint es hier.</div>`;
+  document.getElementById("content").innerHTML=`<tr><td class=empty>Erscheint, sobald Produkte im Prelaunch sind.</td></tr>`;
+  return}
  const cnt=[0,0,0,0,0,0];L.forEach(p=>cnt[phaseOf(p)]++);
  document.getElementById("tiles").innerHTML=[["Im Prelaunch",L.length],["Warteliste offen",cnt[2]],["Flugware da",cnt[3]],["Im Vorverkauf",cnt[4]],["Ohne Wartelisten-Vorteil",L.filter(p=>phaseOf(p)>=2&&!g(p,"wartelisten_vorteil")).length]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div></div>`).join("");
  const sorted=[...L].sort((a,b)=>phaseOf(b)-phaseOf(a));

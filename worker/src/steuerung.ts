@@ -83,7 +83,7 @@ const katOfProductId = (id: string | null | undefined, typ?: string | null): str
 };
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v26:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v27:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v8:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -173,6 +173,8 @@ function destinationOf(ad: any): string | null {
     o.video_data?.call_to_action?.value?.link,
     o.template_data?.link,
     ...(c.asset_feed_spec?.link_urls ?? []).map((u: any) => u?.website_url),
+    // Partnerschafts-/Creator-Anzeigen aus bestehenden Instagram-Posts: Link steht direkt am Creative
+    c.call_to_action?.value?.link, c.link_url, c.object_url, c.template_url,
   ];
   for (const l of cand) if (typeof l === "string" && /7oclock\.de/i.test(l)) return l;
   return cand.find((l) => typeof l === "string") ?? null;
@@ -187,7 +189,7 @@ async function fetchAdLinks(env: Env, ids: string[]): Promise<Record<string, str
   const out: Record<string, string | null> = {};
   const token = String(env.META_TOKEN ?? "");
   const usage = new MetaUsage();
-  const fields = "name,creative{object_type,video_id,object_story_spec{link_data{link,child_attachments{link}},video_data{call_to_action},template_data{link}},asset_feed_spec{link_urls,videos}}";
+  const fields = "name,creative{object_type,video_id,call_to_action,link_url,object_url,template_url,object_story_spec{link_data{link,child_attachments{link}},video_data{call_to_action},template_data{link}},asset_feed_spec{link_urls,videos}}";
   for (let i = 0; i < ids.length; i += 50) {
     const batch = ids.slice(i, i + 50);
     const acc = String(env.META_ACCOUNT ?? "").replace(/^act_/, "");

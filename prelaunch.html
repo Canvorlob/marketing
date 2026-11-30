@@ -54,8 +54,8 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const dt=s=>s?new Date(String(s).slice(0,10)+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"}):"";
 const g=(o,...ks)=>{for(const k of ks){const v=k.split(".").reduce((a,x)=>a==null?a:a[x],o);if(v!=null&&v!=="")return v}return null};
 fetch(URL_P).then(r=>r.json()).then(d=>render(d)).catch(e=>{document.getElementById("stand").textContent="Daten nicht verfügbar: "+e.message});
-function phaseOf(p){const n=g(p,"phase.nummer","phase.nr","phase.number","phase_nr","phase_nummer","phase");return typeof n==="number"?n:Number(n)||0}
-function dates(p){const d=g(p,"daten","dates","phasen_daten","phase_dates")||{};return [1,2,3,4,5].map(i=>g(d,String(i),"p"+i,["sample","bestellt","flugware","vorverkauf","schiff"][i-1])||g(p,["sample_received_date","bestellt_am","flugware_am","vorverkauf_am","schiff_am"][i-1]))}
+function phaseOf(p){return Number(p.phase)||0}
+function dates(p){const d=p.phasen_datum||{};return ["sample_da","bestellt","flugware_da","vorverkauf","schiff_da"].map(k=>d[k]||null)}
 function render(d){
  const L=d.prelaunch;
  document.getElementById("stand").textContent=L?("Stand "+new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})):"Noch keine Prelaunch-Daten – die Erweiterung in Sevio wird gerade gebaut.";

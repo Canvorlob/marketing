@@ -44,4 +44,4 @@ jobs:
           echo "Alles gruen."
       - name: Rollback bei Fehler
         if: failure() && steps.check.outcome == 'failure'
-        run: npx -y wrangler@4 rollback --message "Auto-Rollback: Smoke-Test fehlgeschlagen" -y
+        run: npx -y wrangler@4 rollback --message "Auto-Rollback nach fehlgeschlagenem Smoke-Test" -y

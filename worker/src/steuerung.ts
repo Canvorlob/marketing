@@ -19,7 +19,39 @@ import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
 import { googleConfigured, loadGoogle } from "./google-ads.ts";
 
 /** Einzige Quelle für Kategorien: Sevio (Produkt → Kategorie). Stand siehe sevio-kategorien.json. */
-const SEV = SEVIO as unknown as { _stand: string; handle: Record<string, string>; productId: Record<string, string> };
+const SEV_SNAPSHOT = SEVIO as unknown as { _stand: string; handle: Record<string, string>; productId: Record<string, string> };
+/** Aktive Kategorie-Quelle: live aus Sevio (marketing-export), sonst hinterlegter Stand. */
+let SEV: { _stand: string; handle: Record<string, string>; productId: Record<string, string>; live: boolean } = { ...SEV_SNAPSHOT, live: false };
+const KV_SEVIO = "steu:sevio:v1";
+
+interface SevioExport { generatedAt: string; kategorien: { handle: string | null; productId: string | null; kategorie: string }[]; forecast: { jahr: number; monat: number; kategorie: string; bestand: number; neu: number; ist: number }[] }
+
+/** Holt Kategorien + Forecast aus Sevio (nachts). Ohne Schlüssel oder bei Fehler bleibt der letzte Stand. */
+export async function refreshSevio(env: Env): Promise<{ ok: boolean; info: string }> {
+  const key = String(env.SEVIO_EXPORT_KEY ?? "");
+  if (!key) return { ok: false, info: "SEVIO_EXPORT_KEY fehlt" };
+  try {
+    const r = await fetch("https://mngtkgllcmhfvtjzvyea.supabase.co/functions/v1/marketing-export", { headers: { "x-export-key": key } });
+    if (!r.ok) return { ok: false, info: `Sevio HTTP ${r.status}` };
+    const j = (await r.json()) as SevioExport;
+    if (!Array.isArray(j?.kategorien) || j.kategorien.length < 50) return { ok: false, info: "Sevio-Antwort unvollständig" };
+    await env.KV.put(KV_SEVIO, JSON.stringify(j), { expirationTtl: 14 * 86400 });
+    return { ok: true, info: `${j.kategorien.length} Produkte, ${j.forecast.length} Forecast-Zeilen` };
+  } catch (e) { return { ok: false, info: String((e as Error)?.message ?? e).slice(0, 120) }; }
+}
+
+async function useSevio(env: Env): Promise<SevioExport | null> {
+  const raw = await env.KV.get(KV_SEVIO);
+  if (!raw) { SEV = { ...SEV_SNAPSHOT, live: false }; return null; }
+  const j = JSON.parse(raw) as SevioExport;
+  const handle: Record<string, string> = {}, productId: Record<string, string> = {};
+  for (const k of j.kategorien) {
+    if (k.handle) handle[k.handle.toLowerCase()] = k.kategorie;
+    if (k.productId) productId[String(k.productId).replace(/\D/g, "")] = k.kategorie;
+  }
+  SEV = { _stand: j.generatedAt.slice(0, 10), handle, productId, live: true };
+  return j;
+}
 export const OHNE = "Ohne Sevio-Kategorie";
 /**
  * Marketing-Töpfe: Sevio-Kategorien, die für die Werbesteuerung zusammengezählt werden (Can, 30.11.2026).
@@ -35,7 +67,7 @@ const katOfHandle = (h: string | null | undefined): string | null => topf(h ? SE
 const katOfProductId = (id: string | null | undefined): string | null => topf(id ? SEV.productId[String(id).replace(/\D/g, "")] : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v12:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v13:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v5:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -59,6 +91,8 @@ export const RULES = {
   sperreTage: 3,
   anpassungstage: [1, 3, 5], // Mo, Mi, Fr
   notbremseCent: 0.25,
+  planGruen: 0.95,          // Ampel Plan/Ist (Hochrechnung): grün ab 95 %
+  planGelb: 0.80,           // gelb 80–95 %, rot darunter
   allgemeinSchwelle: 0.6,   // Collection gilt als Kategorie, wenn ≥60 % der Produkte dazugehören
 };
 
@@ -242,6 +276,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const acts = await get(`/meta/activities.json`).catch(() => null);
   const cfg = await get(`/config.json`).catch(() => ({}));
   const aktion = await get(`/aktion.json`).catch(() => ({}));
+  const sevio = await useSevio(env);
+  if (!sevio) hinweise.push("Sevio-Live-Abruf noch nicht eingerichtet – Kategorien vom hinterlegten Stand " + SEV._stand + ", Plan/Ist folgt.");
   const ordersRes = await loadProductOrders(env, since28, until, today, 2);
   if (!ins?.levels) throw new Error("Meta-Daten nicht verfügbar: " + JSON.stringify(ins).slice(0, 200));
   if (!ordersRes?.orders) throw new Error("Bestelldaten nicht verfügbar: " + JSON.stringify(ordersRes).slice(0, 200));
@@ -470,6 +506,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     kampagnen,
     ohneSevio: ohneListe.slice(0, 30).map((x) => ({ titel: x.titel, umsatz: r2(x.umsatz) })),
     sevioStand: SEV._stand,
+    sevioLive: SEV.live,
+    plan: sevio ? await planIst(env, sevio, today) : null,
     toepfe: TOEPFE,
     anzeigen: adIds.map((id) => ({ id, link: adLink[id] ?? null, kategorie: adCat[id] ?? ALLGEMEIN, spend: r2((ins.levels.ad?.rows ?? []).find((a: any) => a.ad_id === id)?.spend ?? 0) })).sort((a, b) => b.spend - a.spend),
     linkFehler,
@@ -481,7 +519,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       "Lernphase neuer Produkte (4 Wochen, bis 40 %) noch nicht automatisch erkannt.",
       "Katalog-Anzeigen laufen über ihren Link (meist Allgemein), nicht über das Produktset.",
       "Plan/Ist-Ampel aus dem Sevio-Forecast folgt mit der Kategorie-Karte.",
-      "Sevio-Kategorien als Stand vom " + SEV._stand + " hinterlegt – automatische Aktualisierung aus Sevio folgt.",
+      ...(SEV.live ? [] : ["Sevio-Kategorien als Stand vom " + SEV._stand + " hinterlegt – Live-Abruf aus Sevio wird eingerichtet."]),
     ],
   };
 }
@@ -498,6 +536,44 @@ const pct = (x: number) => (x * 100).toFixed(1).replace(".", ",") + " %";
 const eur = (x: number) => Math.round(x).toLocaleString("de-DE") + " €";
 
 /** Vorladen der Bestelltage ohne Meta (für den ersten Aufbau des Caches). */
+// ------------------------------------------------- Plan / Ist je Kategorie (laufender Monat)
+async function planIst(env: Env, sevio: SevioExport, today: string): Promise<any> {
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
+  const monthStart = today.slice(0, 8) + "01";
+  const yesterday = shift(today, -1);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const elapsed = yesterday >= monthStart ? Number(yesterday.slice(8, 10)) : 0;
+  const plan: Record<string, number> = {};
+  for (const f of sevio.forecast) if (f.jahr === y && f.monat === m) {
+    const k = topf(f.kategorie) ?? f.kategorie;
+    plan[k] = (plan[k] ?? 0) + f.bestand + f.neu;
+  }
+  const ist: Record<string, number> = {};
+  if (elapsed > 0) {
+    const r = await loadProductOrders(env, monthStart, yesterday, today, 2);
+    for (const o of r.orders) for (const l of o.lines) if (l.net > 0) {
+      const k = katOfProductId(l.productId) ?? OHNE;
+      ist[k] = (ist[k] ?? 0) + l.net;
+    }
+  }
+  const kats = [...new Set([...Object.keys(plan), ...Object.keys(ist)])];
+  const rows = kats.map((k) => {
+    const p = plan[k] ?? 0, i = ist[k] ?? 0;
+    const hoch = elapsed > 0 ? i / elapsed * daysInMonth : 0;
+    const quote = p > 0 ? hoch / p : null;
+    const ampel = quote == null ? null : quote >= RULES.planGruen ? "gruen" : quote >= RULES.planGelb ? "gelb" : "rot";
+    return { kategorie: k, plan: r2(p), ist: r2(i), hochrechnung: r2(hoch), erreichung: quote == null ? null : r4(quote), ampel };
+  }).sort((a, b) => b.plan - a.plan);
+  const sum = (f: (x: any) => number) => r2(rows.reduce((a, x) => a + f(x), 0));
+  const tp = sum((x) => x.plan), th = sum((x) => x.hochrechnung);
+  return {
+    monat: `${y}-${String(m).padStart(2, "0")}`, tageVergangen: elapsed, tageImMonat: daysInMonth, sevioStand: sevio.generatedAt,
+    gesamt: { plan: tp, ist: sum((x) => x.ist), hochrechnung: th, erreichung: tp > 0 ? r4(th / tp) : null },
+    kategorien: rows,
+    hinweis: "Plan = Sevio-Forecast (Stück × Forecast-Preis, netto). Ist = Shopify netto. Hochrechnung linear auf Monatsende.",
+  };
+}
+
 export async function fillOrders(env: Env, now = Date.now()): Promise<{ missingDays: string[] }> {
   const today = berlinToday(now);
   const until = shift(today, -1);

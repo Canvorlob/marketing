@@ -56,6 +56,13 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
  <div class=tw><table id=kamp></table></div>
 </div>
 
+<div class=sec id=planSec>
+ <h2>Plan gegen Ist <span id=planMonat class=pill></span></h2>
+ <div class=h2s id=planSub>Plan aus dem Sevio-Forecast, Ist aus Shopify (netto), hochgerechnet auf Monatsende. Grün ab 95 %, gelb 80–95 %, rot darunter.</div>
+ <div class=grid id=planTiles></div>
+ <div class=tw style="margin-top:12px"><table id=plan></table></div>
+</div>
+
 <div class=sec>
  <h2>Kategorien</h2>
  <div class=h2s>Erlaubte Quote nach Marge und Warenkorb-Effekt, im Schnitt 25 % für den Shop. Kategorien aus Sevio. Umsatz, Marge und Faktor aus den letzten 28 Tagen.</div>
@@ -137,11 +144,19 @@ function render(){
   }).join("");
 
  // Kategorien
- document.getElementById("kat").innerHTML=`<tr><th class=l>Kategorie</th><th>Umsatz 28 T</th><th>Marge vor Werbung</th><th>Warenkorb-Faktor</th><th>Erlaubte Quote</th><th>Gewinnschwelle</th><th>Meta 14 T</th><th>Google 14 T</th><th>Quote 14 T</th><th>Ampel</th><th>Kampagnen</th></tr>`+
+ document.getElementById("kat").innerHTML=`<tr><th class=l>Kategorie</th><th>Umsatz 28 T</th><th>Marge vor Werbung</th><th>Warenkorb-Faktor</th><th>Erlaubte Quote</th><th>Gewinnschwelle</th><th>Meta 14 T</th><th>Google 14 T</th><th>Quote 14 T</th><th>Ampel Quote</th><th>Kampagnen</th></tr>`+
   d.kategorien.map(k=>`<tr${k.name==="Allgemein"?' style="background:#faf8f3"':""}><td class=l><b>${esc(k.name)}</b>${k.name==="Allgemein"?' <span class=pill>gegen den ganzen Shop</span>':""}</td><td>${eur(k.umsatz)}</td><td>${pct(k.db)}</td><td>${k.name==="Allgemein"?"–":num(k.faktor)}</td><td><b>${pct(k.erlaubt)}</b></td><td>${pct(k.gewinnschwelle)}</td><td>${eur(k.spendMeta14??k.spend14)}</td><td>${eur(k.spendGoogle14||0)}</td><td>${pct(k.quote14)}</td><td>${k.ampel?`<span class="amp ${k.ampel}"></span>`:"–"}</td><td>${k.kampagnen||"–"}</td></tr>`).join("");
 
  if(d.toepfe){const g={};for(const[k,v]of Object.entries(d.toepfe))(g[v]=g[v]||[v]).push(k);document.getElementById("toepfe").textContent="Für die Werbesteuerung zusammengefasst: "+Object.values(g).map(a=>a[0]+" = "+a.join(" + ")).join(" · ")+". In Sevio bleibt alles getrennt.";}
  if(d.ohneSevio&&d.ohneSevio.length){document.getElementById("ohneSec").style.display="block";document.getElementById("ohne").innerHTML=`<tr><th class=l>Produkt (Shopify)</th><th>Umsatz 28 T</th></tr>`+d.ohneSevio.map(x=>`<tr><td class=l>${esc(x.titel)}</td><td>${eur(x.umsatz)}</td></tr>`).join("");}
+ const P=d.plan;
+ if(!P){document.getElementById("planSub").textContent="Noch nicht verfügbar: Die Verbindung zu Sevio wird gerade eingerichtet.";}
+ else{
+  document.getElementById("planMonat").textContent=P.monat+" · Tag "+P.tageVergangen+" von "+P.tageImMonat;
+  const g=P.gesamt, ga=g.erreichung==null?null:g.erreichung>=d.regeln.planGruen?"gruen":g.erreichung>=d.regeln.planGelb?"gelb":"rot";
+  document.getElementById("planTiles").innerHTML=[["Plan Monat",eur(g.plan),"Sevio-Forecast"],["Ist bisher",eur(g.ist),"Shopify netto"],["Hochrechnung",eur(g.hochrechnung),"auf Monatsende"],["Erreichung",(ga?`<span class="amp ${ga}"></span> `:"")+pct(g.erreichung),"Hochrechnung ÷ Plan"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("");
+  document.getElementById("plan").innerHTML=`<tr><th class=l>Kategorie</th><th>Plan</th><th>Ist bisher</th><th>Hochrechnung</th><th>Erreichung</th><th>Ampel</th></tr>`+P.kategorien.filter(k=>k.plan>0||k.ist>0).map(k=>`<tr><td class=l><b>${esc(k.kategorie)}</b></td><td>${eur(k.plan)}</td><td>${eur(k.ist)}</td><td>${eur(k.hochrechnung)}</td><td>${pct(k.erreichung)}</td><td>${k.ampel?`<span class="amp ${k.ampel}"></span>`:"–"}</td></tr>`).join("");
+ }
  document.getElementById("offen").innerHTML=[...d.offen,...d.hinweise].map(x=>`<li>${esc(x)}</li>`).join("");
 }
 </script></body></html>

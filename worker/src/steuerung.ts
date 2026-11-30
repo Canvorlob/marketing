@@ -69,7 +69,7 @@ const katOfHandle = (h: string | null | undefined): string | null => topf(h ? SE
 const katOfProductId = (id: string | null | undefined): string | null => topf(id ? SEV.productId[String(id).replace(/\D/g, "")] : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v22:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v23:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v7:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -167,6 +167,7 @@ function destinationOf(ad: any): string | null {
 let linkFehler: string | null = null;
 const adFormats: Record<string, "video" | "image" | "carousel"> = {};
 let lookupFehler: string[] = [];
+const failedThisRun = new Set<string>();
 async function fetchAdLinks(env: Env, ids: string[]): Promise<Record<string, string | null>> {
   linkFehler = null;
   const out: Record<string, string | null> = {};
@@ -196,6 +197,7 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
   if (h.kind === "home" || h.kind === "none" || h.kind === "extern") return ALLGEMEIN;
   const key = `${h.kind}:${h.handle}`;
   if (map[key]) return map[key];
+  if (failedThisRun.has(key)) return ALLGEMEIN; // pro Lauf nur ein Versuch je Link
   let cat = ALLGEMEIN;
   let ok = false;
   const headers = { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; 7oclock-steuerung/1.0)" };
@@ -238,7 +240,7 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
       else lookupFehler.push(`${key}: HTTP ${r.status}`);
     }
   } catch (e) { lookupFehler.push(`${key}: ${String((e as Error)?.message ?? e).slice(0, 80)}`); }
-  if (ok) map[key] = cat; // Fehlschläge nicht merken, nächster Lauf versucht es neu
+  if (ok) map[key] = cat; else failedThisRun.add(key); // Fehlschläge nicht dauerhaft merken
   return cat;
 }
 
@@ -358,7 +360,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   kat[ALLGEMEIN] = allg;
 
   // ---- 2) Anzeigen → Kategorie über den Link
-  lookupFehler = [];
+  lookupFehler = []; failedThisRun.clear();
   const map: Record<string, string> = JSON.parse((await env.KV.get(KV_LINKMAP)) ?? "{}");
   const adIds = [...new Set(((ins.levels.ad?.rows ?? []) as any[]).filter((a) => a.spend > 0 && a.ad_id).map((a) => a.ad_id as string))];
   const adLink = await fetchAdLinks(env, adIds);

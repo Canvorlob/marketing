@@ -254,7 +254,7 @@ export function assembleLevel(
       effective_status: text(object?.effective_status),
       daily_budget: budgets.daily_budget,
       lifetime_budget: budgets.lifetime_budget,
-      ...(level === "campaign" ? { created_time: text(object?.created_time) } : {}),
+      ...(level !== "ad" ? { created_time: text(object?.created_time) } : {}),
       in_current: bucket.current != null,
       in_previous: bucket.previous != null,
       spend: current.spend,
@@ -471,7 +471,7 @@ function objectUrl(accountId: string, level: InsightLevel, ids: string[]): strin
   const fields = level === "ad"
     ? "id,name,campaign_id,adset_id,effective_status"
     : level === "adset"
-      ? "id,name,campaign_id,effective_status,daily_budget,lifetime_budget"
+      ? "id,name,campaign_id,effective_status,daily_budget,lifetime_budget,created_time"
       : "id,name,effective_status,daily_budget,lifetime_budget,created_time";
   const params = new URLSearchParams({
     fields,

@@ -83,7 +83,7 @@ const katOfProductId = (id: string | null | undefined, typ?: string | null): str
 };
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v25:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v26:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v8:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -422,7 +422,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const kampagnen: any[] = [];
   let spendAllg = 0, spendGesamt = 0;
 
-  const bewerte = (x: { key: string; kanal: "Meta" | "Google"; id: string; name: string; spend: number; kaeufe: number; umsatz: number; alter: number | null; budget: number | null; catSpend: Record<string, number>; catValue?: Record<string, number> }) => {
+  const bewerte = (x: { key: string; sperrKey?: string; kampagne?: string; ebene?: "Kampagne" | "Anzeigengruppe"; kanal: "Meta" | "Google"; id: string; name: string; spend: number; kaeufe: number; umsatz: number; alter: number | null; budget: number | null; catSpend: Record<string, number>; catValue?: Record<string, number> }) => {
     const catSpend = Object.keys(x.catSpend).length ? x.catSpend : { [ALLGEMEIN]: x.spend };
     const sum = Object.values(catSpend).reduce((a, b) => a + b, 0) || 1;
     const erlaubt = Object.entries(catSpend).reduce((a, [n, s]) => a + (kat[n]?.erlaubt ?? RULES.shopQuote) * s / sum, 0);
@@ -460,12 +460,12 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     }
     if (status === "Hoch" && notbremse) { status = "Halten"; grund += " · Notbremse aktiv: keine Erhöhungen"; }
 
-    const changed = lastChange[x.key] ?? null;
+    const changed = lastChange[x.key] ?? (x.sperrKey ? lastChange[x.sperrKey] : null) ?? null;
     const gesperrtBis = changed ? shift(changed.slice(0, 10), RULES.sperreTage) : null;
     const gesperrt = !!(gesperrtBis && gesperrtBis > today);
     const schritt = status === "Hoch" ? RULES.schritt : status === "Runter" ? -RULES.schritt : 0;
     kampagnen.push({
-      id: x.id, kanal: x.kanal, name: x.name, status, grund, kategorie: hauptKat,
+      id: x.id, kanal: x.kanal, name: x.name, ebene: x.ebene ?? "Kampagne", kampagne: x.kampagne ?? null, status, grund, kategorie: hauptKat,
       kategorien: Object.fromEntries(Object.entries(catSpend).map(([n, v]) => [n, r4(v / sum)])),
       spend: r2(x.spend), kaeufe: Math.round(x.kaeufe * 10) / 10, umsatzMeta: r2(x.umsatz), quote: quote == null ? null : r4(quote),
       erlaubt: r4(erlaubt), gewinnschwelle: r4(schwelle), alterTage: x.alter,
@@ -476,16 +476,34 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     });
   };
 
-  // Meta: Kategorie über den Ziel-Link der Anzeigen
+  // Meta: Kategorie über den Ziel-Link der Anzeigen.
+  // CBO (Budget auf Kampagne) → Bewertung je Kampagne. ABO (Budget auf Anzeigengruppen) → Bewertung je Anzeigengruppe,
+  // weil dort das Budget sitzt und jede Gruppe eine eigene Kategorie haben kann.
+  const alterVon = (t: string | null | undefined) => (t ? Math.floor((now - Date.parse(t)) / 86400000) : null);
+  const catSpendOf = (match: (a: any) => boolean) => {
+    const cs: Record<string, number> = {};
+    for (const a of adRows) if (a.spend > 0 && match(a)) { const cat = adCat[a.ad_id] ?? ALLGEMEIN; cs[cat] = (cs[cat] ?? 0) + a.spend; }
+    return cs;
+  };
   for (const c of campRows) {
     if (!c.in_current || c.spend <= 0) continue;
-    const catSpend: Record<string, number> = {};
-    for (const a of adRows) if (a.campaign_id === c.campaign_id && a.spend > 0) { const cat = adCat[a.ad_id] ?? ALLGEMEIN; catSpend[cat] = (catSpend[cat] ?? 0) + a.spend; }
+    const gruppen = adsetRows.filter((r) => r.campaign_id === c.campaign_id && r.in_current && r.spend > 0);
+    const abo = c.daily_budget == null && c.lifetime_budget == null && gruppen.some((g) => g.daily_budget != null || g.lifetime_budget != null);
+    if (abo) {
+      for (const g of gruppen) bewerte({
+        key: "as:" + g.adset_id, sperrKey: c.campaign_id, kanal: "Meta", id: g.adset_id, name: g.adset_name ?? g.adset_id,
+        kampagne: c.campaign_name, ebene: "Anzeigengruppe", spend: g.spend, kaeufe: g.purchases,
+        umsatz: (g.purchase_value / RULES.vat) * RULES.metaFaktor,
+        alter: alterVon(g.created_time ?? c.created_time), budget: g.daily_budget ?? null,
+        catSpend: catSpendOf((a) => a.adset_id === g.adset_id),
+      });
+      continue;
+    }
     bewerte({
-      key: c.campaign_id, kanal: "Meta", id: c.campaign_id, name: c.campaign_name, spend: c.spend, kaeufe: c.purchases,
+      key: c.campaign_id, kanal: "Meta", id: c.campaign_id, name: c.campaign_name, ebene: "Kampagne", spend: c.spend, kaeufe: c.purchases,
       umsatz: (c.purchase_value / RULES.vat) * RULES.metaFaktor,
-      alter: c.created_time ? Math.floor((now - Date.parse(c.created_time)) / 86400000) : null,
-      budget: c.daily_budget ?? sumAdsetBudget(adsetRows, c.campaign_id), catSpend,
+      alter: alterVon(c.created_time), budget: c.daily_budget ?? null,
+      catSpend: catSpendOf((a) => a.campaign_id === c.campaign_id),
     });
   }
 

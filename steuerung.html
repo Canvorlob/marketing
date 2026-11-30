@@ -96,6 +96,7 @@ const eur=x=>x==null?"–":Math.round(x).toLocaleString("de-DE")+" €";
 const num=x=>x==null?"–":x.toLocaleString("de-DE",{maximumFractionDigits:2});
 const dt=s=>s?new Date(s+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}):"–";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nm=k=>k.ebene==="Anzeigengruppe"?`<span class=g>${esc(k.kampagne||"")} ›</span> ${esc(k.name)} <span class=pill>Anzeigengruppe</span>`:esc(k.name);
 let D=null,F="alle",KF="alle";
 
 fetch(URL_STEU).then(r=>r.json()).then(d=>{
@@ -113,7 +114,7 @@ function render(){
  let h="";
  if(s.istAnpassungstag){
   h=`<div class="sec act"><h2>Heute anpassen (${todo.length})</h2><div class=h2s>Heute ist Anpassungstag. Schritt je 15 %, danach 3 Tage Sperre pro Kampagne.</div>`;
-  h+=todo.length?todo.map(k=>`<div class=todo><div><span class="st ${k.status}">${k.status}</span> <span class=pill>${esc(k.kanal||"Meta")}</span> <span class=n>${esc(k.name)}</span><div class=g>${esc(k.grund)}</div></div><div class=big>${eur(k.budgetTag)} → ${eur(k.budgetNeu)}<div class=g style="text-align:right">pro Tag</div></div></div>`).join(""):`<div class=g>Nichts anzupassen.</div>`;
+  h+=todo.length?todo.map(k=>`<div class=todo><div><span class="st ${k.status}">${k.status}</span> <span class=pill>${esc(k.kanal||"Meta")}</span> <span class=n>${nm(k)}</span><div class=g>${esc(k.grund)}</div></div><div class=big>${eur(k.budgetTag)} → ${eur(k.budgetNeu)}<div class=g style="text-align:right">pro Tag</div></div></div>`).join(""):`<div class=g>Nichts anzupassen.</div>`;
   h+=`</div>`;
  } else h=`<div class="banner info">Heute wird nichts angepasst. Nächster Anpassungstag: ${dt(s.naechsterAnpassungstag)}. Die Liste unten zeigt den aktuellen Stand.</div>`;
  document.getElementById("heute").innerHTML=h;
@@ -146,7 +147,7 @@ function render(){
    if(k.gesperrtBis)why+=` · <b>gesperrt bis ${dt(k.gesperrtBis)}</b> (letzte Änderung ${dt(k.letzteAenderung.slice(0,10))})`;
    if(k.haltenTage!=null)why+=` · Warnung seit ${k.haltenTage} Tag${k.haltenTage===1?"":"en"} (max. ${d.regeln.haltenMaxTage})`;
    const qc=k.quote==null?"":k.quote<k.erlaubt?"color:var(--green)":k.quote<=k.gewinnschwelle?"color:var(--amber)":"color:var(--red)";
-   return `<tr><td class=l><span class="st ${k.status}">${k.status}</span></td><td class=l>${esc(k.kanal||"Meta")}</td><td class=l>${esc(k.name)}</td><td class=l>${esc(k.kategorie)}${mix}</td><td>${eur(k.spend)}</td><td>${k.kaeufe}</td><td style="${qc};font-weight:700">${pct(k.quote)}</td><td>${pct(k.erlaubt)}</td><td>${pct(k.gewinnschwelle)}</td><td>${eur(k.budgetTag)}${k.budgetNeu?` → <b>${eur(k.budgetNeu)}</b>`:""}</td><td class=w>${why}</td></tr>`;
+   return `<tr><td class=l><span class="st ${k.status}">${k.status}</span></td><td class=l>${esc(k.kanal||"Meta")}</td><td class=l>${nm(k)}</td><td class=l>${esc(k.kategorie)}${mix}</td><td>${eur(k.spend)}</td><td>${k.kaeufe}</td><td style="${qc};font-weight:700">${pct(k.quote)}</td><td>${pct(k.erlaubt)}</td><td>${pct(k.gewinnschwelle)}</td><td>${eur(k.budgetTag)}${k.budgetNeu?` → <b>${eur(k.budgetNeu)}</b>`:""}</td><td class=w>${why}</td></tr>`;
   }).join("");
 
  // Kategorien

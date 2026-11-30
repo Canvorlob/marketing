@@ -14,10 +14,17 @@
 
 import { fetchGraphPage, MetaUsage } from "./meta-graph.ts";
 import { GRAPH_VERSION } from "./meta-insights.ts";
+import KATEGORIEN from "./kategorien.json";
+
+const KMAP = KATEGORIEN as Record<string, string>;
+export const katOf = (productType: string | null | undefined): string => {
+  const t = (productType ?? "").trim() || "Ohne Kategorie";
+  return KMAP[t] ?? t;
+};
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v4:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
-const KV_LINKMAP = "steu:v2:linkmap";
+const KV_RESULT = "steu:v5:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_LINKMAP = "steu:v3:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
 
@@ -136,7 +143,7 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
   try {
     if (h.kind === "product") {
       const r = await fetch(`${SHOP}/products/${h.handle}.js`, { headers });
-      if (r.ok) { const p: any = await r.json(); ok = true; if (p?.type) cat = String(p.type); }
+      if (r.ok) { const p: any = await r.json(); ok = true; if (p?.type) cat = katOf(String(p.type)); }
       else if (r.status === 404) ok = true; // Produkt gibt es nicht mehr → Allgemein, darf gemerkt werden
       else lookupFehler.push(`${key}: HTTP ${r.status}`);
     } else if (ALLGEMEIN_HANDLES.has(h.handle!)) {
@@ -147,7 +154,7 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
         ok = true;
         const j: any = await r.json();
         const types: Record<string, number> = {};
-        for (const p of j?.products ?? []) if (p?.product_type) types[p.product_type] = (types[p.product_type] ?? 0) + 1;
+        for (const p of j?.products ?? []) if (p?.product_type) { const g = katOf(p.product_type); types[g] = (types[g] ?? 0) + 1; }
         const total = Object.values(types).reduce((a, b) => a + b, 0);
         const top = Object.entries(types).sort((a, b) => b[1] - a[1])[0];
         if (top && total > 0 && top[1] / total >= RULES.allgemeinSchwelle) cat = top[0];
@@ -191,9 +198,10 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const varCost = ship + pack + payFix + payPct * onet * RULES.vat;
     const byCat: Record<string, number> = {};
     for (const l of lines) {
-      const c = ensure(l.productType || "Ohne Kategorie");
+      const kn = katOf(l.productType);
+      const c = ensure(kn);
       c.umsatz += l.net; c.var += varCost * (l.net / onet);
-      byCat[l.productType || "Ohne Kategorie"] = (byCat[l.productType || "Ohne Kategorie"] ?? 0) + l.net;
+      byCat[kn] = (byCat[kn] ?? 0) + l.net;
       if (l.unitCost != null) { c.umsatzMitEK += l.net; c.ek += l.unitCost * l.quantity; }
     }
     const main = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];

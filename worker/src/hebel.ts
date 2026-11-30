@@ -7,7 +7,7 @@ type Env = { KV: KVNamespace; [k: string]: unknown };
 
 const KL_BASE = "https://a.klaviyo.com/api";
 const KL_REVISION = "2025-10-15";
-export const KV_KLAVIYO = "steu:kl:v1";
+export const KV_KLAVIYO = "steu:kl:v2";
 export const KV_INFLUENCER = "steu:infl:v1";
 const INFLIO_URL = "https://ifm7o.lovable.app/api/public/marketing-export"; // Endpunkt in der INFLIO-App (live nach Veröffentlichung)
 const MAX_TEMPLATES_PER_RUN = 20;
@@ -66,30 +66,39 @@ export async function refreshKlaviyo(env: Env, now = Date.now()): Promise<{ ok: 
     }
   } catch (e) { fehler.push("Kampagnen: " + String((e as Error).message).slice(0, 120)); campaigns.push(...prev.campaigns); }
 
-  // Aktive Flows; Links der Flow-Mails höchstens wöchentlich neu prüfen
+  // Aktive Flows (Vorlagen-IDs stehen in der Flow-Definition); Links höchstens wöchentlich neu prüfen
   const knownFlows = new Map(prev.flows.map((f) => [f.id, f]));
   const flows: KlFlow[] = [];
   try {
-    const j = await kl(env, `/flows?filter=${encodeURIComponent("equals(status,'live')")}`);
-    for (const f of j.data ?? []) {
+    let url: string | null = `/flows?filter=${encodeURIComponent("equals(status,'live')")}&include=flow-actions&fields[flow-action]=definition&fields[flow]=name,status,trigger_type&page[size]=50`;
+    const actions = new Map<string, any>();
+    const raw: any[] = [];
+    let pages = 0;
+    while (url && pages < 3) {
+      const j = await kl(env, url); pages++;
+      raw.push(...(j.data ?? []));
+      for (const inc of j.included ?? []) if (inc.type === "flow-action") actions.set(inc.id, inc);
+      url = j.links?.next ?? null;
+    }
+    for (const f of raw) {
       const old = knownFlows.get(f.id);
       let links = old?.links ?? null, checkedAt = old?.checkedAt ?? null;
-      const stale = !checkedAt || now - Date.parse(checkedAt) > 7 * 86400000;
-      if (stale && budget > 2) {
-        try {
-          const acts = await kl(env, `/flows/${f.id}/flow-actions`); budget--;
-          const found = new Set<string>(links ?? []);
-          for (const a of (acts.data ?? []).filter((x: any) => x.attributes?.action_type === "SEND_EMAIL").slice(0, 3)) {
-            if (budget <= 1) break;
-            const msgs = await kl(env, `/flow-actions/${a.id}/flow-messages`); budget--;
-            for (const m of (msgs.data ?? []).slice(0, 1)) {
-              if (budget <= 0) break;
-              budget--;
-              for (const l of await templateLinks(env, `/flow-messages/${m.id}/template?fields[template]=html`)) found.add(l);
-            }
-          }
-          links = [...found]; checkedAt = new Date(now).toISOString();
-        } catch (e) { fehler.push("Flow " + String(f.attributes?.name ?? f.id).slice(0, 40) + ": " + String((e as Error).message).slice(0, 80)); }
+      const stale = !checkedAt || now - Date.parse(checkedAt) > 7 * 86400000 || !(links ?? []).length && !checkedAt;
+      if (stale && budget > 0) {
+        const tids = new Set<string>();
+        for (const ref of f.relationships?.["flow-actions"]?.data ?? []) {
+          const d = actions.get(ref.id)?.attributes?.definition;
+          if (d?.type === "send-email" && d?.data?.message?.template_id) tids.add(d.data.message.template_id);
+        }
+        const found = new Set<string>();
+        let ok = true;
+        for (const tid of [...tids].slice(0, 4)) {
+          if (budget <= 0) { ok = false; break; }
+          budget--;
+          try { for (const l of await templateLinks(env, `/templates/${tid}?fields[template]=html`)) found.add(l); }
+          catch (e) { ok = false; fehler.push("Flow " + String(f.attributes?.name ?? f.id).slice(0, 40) + ": " + String((e as Error).message).slice(0, 80)); }
+        }
+        if (ok) { links = [...found]; checkedAt = new Date(now).toISOString(); }
       }
       flows.push({ id: f.id, name: String(f.attributes?.name ?? ""), status: String(f.attributes?.status ?? ""), trigger: f.attributes?.trigger_type ?? null, links, checkedAt });
     }

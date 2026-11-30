@@ -3,6 +3,7 @@ import { REICHWEITE_PATH, handleReichweite } from "./lager-reichweite.ts";
 import { ACTIVITIES_PATH, ADS_PATH, handleActivities, handleAds } from "./meta-catalog.ts";
 import { META_PATH, handleMetaInsights, type MetaEnv } from "./meta-insights.ts";
 import { ORDERS_PATH, handleOrderLines } from "./orders-lines.ts";
+import { STEUERUNG_PATH, readSteuerung, storeSteuerung } from "./steuerung.ts";
 import type { ShopifyEnv } from "./shopify.ts";
 import { authorizeRead, configuredReadKey, isProtectedRead, markAuthDisabled, preflight, unauthorized } from "./upstream-auth.ts";
 
@@ -13,6 +14,32 @@ import { authorizeRead, configuredReadKey, isProtectedRead, markAuthDisabled, pr
 
 interface Env extends MetaEnv, ShopifyEnv {
   UPSTREAM_READ_KEY?: string;
+  REFRESH_KEY?: string;
+}
+
+/** Interner Abruf eigener Routen (ohne Key-Prüfung), für die Steuerung. */
+function internal(env: Env, ctx: ExecutionContext) {
+  return async (path: string): Promise<any> => {
+    const res = await route(new Request("https://intern" + path), env, ctx);
+    return res.json();
+  };
+}
+
+const STEU_HEADERS = { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "public,max-age=60" };
+
+async function handleSteuerung(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const url = new URL(request.url);
+  const wantsRefresh = url.searchParams.get("refresh") === "1" && !!env.REFRESH_KEY && url.searchParams.get("key") === env.REFRESH_KEY;
+  if (!wantsRefresh) {
+    const cached = await readSteuerung(env as any);
+    if (cached) return new Response(cached, { headers: STEU_HEADERS });
+  }
+  try {
+    const result = await storeSteuerung(env as any, internal(env, ctx));
+    return new Response(JSON.stringify(result), { headers: STEU_HEADERS });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String((e as Error)?.message ?? e) }), { status: 500, headers: STEU_HEADERS });
+  }
 }
 
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -28,6 +55,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === STEUERUNG_PATH) return handleSteuerung(request, env, ctx);
     if (!isProtectedRead(url.pathname)) return legacy.fetch(request, env, ctx);
     if (request.method === "OPTIONS") return preflight(configuredReadKey(env) == null);
     const gate = await authorizeRead(request, env);
@@ -38,5 +66,6 @@ export default {
   },
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     await legacy.scheduled(controller, env, ctx);
+    ctx.waitUntil(storeSteuerung(env as any, internal(env, ctx)).catch((e) => console.error("steuerung", String(e))));
   },
 };

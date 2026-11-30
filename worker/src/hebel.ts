@@ -153,7 +153,8 @@ export async function buildHebel(env: Env, opts: {
   const klRaw = await env.KV.get(KV_KLAVIYO);
   if (klRaw) {
     const kl = JSON.parse(klRaw) as KlStore;
-    quellen.klaviyo = "Stand " + kl.updatedAt.slice(0, 10);
+    const mitLinks = kl.flows.filter((f) => (f.links ?? []).length).length;
+    quellen.klaviyo = `Stand ${kl.updatedAt.slice(0, 10)}, ${kl.campaigns.length} Kampagnen (90 T), ${kl.flows.length} aktive Flows (${mitLinks} mit Shop-Links)`;
     for (const c of kl.campaigns) {
       const cats = new Set<string>();
       for (const l of c.links ?? []) cats.add(await opts.catOfLink(l));

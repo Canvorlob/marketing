@@ -13,6 +13,8 @@
  */
 
 import { fetchGraphPage, MetaUsage } from "./meta-graph.ts";
+import { adFormat } from "./meta-catalog.ts";
+import { buildHebel } from "./hebel.ts";
 import { GRAPH_VERSION } from "./meta-insights.ts";
 import SEVIO from "./sevio-kategorien.json";
 import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
@@ -67,7 +69,7 @@ const katOfHandle = (h: string | null | undefined): string | null => topf(h ? SE
 const katOfProductId = (id: string | null | undefined): string | null => topf(id ? SEV.productId[String(id).replace(/\D/g, "")] : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v14:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v15:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v5:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -159,13 +161,14 @@ function destinationOf(ad: any): string | null {
 }
 
 let linkFehler: string | null = null;
+const adFormats: Record<string, "video" | "image" | "carousel"> = {};
 let lookupFehler: string[] = [];
 async function fetchAdLinks(env: Env, ids: string[]): Promise<Record<string, string | null>> {
   linkFehler = null;
   const out: Record<string, string | null> = {};
   const token = String(env.META_TOKEN ?? "");
   const usage = new MetaUsage();
-  const fields = "creative{object_story_spec{link_data{link,child_attachments{link}},video_data{call_to_action},template_data{link}},asset_feed_spec{link_urls}}";
+  const fields = "name,creative{object_type,video_id,object_story_spec{link_data{link,child_attachments{link}},video_data{call_to_action},template_data{link}},asset_feed_spec{link_urls,videos}}";
   for (let i = 0; i < ids.length; i += 50) {
     const batch = ids.slice(i, i + 50);
     const acc = String(env.META_ACCOUNT ?? "").replace(/^act_/, "");
@@ -177,7 +180,7 @@ async function fetchAdLinks(env: Env, ids: string[]): Promise<Record<string, str
     try {
       const res = await fetchGraphPage<{ data?: any[] }>(token, url, usage);
       for (const id of batch) out[id] = null;
-      for (const ad of res?.data ?? []) out[ad.id] = destinationOf(ad);
+      for (const ad of res?.data ?? []) { out[ad.id] = destinationOf(ad); adFormats[ad.id] = adFormat(String(ad.name ?? ""), ad.creative); }
     } catch (e) { linkFehler = String((e as Error)?.message ?? e).slice(0, 300); for (const id of batch) out[id] = null; }
   }
   return out;
@@ -224,7 +227,8 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
 
 // ------------------------------------------------- Bestellungen je Produkt (Shopify)
 interface PLine { productId: string; title: string; net: number; quantity: number; unitCost: number | null }
-interface POrder { id: string; day: string; lines: PLine[] }
+export interface POrderPublic { id: string; name: string; day: string; lines: PLine[] }
+interface POrder { id: string; name?: string; day: string; lines: PLine[] }
 
 /**
  * Lädt Bestelltage aus dem KV-Cache; höchstens `maxNew` Tage werden pro Lauf neu bei Shopify abgefragt
@@ -244,17 +248,17 @@ export async function loadProductOrders(env: Env, since: string, until: string, 
   return { orders, missingDays };
 }
 
-const dayKey = (day: string) => `steu:od:v1:${day}`;
+const dayKey = (day: string) => `steu:od:v2:${day}`;
 
 async function loadProductDay(env: Env, day: string, today: string): Promise<POrder[]> {
   const key = dayKey(day);
   const rows = await shopifyQlAll(env as unknown as ShopifyEnv,
-    `FROM sales SHOW net_sales, net_items_sold, cost_of_goods_sold GROUP BY order_id, product_id, product_title SINCE ${day} UNTIL ${day}`);
+    `FROM sales SHOW net_sales, net_items_sold, cost_of_goods_sold GROUP BY order_id, order_name, product_id, product_title SINCE ${day} UNTIL ${day}`);
   const map = new Map<string, POrder>();
   for (const r of rows as any[]) {
     const id = String(r.order_id ?? "").replace(/\D/g, "");
     if (!id) continue;
-    const o = map.get(id) ?? { id, day, lines: [] };
+    const o = map.get(id) ?? { id, name: String(r.order_name ?? "").replace(/^#/, ""), day, lines: [] };
     const qty = Number(r.net_items_sold) || 0, cogs = Number(r.cost_of_goods_sold) || 0;
     o.lines.push({ productId: String(r.product_id ?? "").replace(/\D/g, ""), title: String(r.product_title ?? ""), net: Number(r.net_sales) || 0, quantity: qty, unitCost: cogs > 0 && qty > 0 ? cogs / qty : null });
     map.set(id, o);
@@ -491,7 +495,29 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     x.ampel = x.quote14 == null ? null : x.quote14 <= x.erlaubt ? "gruen" : x.quote14 <= x.erlaubt * 1.1 ? "gelb" : "rot";
   }
 
+  // ---- Hebel-Check je Kategorie (Meta-Formate, Plattformen, Klaviyo, Influencer)
+  const metaFormate: Record<string, { video: number; image: number; carousel: number }> = {};
+  for (const a of adRows) if (a.spend > 0 && a.ad_id) {
+    const k = adCat[a.ad_id] ?? ALLGEMEIN, f = adFormats[a.ad_id];
+    if (!f) continue;
+    (metaFormate[k] ??= { video: 0, image: 0, carousel: 0 })[f]++;
+  }
+  const orderProducts = new Map<string, string[]>();
+  for (const o of ordersRes.orders as POrder[]) if (o.name) orderProducts.set(o.name, o.lines.map((l) => l.productId).filter(Boolean));
+  let hebel: any = null;
+  try {
+    hebel = await buildHebel(env, {
+      today,
+      kategorien: Object.keys(kat).filter((k) => k !== ALLGEMEIN),
+      catOfLink: async (url) => { const c = await categoryOfLink(env, url, map); return kat[c] ? c : ALLGEMEIN; },
+      catOfProduct: (id) => { const c = katOfProductId(id); return c && kat[c] ? c : null; },
+      orderProducts, metaFormate,
+      spend: Object.fromEntries(Object.values(kat).map((x) => [x.name, { meta: x.spendMeta14, google: x.spendGoogle14 }])),
+    });
+  } catch (e) { hinweise.push("Hebel-Check: " + String((e as Error).message).slice(0, 120)); }
+
   return {
+    hebel,
     generatedAt: new Date(now).toISOString(), heute: today, zeitraum: { since, until }, zeitraumKategorien: { since: since28, until },
     regeln: RULES, metaFaktorIstAnnahme: true,
     shop: {

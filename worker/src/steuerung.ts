@@ -99,7 +99,9 @@ function destinationOf(ad: any): string | null {
   return cand.find((l) => typeof l === "string") ?? null;
 }
 
+let linkFehler: string | null = null;
 async function fetchAdLinks(env: Env, ids: string[]): Promise<Record<string, string | null>> {
+  linkFehler = null;
   const out: Record<string, string | null> = {};
   const token = String(env.META_TOKEN ?? "");
   const usage = new MetaUsage();
@@ -110,7 +112,7 @@ async function fetchAdLinks(env: Env, ids: string[]): Promise<Record<string, str
     try {
       const res = await fetchGraphPage<Record<string, any>>(token, url, usage);
       for (const id of batch) out[id] = destinationOf(res?.[id]);
-    } catch { for (const id of batch) out[id] = null; }
+    } catch (e) { linkFehler = String((e as Error)?.message ?? e).slice(0, 300); for (const id of batch) out[id] = null; }
   }
   return out;
 }
@@ -320,6 +322,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     },
     kategorien: Object.values(kat).sort((a, b) => (a.name === ALLGEMEIN ? 1 : 0) - (b.name === ALLGEMEIN ? 1 : 0) || b.umsatz - a.umsatz),
     kampagnen,
+    anzeigen: adIds.map((id) => ({ id, link: adLink[id] ?? null, kategorie: adCat[id] ?? ALLGEMEIN, spend: r2((ins.levels.ad?.rows ?? []).find((a: any) => a.ad_id === id)?.spend ?? 0) })).sort((a, b) => b.spend - a.spend),
+    linkFehler,
     hinweise,
     offen: [
       "Nur Meta – Google, Affiliate, Pinterest, TikTok folgen.",

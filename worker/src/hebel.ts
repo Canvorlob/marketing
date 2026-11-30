@@ -9,7 +9,7 @@ const KL_BASE = "https://a.klaviyo.com/api";
 const KL_REVISION = "2025-10-15";
 export const KV_KLAVIYO = "steu:kl:v1";
 export const KV_INFLUENCER = "steu:infl:v1";
-const INFLIO_URL = "https://efzsvurifuiaxatvhgsz.supabase.co/functions/v1/marketing-export";
+const INFLIO_URL = "https://ifm7o.lovable.app/api/public/marketing-export"; // Endpunkt in der INFLIO-App (live nach Veröffentlichung)
 const MAX_TEMPLATES_PER_RUN = 20;
 
 export interface KlCampaign { id: string; name: string; sendTime: string | null; links: string[] | null }

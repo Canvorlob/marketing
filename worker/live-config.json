@@ -83,7 +83,7 @@
       "name": "SHOPIFY_API_KEY",
       "type": "plain_text",
       "namespace_id": null,
-      "text": "8091c5d273ed33cdc76ac5d549e02d1e"
+      "text": null
     },
     {
       "name": "SHOPIFY_API_SECRET",

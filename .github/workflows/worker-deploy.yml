@@ -1,0 +1,47 @@
+name: worker-deploy
+# Deployt worker/ nach Cloudflare (rohertrag-worker).
+# Secrets und Klartext-Variablen bleiben unangetastet (--keep-vars).
+# Nach dem Deploy: Smoke-Test der Altrouten + Pruefung Cron/Bindings. Bei Fehler: automatischer Rollback.
+on:
+  push:
+    branches: [main]
+    paths: ["worker/**", "!worker/live-config.json", ".github/workflows/worker-deploy.yml"]
+  workflow_dispatch:
+concurrency: { group: worker-deploy, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 11b1f6e2c73a1ca1d8dbb4a0e568a167
+      BASE: https://rohertrag-worker.can-11b.workers.dev
+    defaults: { run: { working-directory: worker } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Bindings vorher zaehlen
+        run: |
+          curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/rohertrag-worker/settings" \
+            | jq -r '[.result.bindings[].name] | sort | join(",")' > /tmp/before.txt
+          cat /tmp/before.txt
+      - name: Deploy
+        run: npx -y wrangler@4 deploy --keep-vars
+      - name: Smoke-Test und Pruefung
+        id: check
+        run: |
+          set -e
+          sleep 5
+          for p in cockpit.json summary.json config.json aktion.json; do
+            code=$(curl -s -o /tmp/r -w "%{http_code}" "$BASE/$p")
+            echo "$p -> $code"; test "$code" = "200"; jq -e . /tmp/r > /dev/null
+          done
+          api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/rohertrag-worker/$1"; }
+          api settings | jq -r '[.result.bindings[].name] | sort | join(",")' > /tmp/after.txt
+          diff /tmp/before.txt /tmp/after.txt
+          api schedules | jq -e '.result.schedules | map(.cron) | index("1 0 * * *") != null'
+          echo "Alles gruen."
+      - name: Rollback bei Fehler
+        if: failure() && steps.check.outcome == 'failure'
+        run: npx -y wrangler@4 rollback --message "Auto-Rollback: Smoke-Test fehlgeschlagen" -y

@@ -1,0 +1,14 @@
+# rohertrag-worker – Konfiguration gespiegelt aus live-config.json (ausgelesen 30.11.2026).
+# Secrets liegen NUR in Cloudflare und werden beim Deploy nicht angefasst.
+name = "rohertrag-worker"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+workers_dev = true
+preview_urls = true
+
+[[kv_namespaces]]
+binding = "KV"
+id = "96ecf888edda4fdd811eafce31ebac9b"
+
+[triggers]
+crons = ["1 0 * * *"]

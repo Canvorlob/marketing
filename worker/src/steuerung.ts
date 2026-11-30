@@ -69,7 +69,7 @@ const katOfHandle = (h: string | null | undefined): string | null => topf(h ? SE
 const katOfProductId = (id: string | null | undefined): string | null => topf(id ? SEV.productId[String(id).replace(/\D/g, "")] : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v19:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v20:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v5:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";

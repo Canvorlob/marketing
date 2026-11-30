@@ -1,0 +1,45 @@
+name: worker-inspect
+# Liest die Live-Konfiguration des rohertrag-worker (nur Namen/Typen, keine Secret-Werte)
+# und legt sie als worker/live-config.json ins Repo. Aendert am Worker nichts.
+on:
+  push:
+    paths: [".github/workflows/worker-inspect.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ACC: 11b1f6e2c73a1ca1d8dbb4a0e568a167
+      W: rohertrag-worker
+    steps:
+      - uses: actions/checkout@v4
+      - name: Konfiguration lesen
+        run: |
+          api() { curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$ACC/$1"; }
+          api "workers/scripts/$W/settings" > s.json
+          api "workers/scripts/$W/schedules" > c.json
+          api "workers/scripts/$W/subdomain" > d.json
+          api "workers/domains?service=$W" > dom.json
+          api "workers/scripts" | jq '[.result[]? | {id, modified_on}]' > list.json
+          jq -n --slurpfile s s.json --slurpfile c c.json --slurpfile d d.json --slurpfile dom dom.json --slurpfile l list.json '{
+            settings_ok: $s[0].success, settings_errors: $s[0].errors,
+            compatibility_date: $s[0].result.compatibility_date,
+            compatibility_flags: $s[0].result.compatibility_flags,
+            usage_model: $s[0].result.usage_model,
+            placement: $s[0].result.placement,
+            observability: $s[0].result.observability,
+            bindings: [$s[0].result.bindings[]? | {name, type, namespace_id, text: (if .type=="plain_text" and (.name|test("SHOP|VERSION|SCOPES")) then .text else null end)}],
+            schedules: $c[0].result, schedules_errors: $c[0].errors,
+            subdomain: $d[0].result, domains: [$dom[0].result[]? | {hostname, zone_name}],
+            scripts: $l[0]
+          }' > worker/live-config.json
+          cat worker/live-config.json
+      - name: Ins Repo schreiben
+        run: |
+          git config user.name "worker-inspect"; git config user.email "actions@github.com"
+          git add worker/live-config.json
+          git commit -m "worker: Live-Konfiguration ausgelesen" || exit 0
+          git push

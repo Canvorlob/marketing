@@ -20,12 +20,22 @@ import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
 /** Einzige Quelle für Kategorien: Sevio (Produkt → Kategorie). Stand siehe sevio-kategorien.json. */
 const SEV = SEVIO as unknown as { _stand: string; handle: Record<string, string>; productId: Record<string, string> };
 export const OHNE = "Ohne Sevio-Kategorie";
-const katOfHandle = (h: string | null | undefined): string | null => (h ? SEV.handle[h.toLowerCase()] ?? null : null);
-const katOfProductId = (id: string | null | undefined): string | null => (id ? SEV.productId[String(id).replace(/\D/g, "")] ?? null : null);
+/**
+ * Marketing-Töpfe: Sevio-Kategorien, die für die Werbesteuerung zusammengezählt werden (Can, 30.11.2026).
+ * Sevio selbst bleibt unverändert.
+ */
+export const TOEPFE: Record<string, string> = {
+  "Geschirrset": "Geschirr",
+  "Geschirracc": "Geschirr",
+  "Vorratsgläser/Aufbewahrung": "Vorratsgläser",
+};
+const topf = (k: string | null | undefined): string | null => (k ? TOEPFE[k] ?? k : null);
+const katOfHandle = (h: string | null | undefined): string | null => topf(h ? SEV.handle[h.toLowerCase()] : null);
+const katOfProductId = (id: string | null | undefined): string | null => topf(id ? SEV.productId[String(id).replace(/\D/g, "")] : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v7:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
-const KV_LINKMAP = "steu:v4:linkmap";
+const KV_RESULT = "steu:v8:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_LINKMAP = "steu:v5:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
 
@@ -393,6 +403,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     kampagnen,
     ohneSevio: ohneListe.slice(0, 30).map((x) => ({ titel: x.titel, umsatz: r2(x.umsatz) })),
     sevioStand: SEV._stand,
+    toepfe: TOEPFE,
     anzeigen: adIds.map((id) => ({ id, link: adLink[id] ?? null, kategorie: adCat[id] ?? ALLGEMEIN, spend: r2((ins.levels.ad?.rows ?? []).find((a: any) => a.ad_id === id)?.spend ?? 0) })).sort((a, b) => b.spend - a.spend),
     linkFehler,
     lookupFehler: lookupFehler.slice(0, 20),

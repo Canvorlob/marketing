@@ -70,6 +70,12 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === STEUERUNG_PATH) return handleSteuerung(request, env, ctx);
+    if (url.pathname === "/prelaunch.json") {
+      // Prelaunch-Übersicht aus dem nächtlichen Sevio-Abruf (Quelle: Sevio marketing-export)
+      const raw = await env.KV.get("steu:sevio:v1");
+      const j = raw ? JSON.parse(raw) : null;
+      return new Response(JSON.stringify({ generatedAt: j?.generatedAt ?? null, prelaunch: j?.prelaunch ?? null }), { headers: STEU_HEADERS });
+    }
     if (!isProtectedRead(url.pathname)) return legacy.fetch(request, env, ctx);
     if (request.method === "OPTIONS") return preflight(configuredReadKey(env) == null);
     const gate = await authorizeRead(request, env);

@@ -24,7 +24,7 @@ const katOfHandle = (h: string | null | undefined): string | null => (h ? SEV.ha
 const katOfProductId = (id: string | null | undefined): string | null => (id ? SEV.productId[String(id).replace(/\D/g, "")] ?? null : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v6:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v7:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v4:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -245,7 +245,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const byCat: Record<string, number> = {};
     for (const l of lines) {
       const kn = katOfProductId(l.productId) ?? OHNE;
-      if (kn === OHNE) { const e = (ohne[l.productId || l.title] ??= { titel: l.title || "(ohne Titel)", umsatz: 0 }); e.umsatz += l.net; }
+      if (kn === OHNE) { const e = (ohne[l.productId || l.title] ??= { titel: l.title || "Ohne Produktbezug (z. B. Gutscheine)", umsatz: 0 }); e.umsatz += l.net; }
       const c = ensure(kn);
       c.umsatz += l.net; c.var += varCost * (l.net / onet);
       byCat[kn] = (byCat[kn] ?? 0) + l.net;

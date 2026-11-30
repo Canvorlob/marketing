@@ -69,8 +69,8 @@ const katOfHandle = (h: string | null | undefined): string | null => topf(h ? SE
 const katOfProductId = (id: string | null | undefined): string | null => topf(id ? SEV.productId[String(id).replace(/\D/g, "")] : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v21:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
-const KV_LINKMAP = "steu:v6:linkmap";
+const KV_RESULT = "steu:v22:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_LINKMAP = "steu:v7:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
 
@@ -206,7 +206,20 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
       else {
         const r = await fetch(`${SHOP}/products/${h.handle}.js`, { headers });
         if (r.ok) { const p: any = await r.json(); ok = true; cat = katOfProductId(String(p?.id ?? "")) ?? ALLGEMEIN; }
-        else if (r.status === 404) ok = true;
+        else if (r.status === 404) {
+          // Alter Produkt-Link? Shopify leitet per 301 auf den neuen Handle um → diesem folgen
+          const rr = await fetch(`${SHOP}/products/${h.handle}`, { headers, redirect: "manual" });
+          const loc = rr.headers.get("location");
+          const neu = loc ? handleFromLink(new URL(loc, SHOP).toString()) : null;
+          if (neu?.kind === "product" && neu.handle && neu.handle !== h.handle) {
+            cat = katOfHandle(neu.handle) ?? ALLGEMEIN;
+            if (cat === ALLGEMEIN) {
+              const r2 = await fetch(`${SHOP}/products/${neu.handle}.js`, { headers });
+              if (r2.ok) { const p2: any = await r2.json(); cat = katOfProductId(String(p2?.id ?? "")) ?? ALLGEMEIN; }
+            }
+          }
+          ok = true;
+        }
         else lookupFehler.push(`${key}: HTTP ${r.status}`);
       }
     } else if (ALLGEMEIN_HANDLES.has(h.handle!)) {

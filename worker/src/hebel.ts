@@ -122,7 +122,7 @@ export async function refreshInfluencer(env: Env): Promise<{ ok: boolean; info: 
   if (!key) return { ok: false, info: "INFLUENCER_EXPORT_KEY fehlt" };
   try {
     const r = await fetch(INFLIO_URL, { headers: { "x-export-key": key } });
-    if (!r.ok) return { ok: false, info: `INFLIO HTTP ${r.status}` };
+    if (!r.ok) return { ok: false, info: `INFLIO HTTP ${r.status}: ${(await r.text()).slice(0, 200)}` };
     const j = (await r.json()) as InflStore;
     if (!Array.isArray(j?.packages)) return { ok: false, info: "INFLIO-Antwort unvollständig" };
     await env.KV.put(KV_INFLUENCER, JSON.stringify(j), { expirationTtl: 14 * 86400 });

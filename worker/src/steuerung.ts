@@ -16,6 +16,7 @@ import { fetchGraphPage, MetaUsage } from "./meta-graph.ts";
 import { GRAPH_VERSION } from "./meta-insights.ts";
 import SEVIO from "./sevio-kategorien.json";
 import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
+import { googleConfigured, loadGoogle } from "./google-ads.ts";
 
 /** Einzige Quelle für Kategorien: Sevio (Produkt → Kategorie). Stand siehe sevio-kategorien.json. */
 const SEV = SEVIO as unknown as { _stand: string; handle: Record<string, string>; productId: Record<string, string> };
@@ -34,7 +35,7 @@ const katOfHandle = (h: string | null | undefined): string | null => topf(h ? SE
 const katOfProductId = (id: string | null | undefined): string | null => topf(id ? SEV.productId[String(id).replace(/\D/g, "")] : null);
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v8:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v9:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v5:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -43,6 +44,8 @@ const SHOP = "https://7oclock.de";
 export const RULES = {
   shopQuote: 0.25,          // Marketingquote Shop
   metaFaktor: 1.3,          // Annahme bis Lift-Test Januar 2027
+  googleFaktor: 1.0,        // Annahme: Google-Umsatz wie gemeldet (eigene Zuordnung von Google)
+  googleMarkeRegex: /brand|marke/i, // Markensuche bleibt außen vor (Regelwerk 6)
   vat: 1.19,                // Meta meldet Brutto-Bestellwert
   windowDays: 14,
   minKaeufeHoch: 10,
@@ -71,7 +74,9 @@ interface Kat {
   erlaubt: number;       // erlaubte Werbequote (normiert auf 25 % Shop)
   gewinnschwelle: number;
   spend14: number;
-  umsatzMeta14: number;  // Meta-Umsatz netto × Meta-Faktor
+  spendMeta14: number;
+  spendGoogle14: number;
+  umsatzMeta14: number;  // Kanal-Umsatz netto × Kanal-Faktor (Meta + Google)
   quote14: number | null;
   ampel: "gruen" | "gelb" | "rot" | null;
   kampagnen: number;
@@ -278,7 +283,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const wq = c.umsatzMitEK > 0 ? c.ek / c.umsatzMitEK : (shopMitEK > 0 ? shopEK / shopMitEK : 0.35);
     const db = 1 - wq - c.var / c.umsatz;
     const faktor = c.mainOwnNet > 0 ? c.mainOrderNet / c.mainOwnNet : 1;
-    kat[name] = { name, umsatz: r2(c.umsatz), db: r4(db), faktor: r4(faktor), erlaubt: 0, gewinnschwelle: r4(db * faktor), spend14: 0, umsatzMeta14: 0, quote14: null, ampel: null, kampagnen: 0 };
+    kat[name] = { name, umsatz: r2(c.umsatz), db: r4(db), faktor: r4(faktor), erlaubt: 0, gewinnschwelle: r4(db * faktor), spend14: 0, spendMeta14: 0, spendGoogle14: 0, umsatzMeta14: 0, quote14: null, ampel: null, kampagnen: 0 };
   }
   // Normierung: umsatzgewichteter Schnitt der erlaubten Quoten = 25 %
   const list = Object.values(kat);
@@ -289,7 +294,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     if (x.erlaubt > x.gewinnschwelle) hinweise.push(`${x.name}: erlaubte Quote liegt über der Gewinnschwelle – auf Gewinnschwelle begrenzt.`);
     x.erlaubt = Math.min(x.erlaubt, x.gewinnschwelle);
   }
-  const allg: Kat = { name: ALLGEMEIN, umsatz: r2(shop28), db: r4(shopDB ?? 0), faktor: 1, erlaubt: RULES.shopQuote, gewinnschwelle: r4(shopDB ?? 0), spend14: 0, umsatzMeta14: 0, quote14: null, ampel: null, kampagnen: 0 };
+  const allg: Kat = { name: ALLGEMEIN, umsatz: r2(shop28), db: r4(shopDB ?? 0), faktor: 1, erlaubt: RULES.shopQuote, gewinnschwelle: r4(shopDB ?? 0), spend14: 0, spendMeta14: 0, spendGoogle14: 0, umsatzMeta14: 0, quote14: null, ampel: null, kampagnen: 0 };
   kat[ALLGEMEIN] = allg;
 
   // ---- 2) Anzeigen → Kategorie über den Link
@@ -304,88 +309,145 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   }
   await env.KV.put(KV_LINKMAP, JSON.stringify(map), { expirationTtl: 7 * 86400 });
 
-  // ---- 3) Kampagnen bewerten
+  // ---- 3) Google laden (Markensuche bleibt außen vor)
+  let goog: Awaited<ReturnType<typeof loadGoogle>> | null = null;
+  if (googleConfigured(env)) {
+    try { goog = await loadGoogle(env, since, until, shift(since, -RULES.windowDays), shift(since, -1)); }
+    catch (e) { hinweise.push("Google nicht verfügbar: " + String((e as Error).message).slice(0, 160)); }
+  } else hinweise.push("Google nicht angebunden.");
+  if (goog?.fehler.length) hinweise.push(...goog.fehler.map((f) => "Google – " + f));
+  const isBrand = (n: string) => RULES.googleMarkeRegex.test(n);
+  const gCamps = (goog?.campaigns ?? []).filter((c) => c.name && !isBrand(c.name));
+  const gBrand = (goog?.campaigns ?? []).filter((c) => c.name && isBrand(c.name));
+  const gSpend = gCamps.reduce((a, c) => a + c.spend, 0), gSpendVor = (goog?.campaigns ?? []).filter((c) => !isBrand(c.name)).reduce((a, c) => a + c.spendVor, 0);
+  const gBrandSpend = gBrand.reduce((a, c) => a + c.spend, 0);
+
+  // ---- 4) Kampagnen bewerten (gleiche Regeln für alle Kanäle, eigene Hürde je Kanal)
   const campRows: any[] = ins.levels.campaign?.rows ?? [];
   const adRows: any[] = ins.levels.ad?.rows ?? [];
   const adsetRows: any[] = ins.levels.adset?.rows ?? [];
   const lastChange: Record<string, string> = {};
   for (const ch of acts?.changes ?? []) if (!lastChange[ch.campaign_id] || ch.changed_at > lastChange[ch.campaign_id]) lastChange[ch.campaign_id] = ch.changed_at;
+  for (const [id, t] of Object.entries(goog?.lastChange ?? {})) lastChange["g:" + id] = t;
   const halten: Record<string, string> = JSON.parse((await env.KV.get(KV_HALTEN)) ?? "{}");
   const neuHalten: Record<string, string> = {};
 
-  // Notbremse
+  // Notbremse: alle gesteuerten Kanäle (Meta + Google ohne Marke)
   const metaSpend = ins.levels.campaign?.totals?.spend ?? 0;
   const metaPrev = ins.levels.campaign?.totals?.previous?.spend ?? 0;
-  const dSpend = metaSpend - metaPrev, dUmsatz = net14 - netPrev14;
+  const dSpend = (metaSpend + gSpend) - (metaPrev + gSpendVor), dUmsatz = net14 - netPrev14;
   const aktionAktiv = !!(aktion?.von && aktion?.bis && aktion.von <= today && today <= aktion.bis);
   let notbremse = false;
   if (!aktionAktiv && dSpend > 0) notbremse = dUmsatz <= 0 || dSpend / dUmsatz > RULES.notbremseCent;
   const istAnpassungstag = RULES.anpassungstage.includes(weekdayBerlin(today));
 
-  const kampagnen = [];
+  const kampagnen: any[] = [];
   let spendAllg = 0, spendGesamt = 0;
-  for (const c of campRows) {
-    if (!c.in_current || c.spend <= 0) continue;
-    const ads = adRows.filter((a) => a.campaign_id === c.campaign_id && a.spend > 0);
-    const catSpend: Record<string, number> = {};
-    for (const a of ads) { const cat = adCat[a.ad_id] ?? ALLGEMEIN; catSpend[cat] = (catSpend[cat] ?? 0) + a.spend; }
-    if (!ads.length) catSpend[ALLGEMEIN] = c.spend;
+
+  const bewerte = (x: { key: string; kanal: "Meta" | "Google"; id: string; name: string; spend: number; kaeufe: number; umsatz: number; alter: number | null; budget: number | null; catSpend: Record<string, number>; catValue?: Record<string, number> }) => {
+    const catSpend = Object.keys(x.catSpend).length ? x.catSpend : { [ALLGEMEIN]: x.spend };
     const sum = Object.values(catSpend).reduce((a, b) => a + b, 0) || 1;
     const erlaubt = Object.entries(catSpend).reduce((a, [n, s]) => a + (kat[n]?.erlaubt ?? RULES.shopQuote) * s / sum, 0);
     const schwelle = Object.entries(catSpend).reduce((a, [n, s]) => a + (kat[n]?.gewinnschwelle ?? allg.gewinnschwelle) * s / sum, 0);
     const hauptKat = Object.entries(catSpend).sort((a, b) => b[1] - a[1])[0][0];
+    const vSum = x.catValue ? Object.values(x.catValue).reduce((a, b) => a + b, 0) : 0;
     for (const [n, s] of Object.entries(catSpend)) {
+      const k0 = kat[n] ?? kat[ALLGEMEIN];
       const share = s / sum;
-      kat[n].spend14 += c.spend * share;
-      kat[n].umsatzMeta14 += (c.purchase_value / RULES.vat) * RULES.metaFaktor * share;
+      const vShare = x.catValue && vSum > 0 ? (x.catValue[n] ?? 0) / vSum : share;
+      k0.spend14 += x.spend * share;
+      k0.umsatzMeta14 += x.umsatz * vShare;
+      if (x.kanal === "Meta") k0.spendMeta14 += x.spend * share; else k0.spendGoogle14 += x.spend * share;
     }
-    kat[hauptKat].kampagnen++;
-    spendGesamt += c.spend; spendAllg += c.spend * ((catSpend[ALLGEMEIN] ?? 0) / sum);
+    (kat[hauptKat] ?? kat[ALLGEMEIN]).kampagnen++;
+    spendGesamt += x.spend; spendAllg += x.spend * ((catSpend[ALLGEMEIN] ?? 0) / sum);
 
-    const umsatz = (c.purchase_value / RULES.vat) * RULES.metaFaktor;
-    const quote = umsatz > 0 ? c.spend / umsatz : null;
-    const alter = c.created_time ? Math.floor((now - Date.parse(c.created_time)) / 86400000) : null;
+    const quote = x.umsatz > 0 ? x.spend / x.umsatz : null;
     let status: "Hoch" | "Halten" | "Runter" | "Lernen";
     let grund: string;
-    if (alter != null && alter < RULES.minAlterTage) { status = "Lernen"; grund = `erst ${alter} Tage alt`; }
-    else if (c.purchases >= RULES.minKaeufeHoch) {
+    if (x.alter != null && x.alter < RULES.minAlterTage) { status = "Lernen"; grund = `erst ${x.alter} Tage alt`; }
+    else if (x.kaeufe >= RULES.minKaeufeHoch) {
       if (quote != null && quote < erlaubt) { status = "Hoch"; grund = `Quote ${pct(quote)} unter erlaubt ${pct(erlaubt)}`; }
       else if (quote != null && quote <= schwelle) { status = "Halten"; grund = `Quote ${pct(quote)} zwischen erlaubt ${pct(erlaubt)} und Gewinnschwelle ${pct(schwelle)}`; }
       else { status = "Runter"; grund = `Quote ${quote == null ? "–" : pct(quote)} über Gewinnschwelle ${pct(schwelle)}`; }
-    } else if (c.spend >= RULES.runterAbSpend && c.purchases < RULES.runterUnterKaeufe) {
-      status = "Runter"; grund = `${eur(c.spend)} Spend bei nur ${c.purchases} Käufen`;
-    } else { status = "Lernen"; grund = `${c.purchases} Käufe in 14 Tagen (ab ${RULES.minKaeufeHoch} wird bewertet)`; }
+    } else if (x.spend >= RULES.runterAbSpend && x.kaeufe < RULES.runterUnterKaeufe) {
+      status = "Runter"; grund = `${eur(x.spend)} Spend bei nur ${Math.round(x.kaeufe)} Käufen`;
+    } else { status = "Lernen"; grund = `${Math.round(x.kaeufe)} Käufe in 14 Tagen (ab ${RULES.minKaeufeHoch} wird bewertet)`; }
 
-    let haltenSeit: string | null = null, haltenTage = 0;
+    let haltenTage = 0;
     if (status === "Halten") {
-      haltenSeit = halten[c.campaign_id] ?? today; neuHalten[c.campaign_id] = haltenSeit;
-      haltenTage = Math.round((Date.parse(today) - Date.parse(haltenSeit)) / 86400000);
+      const seit = halten[x.key] ?? today; neuHalten[x.key] = seit;
+      haltenTage = Math.round((Date.parse(today) - Date.parse(seit)) / 86400000);
       if (haltenTage >= RULES.haltenMaxTage) { status = "Runter"; grund += ` · seit ${haltenTage} Tagen in Warnung`; }
     }
     if (status === "Hoch" && notbremse) { status = "Halten"; grund += " · Notbremse aktiv: keine Erhöhungen"; }
 
-    const budget = c.daily_budget ?? sumAdsetBudget(adsetRows, c.campaign_id);
-    const changed = lastChange[c.campaign_id] ?? null;
+    const changed = lastChange[x.key] ?? null;
     const gesperrtBis = changed ? shift(changed.slice(0, 10), RULES.sperreTage) : null;
     const gesperrt = !!(gesperrtBis && gesperrtBis > today);
     const schritt = status === "Hoch" ? RULES.schritt : status === "Runter" ? -RULES.schritt : 0;
     kampagnen.push({
-      id: c.campaign_id, name: c.campaign_name, status, grund, kategorie: hauptKat,
-      kategorien: Object.fromEntries(Object.entries(catSpend).map(([n, s]) => [n, r4(s / sum)])),
-      spend: r2(c.spend), kaeufe: c.purchases, umsatzMeta: r2(umsatz), quote: quote == null ? null : r4(quote),
-      erlaubt: r4(erlaubt), gewinnschwelle: r4(schwelle), alterTage: alter,
-      budgetTag: budget, budgetNeu: budget && schritt ? Math.round(budget * (1 + schritt)) : null,
+      id: x.id, kanal: x.kanal, name: x.name, status, grund, kategorie: hauptKat,
+      kategorien: Object.fromEntries(Object.entries(catSpend).map(([n, v]) => [n, r4(v / sum)])),
+      spend: r2(x.spend), kaeufe: Math.round(x.kaeufe * 10) / 10, umsatzMeta: r2(x.umsatz), quote: quote == null ? null : r4(quote),
+      erlaubt: r4(erlaubt), gewinnschwelle: r4(schwelle), alterTage: x.alter,
+      budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu: x.budget && schritt ? Math.round(x.budget * (1 + schritt)) : null,
       haltenTage: status === "Halten" ? haltenTage : null,
       letzteAenderung: changed, gesperrtBis: gesperrt ? gesperrtBis : null,
       jetztUmsetzen: schritt !== 0 && !gesperrt && istAnpassungstag,
     });
+  };
+
+  // Meta: Kategorie über den Ziel-Link der Anzeigen
+  for (const c of campRows) {
+    if (!c.in_current || c.spend <= 0) continue;
+    const catSpend: Record<string, number> = {};
+    for (const a of adRows) if (a.campaign_id === c.campaign_id && a.spend > 0) { const cat = adCat[a.ad_id] ?? ALLGEMEIN; catSpend[cat] = (catSpend[cat] ?? 0) + a.spend; }
+    bewerte({
+      key: c.campaign_id, kanal: "Meta", id: c.campaign_id, name: c.campaign_name, spend: c.spend, kaeufe: c.purchases,
+      umsatz: (c.purchase_value / RULES.vat) * RULES.metaFaktor,
+      alter: c.created_time ? Math.floor((now - Date.parse(c.created_time)) / 86400000) : null,
+      budget: c.daily_budget ?? sumAdsetBudget(adsetRows, c.campaign_id), catSpend,
+    });
   }
+
+  // Google: Kategorie über die beworbenen Produkte (Shopping/PMax), sonst über die Zielseite
+  for (const c of gCamps) {
+    if (c.spend <= 0) continue;
+    const catSpend: Record<string, number> = {}, catValue: Record<string, number> = {};
+    let zugeordnet = 0;
+    for (const p of goog!.products) if (p.campaignId === c.id) {
+      const cat = katOfProductId(p.productId) ?? OHNE;
+      const k1 = kat[cat] ? cat : ALLGEMEIN;
+      catSpend[k1] = (catSpend[k1] ?? 0) + p.spend; catValue[k1] = (catValue[k1] ?? 0) + p.value; zugeordnet += p.spend;
+    }
+    if (zugeordnet <= 0) {
+      for (const l of goog!.landings) if (l.campaignId === c.id && l.spend > 0) {
+        const cat = await categoryOfLink(env, l.url, map);
+        const k1 = kat[cat] ? cat : ALLGEMEIN;
+        catSpend[k1] = (catSpend[k1] ?? 0) + l.spend; zugeordnet += l.spend;
+      }
+    }
+    // Rest ohne Produkt/Zielseite (z. B. Asset-Anzeigen) anteilig wie der zugeordnete Teil, sonst Allgemein
+    const rest = c.spend - zugeordnet;
+    if (rest > 0.5) {
+      if (zugeordnet > 0) for (const n of Object.keys(catSpend)) catSpend[n] += rest * catSpend[n] / zugeordnet;
+      else catSpend[ALLGEMEIN] = (catSpend[ALLGEMEIN] ?? 0) + rest;
+    }
+    bewerte({
+      key: "g:" + c.id, kanal: "Google", id: c.id, name: c.name, spend: c.spend, kaeufe: c.conversions,
+      umsatz: (c.value / RULES.vat) * RULES.googleFaktor,
+      alter: c.start ? Math.floor((now - Date.parse(c.start + "T00:00:00Z")) / 86400000) : null,
+      budget: c.budgetTag, catSpend, catValue: Object.keys(catValue).length ? catValue : undefined,
+    });
+  }
+
   const order = { Runter: 0, Hoch: 1, Halten: 2, Lernen: 3 } as const;
-  kampagnen.sort((a, b) => order[a.status] - order[b.status] || b.spend - a.spend);
+  kampagnen.sort((a, b) => order[a.status as keyof typeof order] - order[b.status as keyof typeof order] || b.spend - a.spend);
   await env.KV.put(KV_HALTEN, JSON.stringify(neuHalten));
 
   for (const x of Object.values(kat)) {
-    x.spend14 = r2(x.spend14); x.umsatzMeta14 = r2(x.umsatzMeta14);
+    x.spend14 = r2(x.spend14); x.spendMeta14 = r2(x.spendMeta14); x.spendGoogle14 = r2(x.spendGoogle14); x.umsatzMeta14 = r2(x.umsatzMeta14);
     x.quote14 = x.umsatzMeta14 > 0 ? r4(x.spend14 / x.umsatzMeta14) : null;
     x.ampel = x.quote14 == null ? null : x.quote14 <= x.erlaubt ? "gruen" : x.quote14 <= x.erlaubt * 1.1 ? "gelb" : "rot";
   }
@@ -394,7 +456,9 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     generatedAt: new Date(now).toISOString(), heute: today, zeitraum: { since, until }, zeitraumKategorien: { since: since28, until },
     regeln: RULES, metaFaktorIstAnnahme: true,
     shop: {
-      metaSpend14: r2(metaSpend), metaSpendVor14: r2(metaPrev), umsatz14: r2(net14), umsatzVor14: r2(netPrev14),
+      metaSpend14: r2(metaSpend), metaSpendVor14: r2(metaPrev),
+      googleSpend14: r2(gSpend), googleSpendVor14: r2(gSpendVor), googleMarke14: r2(gBrandSpend),
+      googleMarkeKampagnen: gBrand.map((c) => ({ name: c.name, spend: r2(c.spend) })), umsatz14: r2(net14), umsatzVor14: r2(netPrev14),
       zusatzCentJeEuro: dUmsatz > 0 ? r4(dSpend / dUmsatz) : null, notbremse, aktion: aktionAktiv ? aktion : null,
       anteilAllgemein: spendGesamt > 0 ? r4(spendAllg / spendGesamt) : null, db: shopDB == null ? null : r4(shopDB),
       istAnpassungstag, naechsterAnpassungstag: nextAdjust(today),
@@ -409,7 +473,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     lookupFehler: lookupFehler.slice(0, 20),
     hinweise,
     offen: [
-      "Nur Meta – Google, Affiliate, Pinterest, TikTok folgen.",
+      "Meta und Google (ohne Markensuche) – Affiliate, Pinterest, TikTok folgen.",
+      "Google: Umsatz nach Googles eigener Zuordnung (nicht 7 Tage Klick), Google-Faktor 1,0 als Annahme.",
       "Lernphase neuer Produkte (4 Wochen, bis 40 %) noch nicht automatisch erkannt.",
       "Katalog-Anzeigen laufen über ihren Link (meist Allgemein), nicht über das Produktset.",
       "Plan/Ist-Ampel aus dem Sevio-Forecast folgt mit der Kategorie-Karte.",

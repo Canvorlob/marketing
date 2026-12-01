@@ -25,13 +25,22 @@ h2{font-size:15px;margin:0 0 4px}.h2s{color:var(--mut);font-size:12.5px;margin-b
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
 th{color:var(--mut);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.02em}
 .empty{color:var(--mut);padding:10px 0}
+.fam{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px;background:#fff}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.box h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;font-size:13px}.kv dt{color:var(--mut)}.kv dd{margin:0}
+.tm{display:grid;grid-template-columns:70px 1fr auto;gap:4px 10px;font-size:13px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.tm.done{color:var(--mut);text-decoration:line-through}.tm.heute{background:#fffdf8}.tm .w{color:var(--mut);font-size:12px}
+.off{background:#fdf3ef;border:1px solid #f1d5ca;border-radius:9px;padding:8px 12px;font-size:13px;margin-top:10px}
+.hint{font-size:12px;color:var(--mut);margin-top:6px}.grp{font-size:11px;color:var(--blue);font-weight:700;letter-spacing:.04em}
+
 </style></head><body><div class=wrap>
 <div class=brand><a href="index.html">7 O'CLOCK · CONTROLLING</a></div>
 <h1>Prelaunch</h1>
 <div class=sub id=stand>Lade …</div>
 
 <div class=sec>
- <h2>Überblick</h2><div class=h2s>Neue Produkte im Prelaunch. Gepflegt wird in Sevio (Launch-Übersicht), diese Seite zeigt den Stand von vor höchstens 10 Minuten.</div>
+ <h2>Überblick</h2><div class=h2s>Neue Produkte im Prelaunch. Phasen und Daten aus Sevio (höchstens 10 Minuten alt), Entscheidungen je Produktfamilie aus den Klärungsrunden mit Can.</div>
  <div class=grid id=tiles></div>
 </div>
 
@@ -56,28 +65,42 @@ const g=(o,...ks)=>{for(const k of ks){const v=k.split(".").reduce((a,x)=>a==nul
 fetch(URL_P).then(r=>r.json()).then(d=>render(d)).catch(e=>{document.getElementById("stand").textContent="Daten nicht verfügbar: "+e.message});
 function phaseOf(p){return Number(p.phase)||0}
 function dates(p){const d=p.phasen_datum||{};return ["sample_da","bestellt","flugware_da","vorverkauf","schiff_da"].map(k=>d[k]||null)}
+function famCard(f){
+ const ph=Number(f.phase)||0,pd=f.phase_datum||{},ds=["sample_da","bestellt","flugware_da","vorverkauf","schiff_da"].map(k=>pd[k]||null);
+ const today=new Date().toISOString().slice(0,10);
+ const prod=(f.produkte||[]).map(p=>`<tr><td>${esc(p.name)}</td><td>${p.preis!=null?p.preis.toLocaleString("de-DE",{minimumFractionDigits:2})+" €":"–"}</td><td>${p.menge_container??"–"}</td><td>${p.flugware??"–"}</td></tr>`).join("");
+ const ent=(f.entscheidungen||[]).map(e=>`<dt>${esc(e.thema)}</dt><dd>${esc(e.wert)}</dd>`).join("");
+ const tm=[...(f.termine||[])].sort((a,b)=>a.datum.localeCompare(b.datum)).map(t=>`<div class="tm ${t.stand==="erledigt"||t.datum<today?"done":t.datum===today?"heute":""}"><span>${dt(t.datum)}</span><span>${esc(t.was)}</span><span class=w>${esc(t.wer||"")}</span></div>`).join("");
+ const off=(f.offen||[]).length?`<div class=off><b>Offen:</b> ${(f.offen||[]).map(o=>`${esc(o.was)}${o.wer?` <b>(${esc(o.wer)})</b>`:""}`).join(" · ")}</div>`:"";
+ return `<div class=fam><div class=lh><div><div class=grp>${esc(f.gruppe||"")}</div><div class=ln>${esc(f.name)}</div><div class=lk>${esc(f.kategorie||"")} · ${(f.produkte||[]).length} Produkte · geklärt am ${dt(f.geklaert_am)}</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div>
+  <div class=tl>${[1,2,3,4,5].map(i=>`<div class="st ${i<ph?"done":i===ph?"cur":""}"><b>${PH[i]}</b><span>${ds[i-1]?dt(ds[i-1])+(ds[i-1]>today?" (geplant)":""):"–"}</span></div>`).join("")}</div>
+  ${f.phase_hinweis?`<div class=hint>${esc(f.phase_hinweis)}</div>`:""}
+  <div class=meta><span>Liefertermin Vorbestellung: <b>${esc(f.liefertermin_text||"–")}</b></span></div>
+  <div class=cols>
+   <div class=box><h3>Entscheidungen</h3><dl class=kv>${ent}</dl></div>
+   <div class=box><h3>Termine</h3>${tm||'<div class=empty>–</div>'}
+    <h3 style="margin-top:14px">Produkte</h3><table><tr><th>Produkt</th><th>Preis</th><th>Container</th><th>Flugware</th></tr>${prod}</table></div>
+  </div>${off}</div>`}
 function render(d){
- const L=d.prelaunch;
+ const L=d.prelaunch||[],F=(d.plan&&d.plan.familien)||[];
+ const inPlan=new Set(F.flatMap(f=>(f.produkte||[]).map(p=>p.sevio_id)));
+ const rest=L.filter(p=>!inPlan.has(p.product_id));
  document.getElementById("stand").textContent=d.generatedAt?("Stand "+new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})):"";
- if(!L||!L.length){
-  document.getElementById("tiles").innerHTML=[["Im Prelaunch",0],["Warteliste offen",0],["Flugware da",0],["Im Vorverkauf",0]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div></div>`).join("");
-  document.getElementById("launches").innerHTML=`<div class=next><b>Noch kein Produkt im Prelaunch.</b> So kommt ein Produkt hierher: In Sevio die <a href="https://sev-io.lovable.app/neue-produkte" target="_blank">Launch-Übersicht</a> öffnen → „Spalten“ → „Prelaunch“ einblenden → beim Produkt auf den Phasen-Chip klicken → Variante und Wartelisten-Vorteil eintragen → speichern. Spätestens nach 10 Minuten erscheint es hier.</div>`;
-  document.getElementById("content").innerHTML=`<tr><td class=empty>Erscheint, sobald Produkte im Prelaunch sind.</td></tr>`;
-  return}
- const cnt=[0,0,0,0,0,0];L.forEach(p=>cnt[phaseOf(p)]++);
- document.getElementById("tiles").innerHTML=[["Im Prelaunch",L.length],["Warteliste offen",cnt[2]],["Flugware da",cnt[3]],["Im Vorverkauf",cnt[4]],["Ohne Wartelisten-Vorteil",L.filter(p=>phaseOf(p)>=2&&!g(p,"wartelisten_vorteil")).length]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div></div>`).join("");
- const sorted=[...L].sort((a,b)=>phaseOf(b)-phaseOf(a));
- document.getElementById("launches").innerHTML=sorted.map(p=>{
-  const ph=phaseOf(p),ds=dates(p),pk=(g(p,"pakete","packages","angelegte_pakete")||[]).map(x=>typeof x==="object"?(x.phase??x):x);
-  const missingPk=ph>0&&!pk.includes(ph)&&!pk.map(String).includes(String(ph));
-  const vorteil=g(p,"wartelisten_vorteil");
-  return `<div class=launch><div class=lh><div><div class=ln>${esc(g(p,"produktname","name","product_name"))}</div><div class=lk>${esc(g(p,"kategorie","category")||"")} · ${esc(g(p,"variante")||"flug")==="express"?"Express-Kurier (Türkei)":"Flug + Schiff"}</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div>
+ const nP=F.reduce((a,f)=>a+(f.produkte||[]).length,0)+rest.length;
+ const cntPh=i=>F.filter(f=>(Number(f.phase)||0)===i).length+rest.filter(p=>phaseOf(p)===i).length;
+ const offen=F.reduce((a,f)=>a+(f.offen||[]).length,0);
+ document.getElementById("tiles").innerHTML=[["Familien geklärt",F.length],["Produkte im Prelaunch",nP],["Warteliste offen",cntPh(2)],["Flugware da",cntPh(3)],["Im Vorverkauf",cntPh(4)],["Offene Punkte",offen]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div></div>`).join("");
+ let h=F.map(f=>famCard(f)).join("");
+ h+=rest.sort((a,b)=>phaseOf(b)-phaseOf(a)).map(p=>{
+  const ph=phaseOf(p),ds=dates(p),vorteil=g(p,"wartelisten_vorteil");
+  return `<div class=launch><div class=lh><div><div class=ln>${esc(g(p,"produktname"))}</div><div class=lk>${esc(g(p,"kategorie")||"")} · noch nicht mit Can geklärt</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div>
    <div class=tl>${[1,2,3,4,5].map(i=>`<div class="st ${i<ph?"done":i===ph?"cur":""}"><b>${PH[i]}</b><span>${ds[i-1]?dt(ds[i-1]):"offen"}</span></div>`).join("")}</div>
-   <div class=next><b>Nächster Schritt:</b> ${esc(NEXT[ph])}${missingPk?` <span class=warn>· Aufgaben für Phase ${ph} noch nicht angelegt</span>`:""}</div>
-   <div class=meta><span>Liefertermin Vorbestellung: <b>${dt(g(p,"liefertermin"))||"–"}</b></span><span>Wartelisten-Vorteil: ${vorteil?`<b>${esc(vorteil)}</b>`:(ph>=2?`<span class=warn>fehlt (Can)</span>`:"–")}</span><span>Content fertig: ${dt(g(p,"content_fertig_am"))||"–"}</span></div></div>`}).join("");
- const moments=[];
- for(const p of L){const ph=phaseOf(p),ds=dates(p),n=g(p,"produktname","name","product_name");
-  [[1,"Sample kommt an – filmen"],[2,"Entwicklung zeigen (Behind the Scenes)"],[3,"Mit Flugware produzieren"]].forEach(([i,t])=>{if(ph>=i-1&&ph<=i+1)moments.push({n,t,i,datum:ds[i-1],erreicht:ph>=i})})}
+   <div class=next><b>Nächster Schritt:</b> ${esc(NEXT[ph])}</div>
+   <div class=meta><span>Liefertermin: <b>${dt(g(p,"liefertermin"))||"–"}</b></span><span>Wartelisten-Vorteil: ${vorteil?`<b>${esc(vorteil)}</b>`:"–"}</span></div></div>`}).join("");
+ document.getElementById("launches").innerHTML=h||`<div class=next><b>Noch kein Produkt im Prelaunch.</b></div>`;
+ const moments=[],M=[[1,"Sample kommt an – filmen","sample_da"],[2,"Entwicklung zeigen (Behind the Scenes)","bestellt"],[3,"Mit Flugware produzieren","flugware_da"]];
+ for(const f of F){const ph=Number(f.phase)||0;M.forEach(([i,t,k])=>{if(ph>=i-1&&ph<=i+1)moments.push({n:f.name,t,erreicht:ph>=i,datum:(f.phase_datum||{})[k]})})}
+ for(const p of rest){const ph=phaseOf(p),ds=dates(p);M.forEach(([i,t])=>{if(ph>=i-1&&ph<=i+1)moments.push({n:g(p,"produktname"),t,erreicht:ph>=i,datum:ds[i-1]})})}
  moments.sort((a,b)=>(a.erreicht===b.erreicht?0:a.erreicht?-1:1));
  document.getElementById("content").innerHTML=moments.length?`<tr><th>Produkt</th><th>Content-Moment</th><th>Status</th></tr>`+moments.map(m=>`<tr><td><b>${esc(m.n)}</b></td><td>${esc(m.t)}</td><td>${m.erreicht?`jetzt (seit ${dt(m.datum)||"–"})`:"als Nächstes"}</td></tr>`).join(""):`<tr><td class=empty>Keine anstehenden Content-Momente.</td></tr>`;
 }

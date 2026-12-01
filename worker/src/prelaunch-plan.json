@@ -1,0 +1,44 @@
+{
+  "_hinweis": "Prelaunch-Plan je Produktfamilie: Entscheidungen mit Can, Produkt für Produkt geklärt. Phasen und Daten rechnet Sevio, alles was Sevio nicht kennt, steht hier.",
+  "familien": [
+    {
+      "id": "mavi",
+      "name": "Mavi Travelbecher",
+      "kategorie": "Trinkflasche/Outdoor",
+      "geklaert_am": "2026-12-01",
+      "gruppe": "Ankunft 08.01. · Flugware schon da",
+      "produkte": [
+        { "sevio_id": "51e3135a-a406-4771-a5d7-3521d6ba8e03", "name": "Travelbecher Braun", "preis": 24.99, "menge_container": 500, "flugware": 25 },
+        { "sevio_id": "f7a36d4f-7228-453b-9aee-c9dff3087db7", "name": "Travelbecher Beige", "preis": 24.99, "menge_container": 1000, "flugware": 25 },
+        { "sevio_id": "2004e314-59a9-4b59-84fc-bf634a719b49", "name": "Travelbecher Rosa", "preis": 24.99, "menge_container": 500, "flugware": 25 }
+      ],
+      "phase": 3,
+      "phase_datum": { "sample_da": null, "bestellt": null, "flugware_da": "2026-12-01", "vorverkauf": "2026-12-27", "schiff_da": "2027-01-08" },
+      "phase_hinweis": "Phase von Hand gesetzt: Flugware (25 je Farbe) ist da, in Sevio fehlt dafür noch der Transport.",
+      "liefertermin_text": "KW 3 (Lager 08.01.)",
+      "entscheidungen": [
+        { "thema": "Wartelisten-Vorteil", "wert": "Gratis-Versand" },
+        { "thema": "Warteliste", "wert": "ab sofort" },
+        { "thema": "Vorverkauf", "wert": "ab 27.12. (Start New Years Deal) – bewusst nicht im Weihnachtsgeschäft" },
+        { "thema": "Liefertermin im Shop", "wert": "KW 3 – nie das ETA als Datum" },
+        { "thema": "Vorbestellbar höchstens", "wert": "Containermenge: 500 Braun · 1.000 Beige · 500 Rosa" },
+        { "thema": "Sets", "wert": "keine – erst einzeln starten" },
+        { "thema": "Flugware (75 St.)", "wert": "15 Content (Jess) · 15 Influencer Welle 1 (Mavis) · 45 Reserve" },
+        { "thema": "Influencer Welle 1", "wert": "nur Influencer mit nachgewiesenem Umsatz · eigener Code je Person · Posten 27.12.–03.01." },
+        { "thema": "Influencer Welle 2", "wert": "Entscheidung am 05.01. nach Code-Umsätzen: läuft es, gehen die 45 aus der Reserve raus" }
+      ],
+      "termine": [
+        { "datum": "2026-12-01", "was": "Flugware da (25 je Farbe)", "stand": "erledigt" },
+        { "datum": "2026-12-01", "was": "Warteliste öffnen", "wer": "Alina" },
+        { "datum": "2026-12-27", "was": "Vorverkauf startet · Warteliste 24–48 h früher per Mail", "wer": "Alina · Christian" },
+        { "datum": "2026-12-27", "was": "Influencer Welle 1 postet (bis 03.01.)", "wer": "Mavis" },
+        { "datum": "2027-01-05", "was": "Entscheidung Influencer Welle 2 (45 Reserve)", "wer": "Can" },
+        { "datum": "2027-01-08", "was": "Container im Lager · Vorbestellungen ausliefern", "wer": "Hady" }
+      ],
+      "offen": [
+        { "was": "Transport für die Flugware (75 St.) in Sevio anlegen, sonst erkennt Sevio Phase 3 nicht", "wer": "Genti" },
+        { "was": "Sample-Status der drei Farben in Sevio pflegen", "wer": "Genti" }
+      ]
+    }
+  ]
+}

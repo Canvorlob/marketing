@@ -56,10 +56,6 @@ th{color:var(--mut);font-weight:600;font-size:10.5px;text-transform:uppercase;le
  <div id=launches></div>
 </div>
 
-<div class=sec>
- <h2>Content-Momente</h2><div class=h2s>Wann die Content-Stelle (bis zur Besetzung Jess) wo liefern muss.</div>
- <div class=tw><table id=content></table></div>
-</div>
 <div class=sub style="margin-top:20px">Regeln: Projekt „7 O'Clock AI OS" → Bereich Prelaunch · Daten: Sevio → Schnittstelle marketing-export</div>
 </div>
 <script>
@@ -110,6 +106,6 @@ function render(d){
  for(const f of F){const ph=Number(f.phase)||0;M.forEach(([i,t,k])=>{if(ph>=i-1&&ph<=i+1)moments.push({n:f.name,t,erreicht:ph>=i,datum:(f.phase_datum||{})[k]})})}
  for(const p of rest){const ph=phaseOf(p),ds=dates(p);M.forEach(([i,t])=>{if(ph>=i-1&&ph<=i+1)moments.push({n:g(p,"produktname"),t,erreicht:ph>=i,datum:ds[i-1]})})}
  moments.sort((a,b)=>(a.erreicht===b.erreicht?0:a.erreicht?-1:1));
- document.getElementById("content").innerHTML=moments.length?`<tr><th>Produkt</th><th>Content-Moment</th><th>Status</th></tr>`+moments.map(m=>`<tr><td><b>${esc(m.n)}</b></td><td>${esc(m.t)}</td><td>${m.erreicht?`jetzt (seit ${dt(m.datum)||"–"})`:"als Nächstes"}</td></tr>`).join(""):`<tr><td class=empty>Keine anstehenden Content-Momente.</td></tr>`;
+ (document.getElementById("content")||{}).innerHTML=moments.length?`<tr><th>Produkt</th><th>Content-Moment</th><th>Status</th></tr>`+moments.map(m=>`<tr><td><b>${esc(m.n)}</b></td><td>${esc(m.t)}</td><td>${m.erreicht?`jetzt (seit ${dt(m.datum)||"–"})`:"als Nächstes"}</td></tr>`).join(""):`<tr><td class=empty>Keine anstehenden Content-Momente.</td></tr>`;
 }
 </script></body></html>

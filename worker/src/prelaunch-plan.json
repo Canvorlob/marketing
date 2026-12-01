@@ -98,9 +98,9 @@
       ],
       "kacheln": [
         {
-          "titel": "Wartelisten-Vorteil",
+          "titel": "Vorverkaufs-Vorteil",
           "wert": "Gratis-Versand",
-          "sub": "für alle auf der Warteliste",
+          "sub": "nur bis Normalverkauf · Warteliste erfährt es zuerst",
           "farbe": "green"
         },
         {

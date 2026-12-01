@@ -39,49 +39,6 @@
         "schiff_da": "2027-01-08"
       },
       "phase_hinweis": "Phase von Hand gesetzt: Flugware (25 je Farbe) ist da, in Sevio fehlt dafür noch der Transport.",
-      "liefertermin_text": "KW 3 (Lager 08.01.)",
-      "entscheidungen": [
-        {
-          "thema": "Wartelisten-Vorteil",
-          "wert": "Gratis-Versand"
-        },
-        {
-          "thema": "Warteliste",
-          "wert": "ab sofort"
-        },
-        {
-          "thema": "Warteliste bewerben",
-          "wert": "Shop (Produktseite + „Bald da“-Kachel) · Mail-Block in M007 (13.12.) und M013 (23.12.) · Stories mit Link-Sticker · keine Ads vor dem 27.12."
-        },
-        {
-          "thema": "Vorverkauf",
-          "wert": "ab 27.12. (Start New Years Deal) – bewusst nicht im Weihnachtsgeschäft"
-        },
-        {
-          "thema": "Liefertermin im Shop",
-          "wert": "KW 3 – nie das ETA als Datum"
-        },
-        {
-          "thema": "Vorbestellbar höchstens",
-          "wert": "Containermenge: 500 Braun · 1.000 Beige · 500 Rosa"
-        },
-        {
-          "thema": "Sets",
-          "wert": "keine – erst einzeln starten"
-        },
-        {
-          "thema": "Flugware (75 St.)",
-          "wert": "15 Content (Jess) · 15 Influencer Welle 1 (Mavis) · 45 Reserve"
-        },
-        {
-          "thema": "Influencer Welle 1",
-          "wert": "nur Influencer mit nachgewiesenem Umsatz · eigener Code je Person · Posten 27.12.–03.01."
-        },
-        {
-          "thema": "Influencer Welle 2",
-          "wert": "Entscheidung am 05.01. nach Code-Umsätzen: läuft es, gehen die 45 aus der Reserve raus"
-        }
-      ],
       "termine": [
         {
           "datum": "2026-12-01",
@@ -137,6 +94,32 @@
         {
           "was": "Sample-Status der drei Farben in Sevio pflegen",
           "wer": "Genti"
+        }
+      ],
+      "kacheln": [
+        {
+          "titel": "Wartelisten-Vorteil",
+          "wert": "Gratis-Versand",
+          "sub": "für alle auf der Warteliste",
+          "farbe": "green"
+        },
+        {
+          "titel": "Warteliste",
+          "wert": "ab 01.12.26",
+          "sub": "Shop · Mail · Social",
+          "farbe": "blue"
+        },
+        {
+          "titel": "Vorverkauf",
+          "wert": "ab 27.12.26",
+          "sub": "Warteliste 24–48 h früher",
+          "farbe": "gold"
+        },
+        {
+          "titel": "Normalverkauf",
+          "wert": "ca. 14.01.27",
+          "sub": "Container im Lager 08.01. + Puffer",
+          "farbe": "blue"
         }
       ]
     }

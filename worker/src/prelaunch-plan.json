@@ -40,95 +40,6 @@
       },
       "phase_hinweis": "Phase von Hand gesetzt: Flugware (25 je Farbe) ist da, in Sevio fehlt dafür noch der Transport.",
       "liefertermin_text": "KW 3 (Lager 08.01.)",
-      "entscheidungen": [
-        {
-          "thema": "Wartelisten-Vorteil",
-          "wert": "Gratis-Versand"
-        },
-        {
-          "thema": "Warteliste",
-          "wert": "ab sofort"
-        },
-        {
-          "thema": "Warteliste bewerben",
-          "wert": "Shop (Produktseite + „Bald da“-Kachel) · Mail-Block in M007 (13.12.) und M013 (23.12.) · Stories mit Link-Sticker · keine Ads vor dem 27.12."
-        },
-        {
-          "thema": "Vorverkauf",
-          "wert": "ab 27.12. (Start New Years Deal) – bewusst nicht im Weihnachtsgeschäft"
-        },
-        {
-          "thema": "Liefertermin im Shop",
-          "wert": "KW 3 – nie das ETA als Datum"
-        },
-        {
-          "thema": "Vorbestellbar höchstens",
-          "wert": "Containermenge: 500 Braun · 1.000 Beige · 500 Rosa"
-        },
-        {
-          "thema": "Sets",
-          "wert": "keine – erst einzeln starten"
-        },
-        {
-          "thema": "Flugware (75 St.)",
-          "wert": "15 Content (Jess) · 15 Influencer Welle 1 (Mavis) · 45 Reserve"
-        },
-        {
-          "thema": "Influencer Welle 1",
-          "wert": "nur Influencer mit nachgewiesenem Umsatz · eigener Code je Person · Posten 27.12.–03.01."
-        },
-        {
-          "thema": "Influencer Welle 2",
-          "wert": "Entscheidung am 05.01. nach Code-Umsätzen: läuft es, gehen die 45 aus der Reserve raus"
-        }
-      ],
-      "termine": [
-        {
-          "datum": "2026-12-01",
-          "was": "Flugware da (25 je Farbe)",
-          "stand": "erledigt"
-        },
-        {
-          "datum": "2026-12-27",
-          "was": "Vorverkauf startet · Warteliste 24–48 h früher per Mail",
-          "wer": "Alina · Christian"
-        },
-        {
-          "datum": "2026-12-27",
-          "was": "Influencer Welle 1 postet (bis 03.01.)",
-          "wer": "Mavis"
-        },
-        {
-          "datum": "2027-01-05",
-          "was": "Entscheidung Influencer Welle 2 (45 Reserve)",
-          "wer": "Can"
-        },
-        {
-          "datum": "2027-01-08",
-          "was": "Container im Lager · Vorbestellungen ausliefern",
-          "wer": "Hady"
-        },
-        {
-          "datum": "2026-12-01",
-          "was": "Warteliste öffnen: Produktseite mit „Benachrichtige mich“ + „Bald da“-Kachel",
-          "wer": "Alina"
-        },
-        {
-          "datum": "2026-12-01",
-          "was": "Stories mit Link-Sticker zur Warteliste (laufend)",
-          "wer": "Jess"
-        },
-        {
-          "datum": "2026-12-13",
-          "was": "Wartelisten-Block in Mail M007 (3. Advent)",
-          "wer": "Christian"
-        },
-        {
-          "datum": "2026-12-23",
-          "was": "Wartelisten-Block in Mail M013 (Danke-Mail)",
-          "wer": "Christian"
-        }
-      ],
       "offen": [
         {
           "was": "Transport für die Flugware (75 St.) in Sevio anlegen, sonst erkennt Sevio Phase 3 nicht",
@@ -137,6 +48,80 @@
         {
           "was": "Sample-Status der drei Farben in Sevio pflegen",
           "wer": "Genti"
+        }
+      ],
+      "eckdaten": [
+        {
+          "thema": "Wartelisten-Vorteil",
+          "wert": "Gratis-Versand"
+        },
+        {
+          "thema": "Liefertermin",
+          "wert": "KW 3"
+        },
+        {
+          "thema": "Vorbestellbar",
+          "wert": "max. Containermenge"
+        },
+        {
+          "thema": "Sets",
+          "wert": "keine, erst einzeln"
+        },
+        {
+          "thema": "Ads",
+          "wert": "erst ab Vorverkauf"
+        }
+      ],
+      "ablauf": [
+        {
+          "datum": "2026-12-01",
+          "was": "Flugware da",
+          "detail": "25 je Farbe: 15 Content · 15 Influencer · 45 Reserve",
+          "stand": "erledigt"
+        },
+        {
+          "datum": "2026-12-01",
+          "was": "Warteliste öffnen",
+          "detail": "Produktseite mit „Benachrichtige mich“ + „Bald da“-Kachel",
+          "wer": "Alina"
+        },
+        {
+          "datum": "2026-12-01",
+          "was": "Content + Stories",
+          "detail": "15 Becher fürs Shooting, Stories mit Link-Sticker zur Warteliste",
+          "wer": "Jess"
+        },
+        {
+          "datum": "2026-12-20",
+          "datum_text": "vor 27.12.",
+          "was": "Influencer Welle 1 versenden",
+          "detail": "15 Becher an Influencer mit nachgewiesenem Umsatz, eigener Code je Person",
+          "wer": "Mavis"
+        },
+        {
+          "datum": "2026-12-13",
+          "datum_text": "13. + 23.12.",
+          "was": "Warteliste in Mails bewerben",
+          "detail": "Block in M007 (3. Advent) und M013 (Danke-Mail)",
+          "wer": "Christian"
+        },
+        {
+          "datum": "2026-12-27",
+          "was": "Vorverkauf startet",
+          "detail": "Warteliste 24–48 h früher per Mail · Influencer posten bis 03.01.",
+          "wer": "Alina · Christian · Mavis"
+        },
+        {
+          "datum": "2027-01-05",
+          "was": "Entscheidung Welle 2",
+          "detail": "Code-Umsätze prüfen: läuft es, gehen die 45 aus der Reserve raus",
+          "wer": "Can"
+        },
+        {
+          "datum": "2027-01-08",
+          "was": "Container im Lager",
+          "detail": "Vorbestellungen ausliefern",
+          "wer": "Hady"
         }
       ]
     }

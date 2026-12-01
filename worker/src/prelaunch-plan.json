@@ -71,11 +71,6 @@
           "wer": "Alina"
         },
         {
-          "datum": "2026-12-01",
-          "was": "Stories mit Link-Sticker zur Warteliste (laufend)",
-          "wer": "Jess"
-        },
-        {
           "datum": "2026-12-13",
           "was": "Wartelisten-Block in Mail M007 (3. Advent)",
           "wer": "Christian"
@@ -89,6 +84,31 @@
           "datum": "2026-12-02",
           "was": "Wartelisten-Block in Mail M001 (Christmas-Deal-Start) – nativ in Klaviyo",
           "wer": "Christian"
+        },
+        {
+          "datum": "2026-12-01",
+          "was": "Social: Story + Post „Bald da“ mit Link zur Warteliste",
+          "wer": "Jess"
+        },
+        {
+          "datum": "2026-12-08",
+          "was": "Social (ca.): Reel – Becher im Einsatz („to go“), aus dem Flugware-Shooting",
+          "wer": "Jess"
+        },
+        {
+          "datum": "2026-12-15",
+          "was": "Social (ca.): Story-Umfrage „Welche Farbe?“",
+          "wer": "Jess"
+        },
+        {
+          "datum": "2026-12-22",
+          "was": "Social (ca.): Story „In 5 Tagen Vorverkauf – Gratis-Versand nicht verpassen“",
+          "wer": "Jess"
+        },
+        {
+          "datum": "2026-12-27",
+          "was": "Social: Post Vorverkaufsstart + Reposts der Influencer",
+          "wer": "Jess"
         }
       ],
       "offen": [
@@ -133,6 +153,10 @@
     {
       "seit": "2026-12-01",
       "regel": "Warteliste öffnet überall gleichzeitig: Produktseite im Shop, Social-Post und Mail-Block in der nächsten Mail – alles am selben Tag bzw. mit der nächsten Sendung."
+    },
+    {
+      "seit": "2026-12-01",
+      "regel": "In der Wartelistenphase mindestens ein Social-Kontakt pro Woche, der letzte kurz vor Vorverkaufsstart."
     }
   ]
 }

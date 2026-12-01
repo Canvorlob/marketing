@@ -39,6 +39,9 @@ th{color:var(--mut);font-weight:600;font-size:10.5px;text-transform:uppercase;le
 @media(max-width:800px){.kt{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tz{display:grid;grid-template-columns:95px 18px 170px 18px 120px 1fr 160px;align-items:center;gap:4px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}.tz .d{font-weight:700;color:var(--dark)}.tz .ar{color:var(--mut)}.tz .k{font-weight:600}.tz.done{opacity:.45}.lg{color:#1e7a45;font-weight:700;font-size:12.5px}.lo{color:#b5651d;font-weight:700;font-size:12.5px}.al{color:var(--blue);font-weight:600;text-decoration:none}.na{color:var(--mut);font-size:12px}
 .sp{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11.5px;font-weight:700}.s-open{background:#eeebe5;color:#6b665c}.s-prog{background:#e4eef5;color:#2f5d7c}.s-fb{background:#fbf0dc;color:#8a5a12}.s-done{background:#e6f2ea;color:#1e6b3f}.s-stop{background:#f1efeb;color:#9a948a}
+details.fam>summary{list-style:none;cursor:pointer}details.fam>summary::-webkit-details-marker{display:none}
+.chev{display:inline-block;font-size:20px;color:var(--mut);margin-right:10px;transition:transform .15s;align-self:center}details.fam[open] .chev{transform:rotate(90deg)}
+details.fam>summary .lh{align-items:center}details.fam>summary .lh>div{flex:1}
 .hint{font-size:12px;color:var(--mut);margin-top:6px}.grp{font-size:11px;color:var(--blue);font-weight:700;letter-spacing:.04em}
 
 </style></head><body><div class=wrap>
@@ -77,14 +80,14 @@ function famCard(f,d0){d0=d0||{};
  const tm=[...(f.termine||[])].sort((a,b)=>a.datum.localeCompare(b.datum)).map(t=>{const a=t.aufgabe_id?((d0.aufgaben||{})[t.aufgabe_id]||{}):null,st=a&&ST[a.status];
   return `<div class="tz ${t.stand==="erledigt"||t.datum<today?"done":""}"><span class=d>${t.ca?"ca. ":""}${dt(t.datum)}</span><span class=ar>→</span><span>${esc(t.schritt||t.was||"")}</span><span class=ar>→</span><span class=k>${esc(t.kanal||"")}</span><span>${t.kanal==="Lager"?`<span class=na></span>`:t.aufgabe_id?`<a class=al href="https://sev-io.lovable.app/aufgaben?task=${encodeURIComponent(t.aufgabe_id)}" target=_blank>Aufgabe öffnen ↗</a>`:`<span class=na>–</span>`}</span><span>${t.kanal==="Lager"?(t.stand==="erledigt"?`<span class=lg>Angekommen ${dt(t.datum)}</span>`:`<span class=lo>${dt(t.datum)}</span>`):st?`<span class="sp ${st[1]}">${st[0]}</span>`:t.aufgabe_id?`<span class="sp s-open">Noch nicht begonnen</span>`:`<span class=na>nicht angelegt</span>`}</span></div>`}).join("");
  const off=(f.offen||[]).length?`<div class=off><b>Offen:</b> ${(f.offen||[]).map(o=>`${esc(o.was)}${o.wer?` <b>(${esc(o.wer)})</b>`:""}`).join(" · ")}</div>`:"";
- return `<div class=fam><div class=lh><div><div class=grp>${esc(f.gruppe||"")}</div><div class=ln>${esc(f.name)}</div><div class=lk>${esc(f.kategorie||"")} · ${(f.produkte||[]).length} Produkte · geklärt am ${dt(f.geklaert_am)}</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div>
+ return `<details class=fam><summary><div class=lh><span class=chev>›</span><div><div class=grp>${esc(f.gruppe||"")}</div><div class=ln>${esc(f.name)}</div><div class=lk>${esc(f.kategorie||"")} · ${(f.produkte||[]).length} Produkte · geklärt am ${dt(f.geklaert_am)}</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div></summary>
   <div class=tl>${[1,2,3,4,5].map(i=>`<div class="st ${i<ph?"done":i===ph?"cur":""}"><b>${PH[i]}</b><span>${ds[i-1]?dt(ds[i-1])+(ds[i-1]>today?" (geplant)":""):"–"}</span></div>`).join("")}</div>
   ${f.phase_hinweis?`<div class=hint>${esc(f.phase_hinweis)}</div>`:""}
   <div class=kt>${(f.kacheln||[]).map(k=>`<div class="kk ${esc(k.farbe||"")}"><div class=kn>${esc(k.titel)}</div><div class=kw>${esc(k.wert)}</div>${k.sub?`<div class=ks>${esc(k.sub)}</div>`:""}</div>`).join("")}</div>
   <div class=cols style="grid-template-columns:1fr">
    <div class=box><h3>Termine</h3>${tm||'<div class=empty>–</div>'}
     <h3 style="margin-top:14px">Produkte</h3><table><tr><th>Produkt</th><th>Preis</th><th>Container</th><th>Flugware</th></tr>${prod}</table></div>
-  </div>${off}</div>`}
+  </div>${off}</details>`}
 function render(d){
  const L=d.prelaunch||[],F=(d.plan&&d.plan.familien)||[];
  const inPlan=new Set(F.flatMap(f=>(f.produkte||[]).map(p=>p.sevio_id)));

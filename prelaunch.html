@@ -37,7 +37,8 @@ th{color:var(--mut);font-weight:600;font-size:10.5px;text-transform:uppercase;le
 .kk.green{border-left-color:var(--green)}.kk.blue{border-left-color:#2f5d7c}.kk.gold{border-left-color:var(--gold)}
 .kn{font-size:13px;font-weight:700;color:#1c1c1c}.kw{font-size:24px;white-space:nowrap;font-weight:800;color:#1c1c1c;margin-top:6px;line-height:1.15}.ks{font-size:12.5px;color:var(--mut);margin-top:6px}
 @media(max-width:800px){.kt{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.tz{display:grid;grid-template-columns:95px 18px 190px 18px 1fr;gap:4px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}.tz .d{font-weight:700;color:var(--dark)}.tz .ar{color:var(--mut)}.tz .k{font-weight:600}.tz.done{opacity:.45}
+.tz{display:grid;grid-template-columns:95px 18px 170px 18px 120px 1fr 160px;align-items:center;gap:4px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}.tz .d{font-weight:700;color:var(--dark)}.tz .ar{color:var(--mut)}.tz .k{font-weight:600}.tz.done{opacity:.45}.al{color:var(--blue);font-weight:600;text-decoration:none}.na{color:var(--mut);font-size:12px}
+.sp{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11.5px;font-weight:700}.s-open{background:#eeebe5;color:#6b665c}.s-prog{background:#e4eef5;color:#2f5d7c}.s-fb{background:#fbf0dc;color:#8a5a12}.s-done{background:#e6f2ea;color:#1e6b3f}.s-stop{background:#f1efeb;color:#9a948a}
 .hint{font-size:12px;color:var(--mut);margin-top:6px}.grp{font-size:11px;color:var(--blue);font-weight:700;letter-spacing:.04em}
 
 </style></head><body><div class=wrap>
@@ -71,12 +72,14 @@ const g=(o,...ks)=>{for(const k of ks){const v=k.split(".").reduce((a,x)=>a==nul
 fetch(URL_P).then(r=>r.json()).then(d=>render(d)).catch(e=>{document.getElementById("stand").textContent="Daten nicht verfügbar: "+e.message});
 function phaseOf(p){return Number(p.phase)||0}
 function dates(p){const d=p.phasen_datum||{};return ["sample_da","bestellt","flugware_da","vorverkauf","schiff_da"].map(k=>d[k]||null)}
-function famCard(f){
+function famCard(f,d0){d0=d0||{};
  const ph=Number(f.phase)||0,pd=f.phase_datum||{},ds=["sample_da","bestellt","flugware_da","vorverkauf","schiff_da"].map(k=>pd[k]||null);
  const today=new Date().toISOString().slice(0,10);
  const prod=(f.produkte||[]).map(p=>`<tr><td>${esc(p.name)}</td><td>${p.preis!=null?p.preis.toLocaleString("de-DE",{minimumFractionDigits:2})+" €":"–"}</td><td>${p.menge_container??"–"}</td><td>${p.flugware??"–"}</td></tr>`).join("");
  const ent=(f.entscheidungen||[]).map(e=>`<dt>${esc(e.thema)}</dt><dd>${esc(e.wert)}</dd>`).join("");
- const tm=[...(f.termine||[])].sort((a,b)=>a.datum.localeCompare(b.datum)).map(t=>`<div class="tz ${t.stand==="erledigt"||t.datum<today?"done":""}"><span class=d>${t.ca?"ca. ":""}${dt(t.datum)}</span><span class=ar>→</span><span>${esc(t.schritt||t.was||"")}</span><span class=ar>→</span><span class=k>${esc(t.kanal||"")}</span></div>`).join("");
+ const ST={open:["Noch nicht begonnen","s-open"],in_progress:["In Bearbeitung","s-prog"],feedback:["Rückmeldung","s-fb"],done:["Erledigt","s-done"],cancelled:["Vorerst gestoppt","s-stop"]};
+ const tm=[...(f.termine||[])].sort((a,b)=>a.datum.localeCompare(b.datum)).map(t=>{const a=t.aufgabe_id?((d0.aufgaben||{})[t.aufgabe_id]||{}):null,st=a&&ST[a.status];
+  return `<div class="tz ${t.stand==="erledigt"||t.datum<today?"done":""}"><span class=d>${t.ca?"ca. ":""}${dt(t.datum)}</span><span class=ar>→</span><span>${esc(t.schritt||t.was||"")}</span><span class=ar>→</span><span class=k>${esc(t.kanal||"")}</span><span>${t.aufgabe_id?`<a class=al href="https://sev-io.lovable.app/aufgaben?task=${encodeURIComponent(t.aufgabe_id)}" target=_blank>Aufgabe öffnen ↗</a>`:`<span class=na>–</span>`}</span><span>${st?`<span class="sp ${st[1]}">${st[0]}</span>`:t.aufgabe_id?`<span class="sp s-open">Noch nicht begonnen</span>`:`<span class=na>nicht angelegt</span>`}</span></div>`}).join("");
  const off=(f.offen||[]).length?`<div class=off><b>Offen:</b> ${(f.offen||[]).map(o=>`${esc(o.was)}${o.wer?` <b>(${esc(o.wer)})</b>`:""}`).join(" · ")}</div>`:"";
  return `<div class=fam><div class=lh><div><div class=grp>${esc(f.gruppe||"")}</div><div class=ln>${esc(f.name)}</div><div class=lk>${esc(f.kategorie||"")} · ${(f.produkte||[]).length} Produkte · geklärt am ${dt(f.geklaert_am)}</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div>
   <div class=tl>${[1,2,3,4,5].map(i=>`<div class="st ${i<ph?"done":i===ph?"cur":""}"><b>${PH[i]}</b><span>${ds[i-1]?dt(ds[i-1])+(ds[i-1]>today?" (geplant)":""):"–"}</span></div>`).join("")}</div>
@@ -95,7 +98,7 @@ function render(d){
  const cntPh=i=>F.filter(f=>(Number(f.phase)||0)===i).length+rest.filter(p=>phaseOf(p)===i).length;
  const offen=F.reduce((a,f)=>a+(f.offen||[]).length,0);
  document.getElementById("tiles").innerHTML=[["Familien geklärt",F.length],["Produkte im Prelaunch",nP],["Warteliste offen",cntPh(2)],["Flugware da",cntPh(3)],["Im Vorverkauf",cntPh(4)],["Offene Punkte",offen]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div></div>`).join("");
- let h=F.map(f=>famCard(f)).join("");
+ let h=F.map(f=>famCard(f,d)).join("");
  h+=rest.sort((a,b)=>phaseOf(b)-phaseOf(a)).map(p=>{
   const ph=phaseOf(p),ds=dates(p),vorteil=g(p,"wartelisten_vorteil");
   return `<div class=launch><div class=lh><div><div class=ln>${esc(g(p,"produktname"))}</div><div class=lk>${esc(g(p,"kategorie")||"")} · noch nicht mit Can geklärt</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div>

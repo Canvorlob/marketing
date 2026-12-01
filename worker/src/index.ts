@@ -80,7 +80,7 @@ export default {
         const r = await refreshSevio(env as any);
         if (r.ok) { raw = await env.KV.get("steu:sevio:v1"); j = raw ? JSON.parse(raw) : j; }
       }
-      return new Response(JSON.stringify({ generatedAt: j?.generatedAt ?? null, prelaunch: j?.prelaunch ?? null, plan: PRELAUNCH_PLAN }), { headers: STEU_HEADERS });
+      return new Response(JSON.stringify({ generatedAt: j?.generatedAt ?? null, prelaunch: j?.prelaunch ?? null, aufgaben: j?.aufgaben ?? {}, plan: PRELAUNCH_PLAN }), { headers: STEU_HEADERS });
     }
     if (!isProtectedRead(url.pathname)) return legacy.fetch(request, env, ctx);
     if (request.method === "OPTIONS") return preflight(configuredReadKey(env) == null);

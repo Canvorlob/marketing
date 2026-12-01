@@ -18,6 +18,7 @@ import { buildHebel } from "./hebel.ts";
 import { GRAPH_VERSION } from "./meta-insights.ts";
 import SEVIO from "./sevio-kategorien.json";
 import TYP_KAT from "./shopify-typ-kategorie.json";
+import PLAN from "./prelaunch-plan.json";
 import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
 import { googleConfigured, loadGoogle } from "./google-ads.ts";
 
@@ -34,7 +35,10 @@ export async function refreshSevio(env: Env): Promise<{ ok: boolean; info: strin
   const key = String(env.SEVIO_EXPORT_KEY ?? "");
   if (!key) return { ok: false, info: "SEVIO_EXPORT_KEY fehlt" };
   try {
-    const r = await fetch("https://mngtkgllcmhfvtjzvyea.supabase.co/functions/v1/marketing-export", { headers: { "x-export-key": key } });
+    // Aufgaben-IDs aus dem Prelaunch-Plan: Sevio liefert dazu den Status (Feld "aufgaben"), sobald die Schnittstelle es kann
+    const ids = [...new Set(((PLAN as any).familien ?? []).flatMap((f: any) => (f.termine ?? []).map((t: any) => t.aufgabe_id).filter(Boolean)))].slice(0, 200);
+    const q = ids.length ? `?aufgaben=${encodeURIComponent(ids.join(","))}` : "";
+    const r = await fetch("https://mngtkgllcmhfvtjzvyea.supabase.co/functions/v1/marketing-export" + q, { headers: { "x-export-key": key } });
     if (!r.ok) return { ok: false, info: `Sevio HTTP ${r.status}` };
     const j = (await r.json()) as SevioExport;
     if (!Array.isArray(j?.kategorien) || j.kategorien.length < 50) return { ok: false, info: "Sevio-Antwort unvollständig" };

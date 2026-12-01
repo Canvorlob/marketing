@@ -84,6 +84,11 @@
           "datum": "2026-12-23",
           "was": "Wartelisten-Block in Mail M013 (Danke-Mail)",
           "wer": "Christian"
+        },
+        {
+          "datum": "2026-12-02",
+          "was": "Wartelisten-Block in Mail M001 (Christmas-Deal-Start) – nativ in Klaviyo",
+          "wer": "Christian"
         }
       ],
       "offen": [
@@ -122,6 +127,12 @@
           "farbe": "blue"
         }
       ]
+    }
+  ],
+  "regeln": [
+    {
+      "seit": "2026-12-01",
+      "regel": "Warteliste öffnet überall gleichzeitig: Produktseite im Shop, Social-Post und Mail-Block in der nächsten Mail – alles am selben Tag bzw. mit der nächsten Sendung."
     }
   ]
 }

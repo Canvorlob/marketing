@@ -89,9 +89,10 @@
           "aufgabe_id": "f67d1c45-816d-41e8-9d27-423081c12bbe"
         },
         {
-          "datum": "2026-12-23",
+          "datum": "2026-12-25",
           "schritt": "Warteliste",
-          "kanal": "E-Mail"
+          "kanal": "E-Mail",
+          "aufgabe_id": "668f23d5-8bad-42a8-8952-4e6d3e55e29d"
         },
         {
           "datum": "2026-12-27",

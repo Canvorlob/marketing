@@ -122,6 +122,12 @@
           "schritt": "Normalverkauf",
           "kanal": "Shop",
           "ca": true
+        },
+        {
+          "datum": "2026-12-11",
+          "schritt": "Influencer-Versand",
+          "kanal": "Influencer",
+          "aufgabe_id": "08a6432a-db34-4605-b5fe-31da50e5aba5"
         }
       ],
       "offen": [

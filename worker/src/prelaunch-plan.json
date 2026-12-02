@@ -47,12 +47,12 @@
           "stand": "erledigt"
         },
         {
-          "datum": "2026-12-01",
+          "datum": "2026-12-02",
           "schritt": "Warteliste offen",
           "kanal": "Shop"
         },
         {
-          "datum": "2026-12-01",
+          "datum": "2026-12-02",
           "schritt": "Warteliste offen",
           "kanal": "Social Media"
         },
@@ -140,7 +140,7 @@
         },
         {
           "titel": "Warteliste",
-          "wert": "ab 01.12.26",
+          "wert": "ab 02.12.26",
           "sub": "Anmeldung auf der Produktseite",
           "farbe": "blue"
         },

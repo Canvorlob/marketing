@@ -49,17 +49,20 @@
         {
           "datum": "2026-12-02",
           "schritt": "Warteliste offen",
-          "kanal": "Shop"
+          "kanal": "Shop",
+          "aufgabe_id": "043515aa-f200-4cc2-97f3-944d9930cc36"
         },
         {
           "datum": "2026-12-02",
           "schritt": "Warteliste offen",
-          "kanal": "Social Media"
+          "kanal": "Social Media",
+          "aufgabe_id": "22985a3a-dbe2-4154-9c7f-d126239be128"
         },
         {
           "datum": "2026-12-02",
           "schritt": "Warteliste offen",
-          "kanal": "E-Mail"
+          "kanal": "E-Mail",
+          "aufgabe_id": "a7833b6b-ce21-4d99-bde4-8171059dd562"
         },
         {
           "datum": "2026-12-08",

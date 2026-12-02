@@ -156,7 +156,11 @@
           "sub": "Container im Lager 08.01. + Puffer",
           "farbe": "blue"
         }
-      ]
+      ],
+      "klaviyo": {
+        "liste": "XyKSKr",
+        "formular": "Rcwq7C"
+      }
     }
   ],
   "regeln": [
@@ -167,6 +171,10 @@
     {
       "seit": "2026-12-01",
       "regel": "In der Wartelistenphase mindestens ein Social-Kontakt pro Woche, der letzte kurz vor Vorverkaufsstart."
+    },
+    {
+      "seit": "2026-12-02",
+      "regel": "Warteliste je Produkt: eigene Klaviyo-Liste (immer Single-Opt-in) + Kopie des Wartelisten-Formulars (Vorlage: Klaviyo-Formular Rcwq7C), Einbau auf der Produktseite durch Alina."
     }
   ]
 }

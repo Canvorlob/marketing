@@ -172,10 +172,7 @@
       "klaviyo": {
         "liste": "XyKSKr",
         "formular": "Rcwq7C"
-      },
-      "regeln": [
-        "Influencer posten ab Erhalt des Produkts (Teaser + Verweis auf Warteliste), am Vorverkaufstag mit eigenem Code – mehrfach einbinden, nicht nur ein Post."
-      ]
+      }
     }
   ],
   "regeln": [
@@ -190,6 +187,10 @@
     {
       "seit": "2026-12-02",
       "regel": "Warteliste je Produkt: eigene Klaviyo-Liste (immer Single-Opt-in) + Kopie des Wartelisten-Formulars (Vorlage: Klaviyo-Formular Rcwq7C), Einbau auf der Produktseite durch Alina."
+    },
+    {
+      "seit": "2026-12-03",
+      "regel": "Influencer posten ab Erhalt des Produkts (Teaser + Verweis auf die Warteliste) und ab Vorverkaufsstart mit eigenem Code – mehrfach einbinden, nicht nur ein Post. Produkt direkt nach jeder Zusage versenden."
     }
   ]
 }

@@ -39,6 +39,17 @@ async function handleSteuerung(request: Request, env: Env, ctx: ExecutionContext
     const r = await refreshHebelQuellen(env as any);
     return new Response(JSON.stringify(r), { headers: STEU_HEADERS });
   }
+  if (url.searchParams.get("recalc") === "1") {
+    // Knopf „Jetzt neu rechnen“ auf der Seite: höchstens alle 10 Minuten
+    const last = Number(await env.KV.get("steu:recalc:at") ?? 0);
+    if (Date.now() - last < 10 * 60 * 1000) return new Response(JSON.stringify({ ok: false, info: "Gerade erst gerechnet – bitte in ein paar Minuten noch einmal." }), { headers: STEU_HEADERS });
+    await env.KV.put("steu:recalc:at", String(Date.now()), { expirationTtl: 3600 });
+    try {
+      await refreshAdLinks(env as any).catch(() => null);
+      await storeSteuerung(env as any, internal(env, ctx));
+      return new Response(JSON.stringify({ ok: true }), { headers: STEU_HEADERS });
+    } catch (e) { return new Response(JSON.stringify({ ok: false, info: String((e as Error)?.message ?? e).slice(0, 200) }), { status: 500, headers: STEU_HEADERS }); }
+  }
   if (url.searchParams.get("links") === "1") {
     const r = await refreshAdLinks(env as any);
     return new Response(JSON.stringify(r), { headers: STEU_HEADERS });

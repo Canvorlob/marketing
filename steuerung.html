@@ -47,7 +47,7 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 </style></head><body><div class=wrap>
 <div class=brand><a href="index.html">7 O'CLOCK · CONTROLLING</a></div>
 <h1>Steuerung <span class="pill">nach Regelwerk</span></h1>
-<div class=sub id=stand>Lade …</div>
+<div class=sub><span id=stand>Lade …</span> <button id=recalc onclick="recalc()" style="margin-left:8px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer">Jetzt neu rechnen</button></div>
 <div id=err class="banner bad"></div>
 
 <div id=heute></div>
@@ -148,6 +148,8 @@ function renderKat(d){
  el.innerHTML=o;
 }
 
+function recalc(){const b=document.getElementById("recalc");b.disabled=true;b.textContent="Rechnet … (ca. 1 Min.)";
+ fetch(URL_STEU+"?recalc=1").then(r=>r.json()).then(j=>{if(j.ok)location.reload();else{b.textContent=j.info||"Fehler";b.disabled=false}}).catch(e=>{b.textContent="Fehler: "+e.message;b.disabled=false})}
 function render(){
  const d=D,s=d.shop;
  document.getElementById("stand").innerHTML=`Zeitraum ${dt(d.zeitraum.since)} – ${dt(d.zeitraum.until)} · berechnet ${new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · Meta + Google · Meta-Faktor ${num(d.regeln.metaFaktor)} <span class="pill ann">Annahme bis Lift-Test Januar</span> · Google-Faktor ${num(d.regeln.googleFaktor)} <span class="pill ann">Annahme</span>`;

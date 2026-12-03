@@ -11,4 +11,4 @@ binding = "KV"
 id = "96ecf888edda4fdd811eafce31ebac9b"
 
 [triggers]
-crons = ["1 0 * * *", "6 23 * * *", "16 23 * * *", "31 23 * * *", "46 23 * * *"]  # 1 0 = altes Dashboard (UTC); 6 23 = Anzeigen-Links; 16 23 = Klaviyo/Influencer; 31/46 23 = Steuerung (00:31/00:46 Berlin Winterzeit)
+crons = ["1 0 * * *", "16 23 * * *", "31 23 * * *", "46 23 * * *"]  # 1 0 = altes Dashboard (UTC); 16 23 = Klaviyo/Influencer; 31/46 23 = Steuerung (00:31/00:46 Berlin Winterzeit)

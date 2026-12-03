@@ -28,7 +28,6 @@ function internal(env: Env, ctx: ExecutionContext) {
 }
 
 const CRON_STEU_HEBEL = "16 23 * * *";
-const CRON_STEU_LINKS = "6 23 * * *";
 const CRON_STEU_FILL = "31 23 * * *";
 const CRON_STEU_CALC = "46 23 * * *";
 
@@ -97,9 +96,10 @@ export default {
   },
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     // Jeder Zeitplan läuft getrennt, damit sich die Läufe das Abruf-Kontingent nicht teilen.
-    if (controller.cron === CRON_STEU_LINKS) { await refreshAdLinks(env as any).catch((e) => console.error("links", String(e))); return; }
     if (controller.cron === CRON_STEU_HEBEL) { await refreshHebelQuellen(env as any).catch((e) => console.error("hebel", String(e))); return; }
     if (controller.cron === CRON_STEU_FILL) {
+      // Anzeigen-Links zuerst: kostet nur, was noch fehlt (Ergebnis bleibt 30 Tage gemerkt)
+      await refreshAdLinks(env as any).catch((e) => console.error("links", String(e)));
       await fillOrders(env as any).catch((e) => console.error("steuerung fill", String(e)));
       await refreshSevio(env as any).catch((e) => console.error("sevio", String(e)));
       return;

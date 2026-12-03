@@ -35,6 +35,10 @@ td.l,th.l{text-align:left}td.w{white-space:normal;min-width:260px;color:var(--da
 ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 .foot{color:var(--mut);font-size:12px;margin-top:22px}
 #err{display:none}
+.einord{background:#fffdf8;border:2px solid var(--gold);border-radius:12px;padding:14px 16px;margin-top:6px}
+.einord .tt{font-size:16px;font-weight:800;margin-bottom:6px}.einord ol{margin:6px 0 0 18px;padding:0}.einord li{margin:3px 0}
+.einord .why{color:var(--dark);font-size:13.5px}
+
 .kc{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .kcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:#fff}
 .kcard:hover{border-color:var(--gold)}.kcard.on{border:2px solid var(--dark);padding:9px 11px}
@@ -121,6 +125,28 @@ fetch(URL_STEU).then(r=>r.json()).then(d=>{
 }).catch(e=>{const el=document.getElementById("err");el.style.display="block";el.textContent="Daten nicht verfügbar: "+e.message;document.getElementById("stand").textContent="";});
 
 
+// Einordnung in Klartext: dieselbe Logik wie im Chat – Lage, Effizienz, Budget → was jetzt richtig ist
+function einordnung(n,p,k,h,b,cs,P){
+ if(n==="Allgemein")return null;
+ const fr=P&&P.tageVergangen<7, q=k.quote14, er=k.erlaubt, gs=k.gewinnschwelle;
+ const umsatz=p?.ampel, teuer=q!=null&&q>er, verlust=q!=null&&q>gs;
+ const hoch=cs.filter(c=>c.status==="Hoch"), runter=cs.filter(c=>c.status==="Runter");
+ const best=cs.filter(c=>c.quote!=null&&c.spend>200&&(c.kanal||"Meta")==="Meta"&&!/brand/i.test(c.name)).sort((a,b)=>a.quote-b.quote)[0];
+ const hebel=[];if(h){if(h.meta.aktiv&&h.meta.formate.video<Math.max(3,h.meta.formate.image/4))hebel.push(`mehr Video-/UGC-Anzeigen (nur ${h.meta.formate.video} Video zu ${h.meta.formate.image} Image)`);if(!h.meta.aktiv)hebel.push("Meta-Anzeigen");if(!h.google.aktiv)hebel.push("Google");if(!h.klaviyo.kampagnen30)hebel.push("eine Mail-Kampagne");if(!h.klaviyo.flows.length)hebel.push("ein Kategorie-Flow (z. B. Cross-Sell nach dem Kauf)");if(!h.influencer.pakete30)hebel.push("Influencer-Pakete")}
+ let tt,why=[],todo=[];
+ const qTxt=q==null?"":`Werbung kostet ${pct(q)} vom Umsatz – erlaubt ${pct(er)}, Gewinnschwelle ${pct(gs)}.`;
+ if(q==null){tt=umsatz==="rot"?"Umsatz hinter Plan – ohne bezahlte Werbung":"Läuft ohne bezahlte Werbung";why.push("Für diese Kategorie läuft keine eigene Anzeige.");if(hebel.length)todo.push("Ungenutzt: "+hebel.join(", ")+".")}
+ else if(verlust){tt="Werbung kostet mehr als sie verdient";why.push(qTxt);todo.push("Kampagnen mit „Runter“ jetzt kürzen"+(runter.length?` (${runter.map(c=>c.name).slice(0,3).join(", ")})`:"")+".");todo.push("Kein zusätzliches Budget.")}
+ else if(teuer&&umsatz!=="gruen"){tt="Mehr Budget hilft hier nicht";why.push(qTxt+" Die Kampagnen verdienen Geld, sind aber zu teuer zum Hochfahren – mehr Budget würde jeden zusätzlichen Euro Umsatz noch teurer machen.");todo.push("Kein zusätzliches Budget – erst die Quote unter "+pct(er)+" bringen.");if(hebel.length)todo.push("Größter Hebel: "+hebel[0]+".");if(best)todo.push(`Beste Kampagne: ${best.name} (${pct(best.quote)}) – Vorbild für neue Anzeigen.`)}
+ else if(teuer){tt="Umsatz passt, aber zu teuer";why.push(qTxt);todo.push("Kampagnen über "+pct(er)+" nicht weiter erhöhen, „Runter“ umsetzen.");if(hebel.length)todo.push("Hebel für bessere Quote: "+hebel[0]+".")}
+ else if(umsatz==="rot"||umsatz==="gelb"){tt=b.soll!=null&&b.ist<b.soll?"Hier lohnt sich mehr Budget":"Effizient, aber Umsatz fehlt";why.push(qTxt+" Die Werbung ist günstig genug zum Hochfahren.");todo.push(hoch.length?`Kampagnen mit „Hoch“ erhöhen: ${hoch.map(c=>c.name).slice(0,3).join(", ")}.`:"Neue Kampagnen/Anzeigen für diese Kategorie starten – es gibt keine, die gerade hochgefahren werden kann.");if(hebel.length)todo.push("Zusätzlich ungenutzt: "+hebel.join(", ")+".")}
+ else{tt="Läuft – nichts zu tun";why.push(qTxt);if(hoch.length)todo.push(`Spielraum: ${hoch.map(c=>c.name).slice(0,2).join(", ")} kann hoch.`)}
+ if(umsatz&&p)why.unshift(`Umsatz: Hochrechnung ${eur(p.hochrechnung)} von ${eur(p.plan)} geplant (${pct(p.erreichung)}).`);
+ if(b.soll!=null)why.push(`Budget: ${eur(b.ist)} weg, ${b.ist<=b.soll?"unter":"über"} Plan bis gestern (${eur(b.soll)}).`);
+ if(fr)why.push(`Vorsicht: erst ${P.tageVergangen} Tage im Monat – die Hochrechnung ist noch unsicher.`);
+ return {tt,html:`<div class=einord><div class=tt>${esc(tt)}</div><div class=why>${why.map(esc).join(" ")}</div>${todo.length?`<ol>${todo.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>`:""}</div>`};
+}
+
 function renderKat(d){
  const P=d.plan,H=d.hebel||{kategorien:{}},K={};for(const k of d.kategorien)K[k.name]=k;
  const pl={};if(P)for(const k of P.kategorien)pl[k.kategorie]=k;
@@ -136,12 +162,12 @@ function renderKat(d){
  document.getElementById("katGrid").innerHTML=names.map(n=>{
   const p=pl[n],k=K[n],h=H.kategorien[n],off=h?h.offen.length:0;
   const lage=n==="Allgemein"?"Startseite, Sale, alle Produkte · gegen den Shop":p?`Hochrechnung ${eur(p.hochrechnung)} von ${eur(p.plan)}`:"kein Plan";
-  return `<div class="kcard${KAT===n?" on":""}" onclick="KAT=KAT==='${esc(n)}'?null:'${esc(n)}';history.replaceState(null,'',KAT?'#'+encodeURIComponent(KAT):location.pathname);render()"><div class=kn><span>${esc(n)}</span>${p&&p.ampel?`<span><span class="amp ${p.ampel}"></span> ${pct(p.erreichung)}</span>`:""}</div><div class=kl>${lage}</div><div class=kl>${(()=>{const b=bud(n);return b.budget?`${pct(b.anteilBudget).replace(",0","")} vom Werbebudget · ${eur(b.ist)} von ${eur(b.budget)} weg`:`Werbung seit 1.: ${eur(b.ist)}`})()} · ${camps(n).length} Kampagnen</div>${n!=="Allgemein"&&h?`<div class=ku style="color:${off?"var(--red)":"var(--green)"}">${off?off+" Hebel ungenutzt":"alle Hebel aktiv"}</div>`:""}</div>`}).join("");
+  return `<div class="kcard${KAT===n?" on":""}" onclick="KAT=KAT==='${esc(n)}'?null:'${esc(n)}';history.replaceState(null,'',KAT?'#'+encodeURIComponent(KAT):location.pathname);render()"><div class=kn><span>${esc(n)}</span>${p&&p.ampel?`<span><span class="amp ${p.ampel}"></span> ${pct(p.erreichung)}</span>`:""}</div><div class=kl>${lage}</div><div class=kl>${(()=>{const b=bud(n);return b.budget?`${pct(b.anteilBudget).replace(",0","")} vom Werbebudget · ${eur(b.ist)} von ${eur(b.budget)} weg`:`Werbung seit 1.: ${eur(b.ist)}`})()} · ${camps(n).length} Kampagnen</div>${(()=>{const e=einordnung(n,p,k||{},h,bud(n),camps(n),P);return e?`<div class=ku style="font-weight:700;color:var(--dark)">→ ${esc(e.tt)}</div>`:""})()}${n!=="Allgemein"&&h?`<div class=ku style="color:${off?"var(--red)":"var(--green)"}">${off?off+" Hebel ungenutzt":"alle Hebel aktiv"}</div>`:""}</div>`}).join("");
  const el=document.getElementById("katDetail");
  if(!KAT){el.innerHTML="";return}
  const n=KAT,p=pl[n],k=K[n]||{},h=H.kategorien[n];
  const budgetMonat=p&&k.erlaubt?p.plan*k.erlaubt:null;
- let o=`<h3>${esc(n)}</h3>`;
+ let o=`<h3>${esc(n)}</h3>`+((einordnung(n,p,k,h,bud(n),camps(n),P)||{}).html||"");
  o+=`<div class=blk><b class=t>Lage</b><div class=grid>${[["Plan Monat",eur(p?.plan),"Sevio-Forecast"],["Ist bisher",eur(p?.ist),"Shopify netto"],["Hochrechnung",eur(p?.hochrechnung),"auf Monatsende"],["Erreichung",(p&&p.ampel?`<span class="amp ${p.ampel}"></span> `:"")+pct(p?.erreichung),"Hochrechnung ÷ Plan"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
  const b=bud(n),bA=b.budget&&b.hoch!=null?(b.hoch<=b.budget?"gruen":b.hoch<=b.budget*1.1?"gelb":"rot"):null;
  o+=`<div class=blk><b class=t>Budget ${esc(P?P.monat:"")} · 1. bis gestern</b><div class=grid>${[["Anteil am Werbebudget",pct(b.anteilBudget),`Anteil am Umsatz-Plan: ${pct(b.anteilUmsatz)}`],["Anteil an der Werbung bisher",pct(b.anteilIst),"aller Werbung seit 1. – Allgemein (Sale, Startseite) zählt mit"],["Budget Monat",eur(b.budget),`höchstens ${pct(k.erlaubt)} vom Kategorie-Umsatz`],["Schon weg",eur(b.ist),`Meta ${eur(b.meta)} · Google ${eur(b.google)}`],["Soll bis gestern",eur(b.soll),b.soll?`${b.ist>b.soll?"über":"unter"} Plan: ${eur(Math.abs(b.ist-b.soll))}`:""],["Noch übrig",eur(b.budget!=null?b.budget-b.ist:null),P?`für ${P.tageImMonat-P.tageVergangen} Tage`:""],["Hochrechnung Ausgaben",(bA?`<span class="amp ${bA}"></span> `:"")+eur(b.hoch),"bei gleichem Tempo bis Monatsende"],["Pinterest · TikTok","–","noch nicht angebunden"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;

@@ -71,6 +71,12 @@
           "aufgabe_id": "e065975d-72e1-4222-bcbc-7550043cca3c"
         },
         {
+          "datum": "2026-12-11",
+          "schritt": "Influencer-Versand",
+          "kanal": "Influencer",
+          "aufgabe_id": "08a6432a-db34-4605-b5fe-31da50e5aba5"
+        },
+        {
           "datum": "2026-12-13",
           "schritt": "Warteliste",
           "kanal": "E-Mail",
@@ -95,9 +101,10 @@
           "aufgabe_id": "668f23d5-8bad-42a8-8952-4e6d3e55e29d"
         },
         {
-          "datum": "2026-12-27",
+          "datum": "2026-12-26",
           "schritt": "Vorverkauf",
-          "kanal": "Shop"
+          "kanal": "Shop",
+          "aufgabe_id": "e2fb2898-d2e5-4044-b30a-5f0c74b8628d"
         },
         {
           "datum": "2026-12-27",
@@ -124,12 +131,6 @@
           "schritt": "Normalverkauf",
           "kanal": "Shop",
           "ca": true
-        },
-        {
-          "datum": "2026-12-11",
-          "schritt": "Influencer-Versand",
-          "kanal": "Influencer",
-          "aufgabe_id": "08a6432a-db34-4605-b5fe-31da50e5aba5"
         }
       ],
       "offen": [

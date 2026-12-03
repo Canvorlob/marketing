@@ -182,6 +182,475 @@
         "liste": "XyKSKr",
         "formular": "Rcwq7C"
       }
+    },
+    {
+      "id": "siena-lucca",
+      "name": "Siena/Lucca Marmor-Collection",
+      "kategorie": "Marmor · Küche & Bad",
+      "geklaert_am": "2026-12-03",
+      "gruppe": "Ankunft 14.12. · Marmor LCL Indien",
+      "ablauf": "individuell",
+      "produkte": [
+        {
+          "sevio_id": "27a0117d-0d3d-4eab-ae54-7f9397f3e543",
+          "name": "Servierbrett organisch groß",
+          "preis": null,
+          "menge_container": 100,
+          "flugware": null
+        },
+        {
+          "sevio_id": "9d38c1fe-18b4-44b8-a3de-470c41671018",
+          "name": "Servierbrett organisch mittel",
+          "preis": null,
+          "menge_container": 200,
+          "flugware": null
+        },
+        {
+          "sevio_id": "06f27f02-6cf4-4a0c-9d1f-412e4ac33934",
+          "name": "Servierbrett organisch klein",
+          "preis": null,
+          "menge_container": 150,
+          "flugware": null
+        },
+        {
+          "sevio_id": "41981dd5-ac6a-4b3a-90b3-e721418fbbe3",
+          "name": "Servierbrett organisch mini",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "9ea0aa4f-18d5-425e-90cf-8ee451ff53bc",
+          "name": "Runde Marmoruntersetzer 4er Set (Siena)",
+          "preis": null,
+          "menge_container": 500,
+          "flugware": null
+        },
+        {
+          "sevio_id": "9fe27f30-fa42-4cd8-b477-0fd93077e5a3",
+          "name": "Eckige Marmoruntersetzer 4er Set (Lucca)",
+          "preis": null,
+          "menge_container": 500,
+          "flugware": null
+        },
+        {
+          "sevio_id": "b0511d7f-0e27-4498-a147-f554f90adcb0",
+          "name": "Seifenspender, schwarzer Pumpkopf",
+          "preis": null,
+          "menge_container": 500,
+          "flugware": null
+        },
+        {
+          "sevio_id": "af712fdd-cfb1-4260-b56e-096918ffd097",
+          "name": "Seifenspender, Edelstahl-Pumpkopf",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "61bc596f-624e-433d-a864-6360d8a4b7a9",
+          "name": "Zahnputzbecher",
+          "preis": null,
+          "menge_container": 500,
+          "flugware": null
+        },
+        {
+          "sevio_id": "a6c417a7-9138-4e02-bb4c-d480b83c97cd",
+          "name": "Küchenrollenhalter",
+          "preis": null,
+          "menge_container": 250,
+          "flugware": null
+        }
+      ],
+      "phase": 2,
+      "phase_datum": {
+        "sample_da": null,
+        "bestellt": null,
+        "flugware_da": null,
+        "vorverkauf": null,
+        "schiff_da": "2026-12-14"
+      },
+      "offen": [
+        {
+          "was": "Muster vollständig?",
+          "wer": "Genti"
+        },
+        {
+          "was": "Vorverkaufsstart – frühestens Di 08.12. (Produktseiten)",
+          "wer": "Alina"
+        },
+        {
+          "was": "Kalender: LAUNCH 20.12. + M011 vs. Sammel-Launch 15.01. klären",
+          "wer": "Can"
+        },
+        {
+          "was": "Mini-Servierbrett und Seifenspender Edelstahl stehen auf keinem Transport",
+          "wer": "Genti"
+        }
+      ],
+      "kacheln": [
+        {
+          "titel": "Idee",
+          "wert": "Community-Story",
+          "sub": "Antwort auf DMs zum Marmor aus der Mavi-Story",
+          "farbe": "gold"
+        },
+        {
+          "titel": "Ware da",
+          "wert": "14.12.26",
+          "sub": "Lieferung vor Weihnachten möglich",
+          "farbe": "blue"
+        }
+      ]
+    },
+    {
+      "id": "glaeser-januar",
+      "name": "Neue Gläser: Taya, Sumi, Celie, Martini Paris",
+      "kategorie": "Glas",
+      "geklaert_am": "2026-12-03",
+      "gruppe": "Ankunft 08.01. · 54. Container",
+      "ablauf": "offen",
+      "produkte": [
+        {
+          "sevio_id": "5ff28e4b-2b08-4a7f-98bb-c4431b93e032",
+          "name": "Taya großes Trinkglas",
+          "preis": null,
+          "menge_container": 336,
+          "flugware": null
+        },
+        {
+          "sevio_id": "3b68548b-bc1c-4221-bf30-d26cf3a2b11b",
+          "name": "Taya kleines Glas",
+          "preis": null,
+          "menge_container": 336,
+          "flugware": null
+        },
+        {
+          "sevio_id": "db595b9b-9413-46a5-b575-de86a7a54a90",
+          "name": "Taya Karaffe",
+          "preis": null,
+          "menge_container": 120,
+          "flugware": null
+        },
+        {
+          "sevio_id": "0d23be47-c3d2-4b91-a8ca-afd55bccf3ed",
+          "name": "Sumi großes Trinkglas",
+          "preis": null,
+          "menge_container": 252,
+          "flugware": null
+        },
+        {
+          "sevio_id": "918c0fa0-35ac-4d2a-8157-fb6b0d93027d",
+          "name": "Sumi kleines Glas",
+          "preis": null,
+          "menge_container": 288,
+          "flugware": null
+        },
+        {
+          "sevio_id": "1ddda68e-edca-4630-a479-3d046857d22c",
+          "name": "Celie Weinglas Kristall",
+          "preis": null,
+          "menge_container": 252,
+          "flugware": null
+        },
+        {
+          "sevio_id": "41d3f3b5-7a2b-4f63-948c-c5363fb53cff",
+          "name": "Paris Martiniglas",
+          "preis": null,
+          "menge_container": 504,
+          "flugware": null
+        }
+      ],
+      "phase": 2,
+      "phase_datum": {
+        "sample_da": null,
+        "bestellt": null,
+        "flugware_da": null,
+        "vorverkauf": null,
+        "schiff_da": "2027-01-08"
+      },
+      "offen": [
+        {
+          "was": "Ablauf festlegen",
+          "wer": "Can"
+        },
+        {
+          "was": "Sets? (Paris-Linie erweitert)",
+          "wer": "Can"
+        }
+      ],
+      "kacheln": [
+        {
+          "titel": "Launch",
+          "wert": "15.01.27",
+          "sub": "laut Launch-Übersicht",
+          "farbe": "blue"
+        }
+      ]
+    },
+    {
+      "id": "alaska-servierplatte",
+      "name": "Keramik Servierplatte | Alaska",
+      "kategorie": "Geschirracc",
+      "geklaert_am": "2026-12-03",
+      "gruppe": "In Produktion bei Tom · Ankunft offen",
+      "ablauf": "offen",
+      "produkte": [
+        {
+          "sevio_id": "22752238-581a-4cac-8a40-b160e0b4132c",
+          "name": "Keramik Servierplatte Alaska",
+          "preis": null,
+          "menge_container": 500,
+          "flugware": null
+        }
+      ],
+      "phase": 2,
+      "phase_datum": {},
+      "offen": [
+        {
+          "was": "Transport zuordnen, Ankunft eintragen",
+          "wer": "Genti"
+        },
+        {
+          "was": "Sets mit bestehender Alaska-Familie?",
+          "wer": "Can"
+        }
+      ],
+      "kacheln": []
+    },
+    {
+      "id": "juna",
+      "name": "Juna Aufbewahrung",
+      "kategorie": "Vorratsgläser/Aufbewahrung",
+      "geklaert_am": "2026-12-03",
+      "gruppe": "Ankunft 20.01. · Juna Container",
+      "ablauf": "offen",
+      "produkte": [
+        {
+          "sevio_id": "934c27ee-02ca-4201-a63e-df6fa8c51a81",
+          "name": "Aufbewahrungsglas klein",
+          "preis": null,
+          "menge_container": 792,
+          "flugware": null
+        },
+        {
+          "sevio_id": "f1c4ef0b-4e25-4afc-a0e4-8dcc80bfac80",
+          "name": "Aufbewahrungsglas mittel",
+          "preis": null,
+          "menge_container": 792,
+          "flugware": null
+        },
+        {
+          "sevio_id": "b4940f32-bb0b-409b-99a1-f59f98d4d056",
+          "name": "Aufbewahrungsglas groß",
+          "preis": null,
+          "menge_container": 792,
+          "flugware": null
+        },
+        {
+          "sevio_id": "5b9b48fd-5717-4448-aba3-67623ea290d3",
+          "name": "Aufbewahrungsglas extra groß",
+          "preis": null,
+          "menge_container": 792,
+          "flugware": null
+        },
+        {
+          "sevio_id": "5f570c7d-9c24-4fe6-a564-2a2dd5701a42",
+          "name": "Frischhaltebehälter klein",
+          "preis": null,
+          "menge_container": 1600,
+          "flugware": null
+        },
+        {
+          "sevio_id": "b9ab2006-9740-4913-8cba-2d1ac973b3e7",
+          "name": "Frischhaltebehälter mittel",
+          "preis": null,
+          "menge_container": 1584,
+          "flugware": null
+        },
+        {
+          "sevio_id": "d628a35b-afcc-4399-b11b-9aa8ee8aeadf",
+          "name": "Frischhaltebehälter groß",
+          "preis": null,
+          "menge_container": 1584,
+          "flugware": null
+        }
+      ],
+      "phase": 2,
+      "phase_datum": {
+        "schiff_da": "2027-01-20"
+      },
+      "offen": [
+        {
+          "was": "Launchdatum",
+          "wer": "Can"
+        }
+      ],
+      "kacheln": []
+    },
+    {
+      "id": "limited-burgundy",
+      "name": "Limited Burgundy Launch",
+      "kategorie": "Farb-Launch · mehrere Kategorien",
+      "geklaert_am": "2026-12-03",
+      "gruppe": "Launch 24.01. · mehrere Produkte in einer Farbe",
+      "ablauf": "individuell",
+      "produkte": [
+        {
+          "sevio_id": "aec866e0-a094-4c83-a6d3-c735233a7fbe",
+          "name": "Eden gestreift Burgund/Creme Einzel",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "da478dce-85e9-4587-8325-ddcee4e94410",
+          "name": "Eden gestreift Burgund/Creme Doppel",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "91d9a9b6-1d37-4f81-8f5f-d3afa5c11f5e",
+          "name": "Eden Kissenbezug 40×80 Burgund/Creme",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "cc8acbc8-8400-480e-b199-ca4853560042",
+          "name": "Eden Spannbettlaken 90×200 Burgund",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "0b31142e-3498-4141-8428-16204517a20f",
+          "name": "Eden Spannbettlaken 180×200 Burgund",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "4e2a9c93-2d3c-4c54-8082-7a8eaf14f723",
+          "name": "Alaska Keramikbecher Burgund",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "509f4602-fd06-4b94-a68f-8d7165915d09",
+          "name": "Nuru Glasvase groß",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "f4ba08bd-b493-42b3-815b-7213ff88ef77",
+          "name": "Nuru Glasvase klein",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "31087158-1060-4724-9910-a5e122bcd3ef",
+          "name": "Flora Vase länglich Burgund",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "76fb23d2-f48c-4f43-8e7a-52cdd37c1241",
+          "name": "Jade Glasuntersetzer",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "e4139e1e-096e-4cb2-ab31-36073dd4fb9b",
+          "name": "Jade Telleruntersetzer",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "680fe083-675b-48e0-9b17-69e18643cd0c",
+          "name": "Elou Silikon-Untersetzer Burgund",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "6954c6ef-aaff-4285-a61e-aaf4fb01243c",
+          "name": "Gästetuch Burgund 30×50",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "b6ba5445-184b-4d03-92ad-e7dce541c696",
+          "name": "Handtuch Burgund 50×100",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        },
+        {
+          "sevio_id": "46a7b1f9-8976-4511-9c71-8b0895bf40a4",
+          "name": "Duschtuch Burgund 70×140",
+          "preis": null,
+          "menge_container": null,
+          "flugware": null
+        }
+      ],
+      "phase": 2,
+      "phase_datum": {},
+      "offen": [
+        {
+          "was": "Ankunft je Produkt",
+          "wer": "Genti"
+        },
+        {
+          "was": "Haven Musselin Burgundy (schon aktiv) mitbewerben?",
+          "wer": "Can"
+        }
+      ],
+      "kacheln": [
+        {
+          "titel": "Launch",
+          "wert": "24.01.27",
+          "sub": "Terra nicht im Launch",
+          "farbe": "blue"
+        }
+      ]
+    },
+    {
+      "id": "kunstblumen-valentinstag",
+      "name": "Kunstblumen Valentinstag",
+      "kategorie": "Kunstblumen",
+      "geklaert_am": "2026-12-03",
+      "gruppe": "Launch 25.01.",
+      "ablauf": "offen",
+      "produkte": [],
+      "phase": 0,
+      "phase_datum": {},
+      "offen": [
+        {
+          "was": "Welche Produkte gehören dazu? (in Sevio nicht verknüpft)",
+          "wer": "Genti"
+        },
+        {
+          "was": "Ankunft",
+          "wer": "Genti"
+        }
+      ],
+      "kacheln": [
+        {
+          "titel": "Launch",
+          "wert": "25.01.27",
+          "sub": "laut Launch-Übersicht",
+          "farbe": "blue"
+        }
+      ]
     }
   ],
   "regeln": [

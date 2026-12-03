@@ -188,14 +188,25 @@ let linkFehler: string | null = null;
 const adFormats: Record<string, "video" | "image" | "carousel"> = {};
 let lookupFehler: string[] = [];
 const failedThisRun = new Set<string>();
-async function fetchAdLinks(env: Env, ids: string[]): Promise<Record<string, string | null>> {
+/** Cloudflare erlaubt je Lauf nur wenige externe Abrufe. Links und Kategorien werden darum dauerhaft gemerkt und schrittweise ergänzt. */
+const KV_ADLINK = "steu:adlink:v1";
+const LINK_TTL = 30 * 86400;
+let lookupBudget = Infinity;
+type AdLinkCache = Record<string, { l: string | null; f?: "video" | "image" | "carousel"; t: number }>;
+
+async function fetchAdLinks(env: Env, ids: string[], maxBatches = 2): Promise<Record<string, string | null>> {
   linkFehler = null;
+  const cache: AdLinkCache = JSON.parse((await env.KV.get(KV_ADLINK)) ?? "{}");
   const out: Record<string, string | null> = {};
+  for (const id of ids) if (cache[id]) { out[id] = cache[id].l; if (cache[id].f) adFormats[id] = cache[id].f!; }
+  const missing = ids.filter((id) => !cache[id]);
   const token = String(env.META_TOKEN ?? "");
   const usage = new MetaUsage();
   const fields = "name,creative{object_type,video_id,call_to_action,link_url,object_url,template_url,object_story_spec{link_data{link,child_attachments{link}},video_data{call_to_action},template_data{link}},asset_feed_spec{link_urls,videos}}";
-  for (let i = 0; i < ids.length; i += 50) {
-    const batch = ids.slice(i, i + 50);
+  let batches = 0;
+  for (let i = 0; i < missing.length; i += 50) {
+    const batch = missing.slice(i, i + 50);
+    if (batches++ >= maxBatches) { for (const id of batch) out[id] = null; continue; }
     const acc = String(env.META_ACCOUNT ?? "").replace(/^act_/, "");
     const params = new URLSearchParams({
       fields: "id," + fields, limit: "100",
@@ -203,12 +214,43 @@ async function fetchAdLinks(env: Env, ids: string[]): Promise<Record<string, str
     });
     const url = `https://graph.facebook.com/${GRAPH_VERSION}/act_${acc}/ads?${params.toString()}`;
     try {
-      const res = await fetchGraphPage<{ data?: any[] }>(token, url, usage);
+      const res = await fetchGraphPage<{ data?: any[] }>(token, url, usage, 0);
       for (const id of batch) out[id] = null;
-      for (const ad of res?.data ?? []) { out[ad.id] = destinationOf(ad); adFormats[ad.id] = adFormat(String(ad.name ?? ""), ad.creative); }
+      for (const ad of res?.data ?? []) {
+        const l = destinationOf(ad), f = adFormat(String(ad.name ?? ""), ad.creative);
+        out[ad.id] = l; adFormats[ad.id] = f; cache[ad.id] = { l, f, t: Date.now() };
+      }
     } catch (e) { linkFehler = String((e as Error)?.message ?? e).slice(0, 300); for (const id of batch) out[id] = null; }
   }
+  await env.KV.put(KV_ADLINK, JSON.stringify(cache), { expirationTtl: LINK_TTL });
   return out;
+}
+
+/** Eigener Lauf: Ziel-Links aller Anzeigen mit Spend (14 Tage) holen und ihre Kategorie bestimmen. Mehrfach aufrufbar, ergänzt jeweils, was fehlt. */
+export async function refreshAdLinks(env: Env): Promise<{ anzeigen: number; mitLink: number; neuAufgeloest: number; offen: number; fehler: string | null }> {
+  const token = String(env.META_TOKEN ?? "");
+  const acc = String(env.META_ACCOUNT ?? "").replace(/^act_/, "");
+  const usage = new MetaUsage();
+  const ids = new Set<string>();
+  let url: string | null = `https://graph.facebook.com/${GRAPH_VERSION}/act_${acc}/insights?` + new URLSearchParams({ level: "ad", fields: "ad_id,spend", date_preset: "last_14d", limit: "500" }).toString();
+  let pages = 0, fehler: string | null = null;
+  while (url && pages++ < 4) {
+    try {
+      const res: any = await fetchGraphPage<any>(token, url, usage, 0);
+      for (const r of res?.data ?? []) if (Number(r.spend) > 0 && r.ad_id) ids.add(String(r.ad_id));
+      url = res?.paging?.next ?? null;
+    } catch (e) { fehler = String((e as Error)?.message ?? e).slice(0, 200); break; }
+  }
+  const links = await fetchAdLinks(env, [...ids], 8);
+  if (linkFehler) fehler = linkFehler;
+  const map: Record<string, string> = JSON.parse((await env.KV.get(KV_LINKMAP)) ?? "{}");
+  lookupFehler = []; failedThisRun.clear(); lookupBudget = 25;
+  const vorher = Object.keys(map).length;
+  for (const l of new Set(Object.values(links))) await categoryOfLink(env, l, map);
+  lookupBudget = Infinity;
+  await env.KV.put(KV_LINKMAP, JSON.stringify(map), { expirationTtl: LINK_TTL });
+  const offen = [...new Set(Object.values(links))].filter((l) => { const h = handleFromLink(l); return (h.kind === "product" || h.kind === "collection") && !map[`${h.kind}:${h.handle}`]; }).length;
+  return { anzeigen: ids.size, mitLink: Object.values(links).filter(Boolean).length, neuAufgeloest: Object.keys(map).length - vorher, offen, fehler };
 }
 
 // ------------------------------------------------- Link → Kategorie (Storefront)
@@ -218,6 +260,8 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
   const key = `${h.kind}:${h.handle}`;
   if (map[key]) return map[key];
   if (failedThisRun.has(key)) return ALLGEMEIN; // pro Lauf nur ein Versuch je Link
+  if (lookupBudget <= 0) { failedThisRun.add(key); return ALLGEMEIN; }
+  lookupBudget -= 2;
   let cat = ALLGEMEIN;
   let ok = false;
   const headers = { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; 7oclock-steuerung/1.0)" };
@@ -382,16 +426,16 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   kat[ALLGEMEIN] = allg;
 
   // ---- 2) Anzeigen → Kategorie über den Link
-  lookupFehler = []; failedThisRun.clear();
+  lookupFehler = []; failedThisRun.clear(); lookupBudget = 6;
   const map: Record<string, string> = JSON.parse((await env.KV.get(KV_LINKMAP)) ?? "{}");
   const adIds = [...new Set(((ins.levels.ad?.rows ?? []) as any[]).filter((a) => a.spend > 0 && a.ad_id).map((a) => a.ad_id as string))];
-  const adLink = await fetchAdLinks(env, adIds);
+  const adLink = await fetchAdLinks(env, adIds, 1);
   const adCat: Record<string, string> = {};
   for (const [id, link] of Object.entries(adLink)) {
     const c = await categoryOfLink(env, link, map);
     adCat[id] = kat[c] ? c : ALLGEMEIN; // Kategorie ohne nennenswerten Umsatz → Allgemein
   }
-  await env.KV.put(KV_LINKMAP, JSON.stringify(map), { expirationTtl: 7 * 86400 });
+  await env.KV.put(KV_LINKMAP, JSON.stringify(map), { expirationTtl: LINK_TTL });
 
   // ---- 3) Google laden (Markensuche bleibt außen vor)
   let goog: Awaited<ReturnType<typeof loadGoogle>> | null = null;

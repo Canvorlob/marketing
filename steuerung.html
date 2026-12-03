@@ -124,6 +124,9 @@ fetch(URL_STEU).then(r=>r.json()).then(d=>{
 function renderKat(d){
  const P=d.plan,H=d.hebel||{kategorien:{}},K={};for(const k of d.kategorien)K[k.name]=k;
  const pl={};if(P)for(const k of P.kategorien)pl[k.kategorie]=k;
+ const MS=(d.monatSpend||{}).kategorien||{};
+ window.bud=n=>{const m=MS[n]||{meta:0,google:0},ist=m.meta+m.google,p=pl[n],k=K[n],budget=p&&k&&k.erlaubt?p.plan*k.erlaubt:null,f=P&&P.tageVergangen?P.tageVergangen/P.tageImMonat:null;
+  return {meta:m.meta,google:m.google,ist,budget,soll:budget!=null&&f!=null?budget*f:null,hoch:f?ist/f:null}};
  if(P)document.getElementById("katMonat").textContent=P.monat+" · Tag "+P.tageVergangen+" von "+P.tageImMonat;
  const rank=a=>({rot:0,gelb:1,gruen:2}[a]??3);
  const names=[...new Set([...Object.keys(pl),...d.kategorien.map(k=>k.name)])].filter(n=>n!=="Ohne Sevio-Kategorie"&&(n==="Allgemein"||(pl[n]&&(pl[n].plan>0||pl[n].ist>0))||(K[n]&&K[n].spend14>0)));
@@ -132,14 +135,15 @@ function renderKat(d){
  document.getElementById("katGrid").innerHTML=names.map(n=>{
   const p=pl[n],k=K[n],h=H.kategorien[n],off=h?h.offen.length:0;
   const lage=n==="Allgemein"?"Startseite, Sale, alle Produkte · gegen den Shop":p?`Hochrechnung ${eur(p.hochrechnung)} von ${eur(p.plan)}`:"kein Plan";
-  return `<div class="kcard${KAT===n?" on":""}" onclick="KAT=KAT==='${esc(n)}'?null:'${esc(n)}';history.replaceState(null,'',KAT?'#'+encodeURIComponent(KAT):location.pathname);render()"><div class=kn><span>${esc(n)}</span>${p&&p.ampel?`<span><span class="amp ${p.ampel}"></span> ${pct(p.erreichung)}</span>`:""}</div><div class=kl>${lage}</div><div class=kl>Werbung 14 T: ${eur(k?k.spend14:0)} · ${camps(n).length} Kampagnen</div>${n!=="Allgemein"&&h?`<div class=ku style="color:${off?"var(--red)":"var(--green)"}">${off?off+" Hebel ungenutzt":"alle Hebel aktiv"}</div>`:""}</div>`}).join("");
+  return `<div class="kcard${KAT===n?" on":""}" onclick="KAT=KAT==='${esc(n)}'?null:'${esc(n)}';history.replaceState(null,'',KAT?'#'+encodeURIComponent(KAT):location.pathname);render()"><div class=kn><span>${esc(n)}</span>${p&&p.ampel?`<span><span class="amp ${p.ampel}"></span> ${pct(p.erreichung)}</span>`:""}</div><div class=kl>${lage}</div><div class=kl>${(()=>{const b=bud(n);return b.budget?`Budget: ${eur(b.ist)} von ${eur(b.budget)} weg`:`Werbung seit 1.: ${eur(b.ist)}`})()} · ${camps(n).length} Kampagnen</div>${n!=="Allgemein"&&h?`<div class=ku style="color:${off?"var(--red)":"var(--green)"}">${off?off+" Hebel ungenutzt":"alle Hebel aktiv"}</div>`:""}</div>`}).join("");
  const el=document.getElementById("katDetail");
  if(!KAT){el.innerHTML="";return}
  const n=KAT,p=pl[n],k=K[n]||{},h=H.kategorien[n];
  const budgetMonat=p&&k.erlaubt?p.plan*k.erlaubt:null;
  let o=`<h3>${esc(n)}</h3>`;
  o+=`<div class=blk><b class=t>Lage</b><div class=grid>${[["Plan Monat",eur(p?.plan),"Sevio-Forecast"],["Ist bisher",eur(p?.ist),"Shopify netto"],["Hochrechnung",eur(p?.hochrechnung),"auf Monatsende"],["Erreichung",(p&&p.ampel?`<span class="amp ${p.ampel}"></span> `:"")+pct(p?.erreichung),"Hochrechnung ÷ Plan"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
- o+=`<div class=blk><b class=t>Budget</b><div class=grid>${[["Erlaubte Quote",pct(k.erlaubt),"nach Marge und Warenkorb-Effekt"],["Budget Monat",eur(budgetMonat),"Plan × erlaubte Quote"],["Quote 14 Tage",pct(k.quote14),"Werbung ÷ Umsatz der Kategorie"],["Meta 14 T",eur(k.spendMeta14),h&&h.meta.aktiv?`Video ${h.meta.formate.video} · Image ${h.meta.formate.image} · Karussell ${h.meta.formate.carousel}`:"keine Anzeigen"],["Google 14 T",eur(k.spendGoogle14),"ohne Markensuche"],["Pinterest · TikTok","–","noch nicht angebunden"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
+ const b=bud(n),bA=b.budget&&b.hoch!=null?(b.hoch<=b.budget?"gruen":b.hoch<=b.budget*1.1?"gelb":"rot"):null;
+ o+=`<div class=blk><b class=t>Budget ${esc(P?P.monat:"")} · 1. bis gestern</b><div class=grid>${[["Budget Monat",eur(b.budget),`Plan × erlaubte Quote (${pct(k.erlaubt)})`],["Schon weg",eur(b.ist),`Meta ${eur(b.meta)} · Google ${eur(b.google)}`],["Soll bis gestern",eur(b.soll),b.soll?`${b.ist>b.soll?"über":"unter"} Plan: ${eur(Math.abs(b.ist-b.soll))}`:""],["Noch übrig",eur(b.budget!=null?b.budget-b.ist:null),P?`für ${P.tageImMonat-P.tageVergangen} Tage`:""],["Hochrechnung Ausgaben",(bA?`<span class="amp ${bA}"></span> `:"")+eur(b.hoch),"bei gleichem Tempo bis Monatsende"],["Pinterest · TikTok","–","noch nicht angebunden"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
  if(h){
   const chips=[["Video-Ads",h.meta.formate.video>0],["Image-Ads",h.meta.formate.image>0],["Google",h.google.aktiv],["Mail-Kampagne (30 T)",h.klaviyo.kampagnen30>0],["Flow",h.klaviyo.flows.length>0],["Influencer (30 T)",h.influencer.pakete30>0]];
   o+=`<div class=blk><b class=t>Hebel</b>${chips.map(c=>`<span class="chip2 ${c[1]?"ok":"no"}">${c[1]?"✓":"✗"} ${c[0]}</span>`).join("")}<div class=d style="font-size:12px;color:var(--mut)">Letzte Mail ${h.klaviyo.letzteKampagne?new Date(h.klaviyo.letzteKampagne).toLocaleDateString("de-DE"):"–"} · ${h.influencer.pakete30} Influencer-Pakete in 30 Tagen${h.influencer.warenwert30?" ("+eur(h.influencer.warenwert30)+" Warenwert)":""}</div></div>`;

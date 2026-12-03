@@ -558,6 +558,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   }
 
   // Google: Kategorie über die beworbenen Produkte (Shopping/PMax), sonst über die Zielseite
+  const gShare: Record<string, Record<string, number>> = {};
   for (const c of gCamps) {
     if (c.spend <= 0) continue;
     const catSpend: Record<string, number> = {}, catValue: Record<string, number> = {};
@@ -580,6 +581,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       if (zugeordnet > 0) for (const n of Object.keys(catSpend)) catSpend[n] += rest * catSpend[n] / zugeordnet;
       else catSpend[ALLGEMEIN] = (catSpend[ALLGEMEIN] ?? 0) + rest;
     }
+    gShare[c.id] = catSpend;
     bewerte({
       key: "g:" + c.id, kanal: "Google", id: c.id, name: c.name, spend: c.spend, kaeufe: c.conversions,
       umsatz: (c.value / RULES.vat) * RULES.googleFaktor,
@@ -587,6 +589,35 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       budget: c.budgetTag, catSpend, catValue: Object.keys(catValue).length ? catValue : undefined,
     });
   }
+
+  // ---- Budget im laufenden Monat (1. bis gestern) je Kategorie und Plattform – für die Budget-Ansicht, nicht für die Regeln
+  const monthStart = today.slice(0, 8) + "01";
+  const monat: Record<string, { meta: number; google: number }> = {};
+  for (const n of Object.keys(kat)) monat[n] = { meta: 0, google: 0 };
+  if (until >= monthStart) {
+    try {
+      const im = await get(`/meta/insights.json?since=${monthStart}&until=${until}&level=ad`);
+      const rows: any[] = (im?.levels?.ad?.rows ?? []).filter((a: any) => a.spend > 0 && a.ad_id);
+      const fehlend = rows.map((a) => a.ad_id as string).filter((id) => !adCat[id]);
+      if (fehlend.length) {
+        const ln = await fetchAdLinks(env, fehlend, 2);
+        for (const [id, l] of Object.entries(ln)) { const c = await categoryOfLink(env, l, map); adCat[id] = kat[c] ? c : ALLGEMEIN; }
+      }
+      for (const a of rows) monat[adCat[a.ad_id] ?? ALLGEMEIN].meta += a.spend;
+    } catch (e) { hinweise.push("Monats-Spend Meta: " + String((e as Error).message).slice(0, 120)); }
+    if (goog) {
+      try {
+        const gm = await loadGoogle(env, monthStart, until, monthStart, monthStart);
+        for (const c of gm.campaigns) {
+          if (!c.name || isBrand(c.name) || c.spend <= 0) continue;
+          const sh = gShare[c.id] ?? { [ALLGEMEIN]: 1 };
+          const tot = Object.values(sh).reduce((a, b) => a + b, 0) || 1;
+          for (const [n, v] of Object.entries(sh)) (monat[n] ?? monat[ALLGEMEIN]).google += c.spend * v / tot;
+        }
+      } catch (e) { hinweise.push("Monats-Spend Google: " + String((e as Error).message).slice(0, 120)); }
+    }
+  }
+  for (const n of Object.keys(monat)) monat[n] = { meta: r2(monat[n].meta), google: r2(monat[n].google) };
 
   const order = { Runter: 0, Hoch: 1, Halten: 2, Lernen: 3 } as const;
   kampagnen.sort((a, b) => order[a.status as keyof typeof order] - order[b.status as keyof typeof order] || b.spend - a.spend);
@@ -638,6 +669,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     sevioStand: SEV._stand,
     sevioLive: SEV.live,
     plan: sevio ? await planIst(env, sevio, today) : null,
+    monatSpend: { von: monthStart, bis: until, kategorien: monat },
     toepfe: TOEPFE,
     anzeigen: adIds.map((id) => ({ id, link: adLink[id] ?? null, kategorie: adCat[id] ?? ALLGEMEIN, spend: r2((ins.levels.ad?.rows ?? []).find((a: any) => a.ad_id === id)?.spend ?? 0) })).sort((a, b) => b.spend - a.spend),
     linkFehler,

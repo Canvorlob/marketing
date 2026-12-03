@@ -592,8 +592,9 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
 
   // ---- Budget im laufenden Monat (1. bis gestern) je Kategorie und Plattform – für die Budget-Ansicht, nicht für die Regeln
   const monthStart = today.slice(0, 8) + "01";
-  const monat: Record<string, { meta: number; google: number }> = {};
-  for (const n of Object.keys(kat)) monat[n] = { meta: 0, google: 0 };
+  type MS = { meta: number; google: number; metaUmsatz: number; googleUmsatz: number; metaKaeufe: number; googleKaeufe: number };
+  const monat: Record<string, MS> = {};
+  for (const n of Object.keys(kat)) monat[n] = { meta: 0, google: 0, metaUmsatz: 0, googleUmsatz: 0, metaKaeufe: 0, googleKaeufe: 0 };
   if (until >= monthStart) {
     try {
       const im = await get(`/meta/insights.json?since=${monthStart}&until=${until}&level=ad`);
@@ -603,7 +604,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
         const ln = await fetchAdLinks(env, fehlend, 2);
         for (const [id, l] of Object.entries(ln)) { const c = await categoryOfLink(env, l, map); adCat[id] = kat[c] ? c : ALLGEMEIN; }
       }
-      for (const a of rows) monat[adCat[a.ad_id] ?? ALLGEMEIN].meta += a.spend;
+      for (const a of rows) { const m = monat[adCat[a.ad_id] ?? ALLGEMEIN]; m.meta += a.spend; m.metaUmsatz += (Number(a.purchase_value) || 0) / RULES.vat * RULES.metaFaktor; m.metaKaeufe += Number(a.purchases) || 0; }
     } catch (e) { hinweise.push("Monats-Spend Meta: " + String((e as Error).message).slice(0, 120)); }
     if (goog) {
       try {
@@ -612,12 +613,12 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
           if (!c.name || isBrand(c.name) || c.spend <= 0) continue;
           const sh = gShare[c.id] ?? { [ALLGEMEIN]: 1 };
           const tot = Object.values(sh).reduce((a, b) => a + b, 0) || 1;
-          for (const [n, v] of Object.entries(sh)) (monat[n] ?? monat[ALLGEMEIN]).google += c.spend * v / tot;
+          for (const [n, v] of Object.entries(sh)) { const m = monat[n] ?? monat[ALLGEMEIN], f = v / tot; m.google += c.spend * f; m.googleUmsatz += c.value / RULES.vat * RULES.googleFaktor * f; m.googleKaeufe += c.conversions * f; }
         }
       } catch (e) { hinweise.push("Monats-Spend Google: " + String((e as Error).message).slice(0, 120)); }
     }
   }
-  for (const n of Object.keys(monat)) monat[n] = { meta: r2(monat[n].meta), google: r2(monat[n].google) };
+  for (const n of Object.keys(monat)) { const m = monat[n]; monat[n] = { meta: r2(m.meta), google: r2(m.google), metaUmsatz: r2(m.metaUmsatz), googleUmsatz: r2(m.googleUmsatz), metaKaeufe: Math.round(m.metaKaeufe), googleKaeufe: Math.round(m.googleKaeufe) }; }
 
   const order = { Runter: 0, Hoch: 1, Halten: 2, Lernen: 3 } as const;
   kampagnen.sort((a, b) => order[a.status as keyof typeof order] - order[b.status as keyof typeof order] || b.spend - a.spend);

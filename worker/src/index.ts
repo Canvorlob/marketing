@@ -4,7 +4,7 @@ import { REICHWEITE_PATH, handleReichweite } from "./lager-reichweite.ts";
 import { ACTIVITIES_PATH, ADS_PATH, handleActivities, handleAds } from "./meta-catalog.ts";
 import { META_PATH, handleMetaInsights, type MetaEnv } from "./meta-insights.ts";
 import { ORDERS_PATH, handleOrderLines } from "./orders-lines.ts";
-import { STEUERUNG_PATH, fillOrders, readSteuerung, refreshAdLinks, refreshSevio, storeSteuerung } from "./steuerung.ts";
+import { STEUERUNG_PATH, anteile, fillOrders, readSteuerung, refreshAdLinks, refreshSevio, storeSteuerung } from "./steuerung.ts";
 import { refreshHebelQuellen } from "./hebel.ts";
 import type { ShopifyEnv } from "./shopify.ts";
 import { authorizeRead, configuredReadKey, isProtectedRead, markAuthDisabled, preflight, unauthorized } from "./upstream-auth.ts";
@@ -49,6 +49,12 @@ async function handleSteuerung(request: Request, env: Env, ctx: ExecutionContext
       await storeSteuerung(env as any, internal(env, ctx));
       return new Response(JSON.stringify({ ok: true }), { headers: STEU_HEADERS });
     } catch (e) { return new Response(JSON.stringify({ ok: false, info: String((e as Error)?.message ?? e).slice(0, 200) }), { status: 500, headers: STEU_HEADERS }); }
+  }
+  const av = url.searchParams.get("anteile");
+  if (av && /^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}$/.test(av)) {
+    const [a, b] = av.split("_");
+    try { return new Response(JSON.stringify(await anteile(env as any, internal(env, ctx), a, b)), { headers: STEU_HEADERS }); }
+    catch (e) { return new Response(JSON.stringify({ error: String((e as Error)?.message ?? e) }), { status: 500, headers: STEU_HEADERS }); }
   }
   if (url.searchParams.get("links") === "1") {
     const r = await refreshAdLinks(env as any);

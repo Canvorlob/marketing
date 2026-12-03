@@ -752,3 +752,33 @@ export async function storeSteuerung(env: Env, get: Fetcher, now = Date.now()): 
   await env.KV.put(KV_RESULT, JSON.stringify(result));
   return result;
 }
+
+/** Umsatz- und Werbeanteil je Kategorie für einen beliebigen Zeitraum (z. B. Vormonat) – Analyse, nicht Steuerung. */
+export async function anteile(env: Env, get: Fetcher, since: string, until: string): Promise<any> {
+  await useSevio(env);
+  const umsatz: Record<string, number> = {};
+  const rows = await shopifyQlAll(env as unknown as ShopifyEnv, `FROM sales SHOW net_sales GROUP BY product_id, product_type SINCE ${since} UNTIL ${until}`);
+  for (const r of rows as any[]) { const k = katOfProductId(String(r.product_id ?? ""), r.product_type) ?? OHNE; umsatz[k] = (umsatz[k] ?? 0) + (Number(r.net_sales) || 0); }
+  const spend: Record<string, { meta: number; google: number }> = {};
+  const add = (k: string, ch: "meta" | "google", v: number) => { (spend[k] ??= { meta: 0, google: 0 })[ch] += v; };
+  const im = await get(`/meta/insights.json?since=${since}&until=${until}&level=ad`);
+  const ads: any[] = (im?.levels?.ad?.rows ?? []).filter((a: any) => a.spend > 0 && a.ad_id);
+  const map: Record<string, string> = JSON.parse((await env.KV.get(KV_LINKMAP)) ?? "{}");
+  lookupFehler = []; failedThisRun.clear(); lookupBudget = 40;
+  const links = await fetchAdLinks(env, ads.map((a) => a.ad_id), 10);
+  for (const a of ads) add(await categoryOfLink(env, links[a.ad_id] ?? null, map), "meta", a.spend);
+  if (googleConfigured(env)) {
+    const g = await loadGoogle(env, since, until, since, since);
+    for (const c of g.campaigns) {
+      if (!c.name || RULES.googleMarkeRegex.test(c.name) || c.spend <= 0) continue;
+      const sh: Record<string, number> = {}; let z = 0;
+      for (const p of g.products) if (p.campaignId === c.id) { const k = katOfProductId(p.productId) ?? ALLGEMEIN; sh[k] = (sh[k] ?? 0) + p.spend; z += p.spend; }
+      if (z <= 0) add(ALLGEMEIN, "google", c.spend); else for (const [k, v] of Object.entries(sh)) add(k, "google", c.spend * v / z);
+    }
+  }
+  lookupBudget = Infinity;
+  await env.KV.put(KV_LINKMAP, JSON.stringify(map), { expirationTtl: LINK_TTL });
+  const tu = Object.values(umsatz).reduce((a, b) => a + b, 0), ts = Object.values(spend).reduce((a, b) => a + b.meta + b.google, 0);
+  const names = [...new Set([...Object.keys(umsatz), ...Object.keys(spend)])];
+  return { since, until, umsatzGesamt: r2(tu), spendGesamt: r2(ts), kategorien: names.map((n) => { const u = umsatz[n] ?? 0, s = spend[n] ?? { meta: 0, google: 0 }, sp = s.meta + s.google; return { kategorie: n, umsatz: r2(u), umsatzAnteil: tu ? r4(u / tu) : null, meta: r2(s.meta), google: r2(s.google), spendAnteil: ts ? r4(sp / ts) : null, quote: u ? r4(sp / u) : null }; }).sort((a, b) => b.umsatz - a.umsatz) };
+}

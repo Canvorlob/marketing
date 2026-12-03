@@ -35,6 +35,15 @@ td.l,th.l{text-align:left}td.w{white-space:normal;min-width:260px;color:var(--da
 ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 .foot{color:var(--mut);font-size:12px;margin-top:22px}
 #err{display:none}
+.kc{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.kcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:#fff}
+.kcard:hover{border-color:var(--gold)}.kcard.on{border:2px solid var(--dark);padding:9px 11px}
+.kcard .kn{font-weight:800;font-size:14px;gap:6px;overflow-wrap:anywhere;display:flex;justify-content:space-between;align-items:center}
+.kcard .kl{font-size:12px;color:var(--mut);margin-top:3px}.kcard .ku{font-size:11.5px;margin-top:5px}
+.kd h3{font-size:16px;margin:16px 0 8px}.kd .blk{margin-top:14px}.kd .blk b.t{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:6px}
+.chip2{display:inline-block;padding:3px 9px;border-radius:14px;font-size:12px;font-weight:700;margin:0 6px 6px 0}
+.chip2.no{background:#f6e7e2;color:#a13a22}.chip2.ok{background:#e6f2ea;color:#1e6b3f}
+
 </style></head><body><div class=wrap>
 <div class=brand><a href="index.html">7 O'CLOCK · CONTROLLING</a></div>
 <h1>Steuerung <span class="pill">nach Regelwerk</span></h1>
@@ -49,6 +58,13 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
  <div id=bremse></div>
 </div>
 
+
+<div class=sec id=katSec>
+ <h2>Kategorien <span class=pill id=katMonat></span></h2>
+ <div class=h2s>Plan aus dem Sevio-Forecast, hochgerechnet auf Monatsende. Rote Kategorien zuerst. Klick öffnet die Kategorie – die Kampagnen unten zeigen dann nur ihre Anzeigen.</div>
+ <div class=kc id=katGrid></div>
+ <div class=kd id=katDetail></div>
+</div>
 <div class=sec>
  <h2>Kampagnen</h2>
  <div class=h2s>Quote = Werbekosten ÷ Kanal-Umsatz (netto, × Kanal-Faktor). Meta: 7 Tage Klick. Google: Googles eigene Zuordnung, Kategorie über die beworbenen Produkte. Erlaubt und Gewinnschwelle hängen an der Kategorie, auf die die Anzeigen verlinken.</div>
@@ -97,12 +113,40 @@ const num=x=>x==null?"–":x.toLocaleString("de-DE",{maximumFractionDigits:2});
 const dt=s=>s?new Date(s+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}):"–";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nm=k=>k.ebene==="Anzeigengruppe"?`<span class=g>${esc(k.kampagne||"")} ›</span> ${esc(k.name)} <span class=pill>Anzeigengruppe</span>`:esc(k.name);
-let D=null,F="alle",KF="alle";
+let D=null,F="alle",KF="alle",KAT=decodeURIComponent(location.hash.slice(1))||null;
 
 fetch(URL_STEU).then(r=>r.json()).then(d=>{
  if(d.error)throw new Error(d.error);
  D=d;render();
 }).catch(e=>{const el=document.getElementById("err");el.style.display="block";el.textContent="Daten nicht verfügbar: "+e.message;document.getElementById("stand").textContent="";});
+
+
+function renderKat(d){
+ const P=d.plan,H=d.hebel||{kategorien:{}},K={};for(const k of d.kategorien)K[k.name]=k;
+ const pl={};if(P)for(const k of P.kategorien)pl[k.kategorie]=k;
+ if(P)document.getElementById("katMonat").textContent=P.monat+" · Tag "+P.tageVergangen+" von "+P.tageImMonat;
+ const rank=a=>({rot:0,gelb:1,gruen:2}[a]??3);
+ const names=[...new Set([...Object.keys(pl),...d.kategorien.map(k=>k.name)])].filter(n=>n!=="Ohne Sevio-Kategorie"&&(n==="Allgemein"||(pl[n]&&(pl[n].plan>0||pl[n].ist>0))||(K[n]&&K[n].spend14>0)));
+ names.sort((a,b)=>(a==="Allgemein")-(b==="Allgemein")||rank(pl[a]?.ampel)-rank(pl[b]?.ampel)||(pl[b]?.plan||0)-(pl[a]?.plan||0));
+ const camps=n=>d.kampagnen.filter(k=>k.kategorien&&k.kategorien[n]);
+ document.getElementById("katGrid").innerHTML=names.map(n=>{
+  const p=pl[n],k=K[n],h=H.kategorien[n],off=h?h.offen.length:0;
+  const lage=n==="Allgemein"?"Startseite, Sale, alle Produkte · gegen den Shop":p?`Hochrechnung ${eur(p.hochrechnung)} von ${eur(p.plan)}`:"kein Plan";
+  return `<div class="kcard${KAT===n?" on":""}" onclick="KAT=KAT==='${esc(n)}'?null:'${esc(n)}';history.replaceState(null,'',KAT?'#'+encodeURIComponent(KAT):location.pathname);render()"><div class=kn><span>${esc(n)}</span>${p&&p.ampel?`<span><span class="amp ${p.ampel}"></span> ${pct(p.erreichung)}</span>`:""}</div><div class=kl>${lage}</div><div class=kl>Werbung 14 T: ${eur(k?k.spend14:0)} · ${camps(n).length} Kampagnen</div>${n!=="Allgemein"&&h?`<div class=ku style="color:${off?"var(--red)":"var(--green)"}">${off?off+" Hebel ungenutzt":"alle Hebel aktiv"}</div>`:""}</div>`}).join("");
+ const el=document.getElementById("katDetail");
+ if(!KAT){el.innerHTML="";return}
+ const n=KAT,p=pl[n],k=K[n]||{},h=H.kategorien[n];
+ const budgetMonat=p&&k.erlaubt?p.plan*k.erlaubt:null;
+ let o=`<h3>${esc(n)}</h3>`;
+ o+=`<div class=blk><b class=t>Lage</b><div class=grid>${[["Plan Monat",eur(p?.plan),"Sevio-Forecast"],["Ist bisher",eur(p?.ist),"Shopify netto"],["Hochrechnung",eur(p?.hochrechnung),"auf Monatsende"],["Erreichung",(p&&p.ampel?`<span class="amp ${p.ampel}"></span> `:"")+pct(p?.erreichung),"Hochrechnung ÷ Plan"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
+ o+=`<div class=blk><b class=t>Budget</b><div class=grid>${[["Erlaubte Quote",pct(k.erlaubt),"nach Marge und Warenkorb-Effekt"],["Budget Monat",eur(budgetMonat),"Plan × erlaubte Quote"],["Quote 14 Tage",pct(k.quote14),"Werbung ÷ Umsatz der Kategorie"],["Meta 14 T",eur(k.spendMeta14),h&&h.meta.aktiv?`Video ${h.meta.formate.video} · Image ${h.meta.formate.image} · Karussell ${h.meta.formate.carousel}`:"keine Anzeigen"],["Google 14 T",eur(k.spendGoogle14),"ohne Markensuche"],["Pinterest · TikTok","–","noch nicht angebunden"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
+ if(h){
+  const chips=[["Video-Ads",h.meta.formate.video>0],["Image-Ads",h.meta.formate.image>0],["Google",h.google.aktiv],["Mail-Kampagne (30 T)",h.klaviyo.kampagnen30>0],["Flow",h.klaviyo.flows.length>0],["Influencer (30 T)",h.influencer.pakete30>0]];
+  o+=`<div class=blk><b class=t>Hebel</b>${chips.map(c=>`<span class="chip2 ${c[1]?"ok":"no"}">${c[1]?"✓":"✗"} ${c[0]}</span>`).join("")}<div class=d style="font-size:12px;color:var(--mut)">Letzte Mail ${h.klaviyo.letzteKampagne?new Date(h.klaviyo.letzteKampagne).toLocaleDateString("de-DE"):"–"} · ${h.influencer.pakete30} Influencer-Pakete in 30 Tagen${h.influencer.warenwert30?" ("+eur(h.influencer.warenwert30)+" Warenwert)":""}</div></div>`;
+ }
+ o+=`<div class=blk><b class=t>Kampagnen</b><div class=d style="font-size:12.5px;color:var(--mut)">${camps(n).length} Kampagnen/Anzeigengruppen dieser Kategorie – siehe Liste „Kampagnen“ darunter (gefiltert). <a href="#" onclick="KAT=null;render();return false">Filter aufheben</a></div></div>`;
+ el.innerHTML=o;
+}
 
 function render(){
  const d=D,s=d.shop;
@@ -136,10 +180,13 @@ function render(){
   :`<div class="banner ok">Notbremse aus: Erhöhungen sind erlaubt.</div>`;
  if(s.googleMarkeKampagnen&&s.googleMarkeKampagnen.length)document.getElementById("bremse").innerHTML+=`<div class="banner info">Außen vor (Google-Markensuche, ${eur(s.googleMarke14)} in 14 Tagen): ${s.googleMarkeKampagnen.map(k=>esc(k.name)).join(" · ")}</div>`;
 
+
+ // Kategorie-Ansichten
+ renderKat(d);
  // Filter + Kampagnen
  const cnt={alle:d.kampagnen.length};for(const k of d.kampagnen)cnt[k.status]=(cnt[k.status]||0)+1;
  document.getElementById("filter").innerHTML=["alle","Runter","Hoch","Halten","Lernen"].map(f=>`<button class="${F===f?"on":""}" onclick="F='${f}';render()">${f==="alle"?"Alle":f} (${cnt[f]||0})</button>`).join("")+`<span style="display:inline-block;width:14px"></span>`+["alle","Meta","Google"].map(f=>`<button class="${KF===f?"on":""}" onclick="KF='${f}';render()">${f==="alle"?"Alle Kanäle":f}</button>`).join("");
- const rows=d.kampagnen.filter(k=>(F==="alle"||k.status===F)&&(KF==="alle"||(k.kanal||"Meta")===KF));
+ const rows=d.kampagnen.filter(k=>(F==="alle"||k.status===F)&&(KF==="alle"||(k.kanal||"Meta")===KF)&&(!KAT||(k.kategorien&&k.kategorien[KAT])));
  document.getElementById("kamp").innerHTML=`<tr><th class=l>Status</th><th class=l>Kanal</th><th class=l>Kampagne</th><th class=l>Kategorie</th><th>Spend</th><th>Käufe</th><th>Quote</th><th>Erlaubt</th><th>Gewinnschwelle</th><th>Budget/Tag</th><th class=l>Warum</th></tr>`+
   rows.map(k=>{
    const mix=Object.keys(k.kategorien).length>1?` <span class=pill title="${esc(Object.entries(k.kategorien).map(([n,v])=>n+" "+Math.round(v*100)+"%").join(", "))}">gemischt</span>`:"";

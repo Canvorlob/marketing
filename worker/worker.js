@@ -625,7 +625,7 @@ async function fetchGoaffproMonth(env, y, m, untilDate) {
   const daysInMonth = new Date(y, m, 0).getDate();
   const last = (`${y}-${mm}` === untilDate.slice(0, 7)) ? Number(untilDate.slice(8, 10)) : daysInMonth;
   let total = 0, off = 0;
-  const COUNT = new Set(["approved", "new"]);
+  const COUNT = new Set(["approved"]); // Can 03.12.2026: nur freigegebene Provisionen zählen
   while (true) {
     const path = `/v1/admin/orders?fields=commission,status&limit=1000&offset=${off}` +
       `&created_at_min=${y}-${mm}-01&created_at_max=${y}-${mm}-${String(last).padStart(2, "0")}`;
@@ -641,7 +641,7 @@ async function fetchGoaffproMonth(env, y, m, untilDate) {
 }
 // GoAffPro-Provision (IFM) für einen konkreten Datumsbereich (z. B. heute)
 async function fetchGoaffproRange(env, since, until) {
-  let total = 0, off = 0; const COUNT = new Set(["approved", "new"]);
+  let total = 0, off = 0; const COUNT = new Set(["approved"]); // Can 03.12.2026: nur freigegebene Provisionen zählen
   while (true) {
     const path = `/v1/admin/orders?fields=commission,status&limit=1000&offset=${off}&created_at_min=${since}&created_at_max=${until}`;
     const j = await (await fetch("https://api.goaffpro.com" + path, {

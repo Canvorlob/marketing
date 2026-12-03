@@ -1215,8 +1215,8 @@ async function buildCockpit(env, since, until) {
   // Zeitraum-Gewinn-Bausteine: Affiliate-Ist (IFM) + Gratis-PR für das gewählte Fenster
   out.ifm = 0;
   try { const raw = await env.KV.get("rohertrag_data"); if (raw) { const d = JSON.parse(raw); for (const row of (d.data || [])) { if (String(row[0]) >= since && String(row[0]) <= until) out.ifm += (+row[7] || 0); } out.ifm = r2(out.ifm); } } catch (e) {}
-  out.freePrRetail = 0; out.freePrUnits = 0;
-  try { const rows = await sqlRows(env, token, `FROM sales SHOW gross_sales, net_sales, net_items_sold GROUP BY discount_name SINCE ${since} UNTIL ${until}`); for (const r of rows) { const g = +r.gross_sales || 0, n = +r.net_sales || 0, u = +r.net_items_sold || 0; if (g > 0 && n <= g * 0.02) { out.freePrRetail += g; out.freePrUnits += u; } } out.freePrRetail = r2(out.freePrRetail); } catch (e) {}
+  out.freePrRetail = 0; out.freePrUnits = 0; out.freePrCost = 0;
+  try { const rows = await sqlRows(env, token, `FROM sales SHOW gross_sales, net_sales, net_items_sold, cost_of_goods_sold GROUP BY discount_name SINCE ${since} UNTIL ${until}`); for (const r of rows) { const g = +r.gross_sales || 0, n = +r.net_sales || 0, u = +r.net_items_sold || 0; if (g > 0 && n <= g * 0.02) { out.freePrRetail += g; out.freePrUnits += u; out.freePrCost += Math.abs(+r.cost_of_goods_sold || 0); } } out.freePrRetail = r2(out.freePrRetail); out.freePrCost = r2(out.freePrCost); } catch (e) {}
   // Bezahlte Bestellungen (0€-Orders raus) aus nc_daily [pnew,pnewRevGross,pord,pcust]
   try {
     const n = await env.KV.get("nc_daily");

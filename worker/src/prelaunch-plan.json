@@ -107,9 +107,16 @@
           "aufgabe_id": "e2fb2898-d2e5-4044-b30a-5f0c74b8628d"
         },
         {
+          "datum": "2026-12-26",
+          "schritt": "Vorverkauf (nur Warteliste)",
+          "kanal": "E-Mail",
+          "aufgabe_id": "2ca55e04-f262-4cfe-b6be-9a4b8e1b9e0b"
+        },
+        {
           "datum": "2026-12-27",
           "schritt": "Vorverkauf",
-          "kanal": "E-Mail"
+          "kanal": "E-Mail",
+          "aufgabe_id": "2ca55e04-f262-4cfe-b6be-9a4b8e1b9e0b"
         },
         {
           "datum": "2026-12-27",

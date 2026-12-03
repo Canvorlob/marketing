@@ -64,8 +64,12 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 <div id=heute></div>
 
 <div class=sec>
- <h2>Shop</h2><div class=h2s>Letzte 14 Tage gegen die 14 davor.</div>
+ <h2>Shop</h2>
+ <div class=filter id=shopF style="margin:6px 0 10px"><button data-p=monat class=on>Monat bisher</button><button data-p=1>Gestern</button><button data-p=7>7 Tage</button><button data-p=30>30 Tage</button><button data-p=90>90 Tage</button> <span style="font-size:12px;color:var(--mut)">eigener Zeitraum: <input type=date id=sd1> <input type=date id=sd2> <button id=sgo>anzeigen</button></span></div>
+ <div class=h2s id=shopSub>Lade …</div>
  <div class=grid id=shop></div>
+ <div class=h2s style="margin-top:14px"><b>Regeln</b> – rechnen immer mit den letzten 14 Tagen gegen die 14 davor, egal welcher Zeitraum oben gewählt ist.</div>
+ <div class=grid id=shopRegel></div>
  <div id=bremse></div>
 </div>
 
@@ -188,11 +192,32 @@ function renderKat(d){
  el.innerHTML=o;
 }
 
+// Shop-Zahlen für frei wählbaren Zeitraum – gleiche Quelle wie das Marketing-Cockpit
+function iso(d){return d.toISOString().slice(0,10)}
+function shopRange(p){const y=new Date();y.setDate(y.getDate()-1);if(p==="monat"){const st=new Date(y.getFullYear(),y.getMonth(),1);if(new Date().getDate()===1)return null;return [iso(new Date(st.getTime()-st.getTimezoneOffset()*6e4)),iso(y)]}const st=new Date(y);st.setDate(st.getDate()-(+p-1));return [iso(st),iso(y)]}
+function initShop(){
+ const btns=[...document.querySelectorAll("#shopF button[data-p]")];
+ btns.forEach(b=>b.onclick=()=>{btns.forEach(x=>x.classList.toggle("on",x===b));const r=shopRange(b.dataset.p);if(r)loadShop(r[0],r[1],b.textContent)});
+ document.getElementById("sgo").onclick=()=>{const a=document.getElementById("sd1").value,b=document.getElementById("sd2").value;if(a&&b){btns.forEach(x=>x.classList.remove("on"));loadShop(a,b,"eigener Zeitraum")}};
+ const r=shopRange("monat")||shopRange("7");loadShop(r[0],r[1],"Monat bisher");
+}
+async function loadShop(a,b,lbl){
+ const sub=document.getElementById("shopSub"),el=document.getElementById("shop");sub.textContent="Lade "+lbl+" …";
+ try{const j=await (await fetch("https://rohertrag-worker.can-11b.workers.dev/cockpit.json?since="+a+"&until="+b)).json();
+  const isB=n=>/brand/i.test(n||""),g=(j.google||[]),gS=g.filter(c=>!isB(c.name)).reduce((x,c)=>x+(c.cost||0),0),gB=g.filter(c=>isB(c.name)).reduce((x,c)=>x+(c.cost||0),0);
+  const meta=j.metaTotal||0,ums=(j.scal?.net||0)+(j.scal?.ship||0),q=ums>0?(meta+gS+gB)/ums:null,amp=q==null?null:q<=0.25?"gruen":q<=0.275?"gelb":"rot";
+  const f=x=>new Date(x+"T00:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+  sub.textContent=`${lbl}: ${f(a)} – ${f(b)} · Umsatz netto inkl. Versand · Shopify, Meta, Google live`;
+  const t=[["Umsatz",eur(ums),`${(j.scal?.orders||0).toLocaleString("de-DE")} Bestellungen`],["Meta-Spend",eur(meta),""],["Google-Spend",eur(gS+gB),`davon Markensuche ${eur(gB)}`],["Werbequote Meta + Google",(amp?`<span class="amp ${amp}"></span> `:"")+pct(q),"Ziel Shop gesamt 25 %"],["Werbung gesamt",eur(meta+gS+gB),j.ifm?`zzgl. Influencer ${eur(j.ifm)}`:""]];
+  el.innerHTML=t.map(x=>`<div class=tile><div class=nm>${x[0]}</div><div class=val>${x[1]}</div><div class=d>${x[2]}</div></div>`).join("");
+ }catch(e){sub.textContent="Fehler beim Laden: "+e.message}
+}
+
 function recalc(){const b=document.getElementById("recalc");b.disabled=true;b.textContent="Rechnet … (ca. 1 Min.)";
  fetch(URL_STEU+"?recalc=1").then(r=>r.json()).then(j=>{if(j.ok)location.reload();else{b.textContent=j.info||"Fehler";b.disabled=false}}).catch(e=>{b.textContent="Fehler: "+e.message;b.disabled=false})}
 function render(){
  const d=D,s=d.shop;
- document.getElementById("stand").innerHTML=`Zeitraum ${dt(d.zeitraum.since)} – ${dt(d.zeitraum.until)} · berechnet ${new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · Meta + Google · Meta-Faktor ${num(d.regeln.metaFaktor)} <span class="pill ann">Annahme bis Lift-Test Januar</span> · Google-Faktor ${num(d.regeln.googleFaktor)} <span class="pill ann">Annahme</span>`;
+ document.getElementById("stand").innerHTML=`Regel-Zeitraum (Kampagnen-Entscheidungen) ${dt(d.zeitraum.since)} – ${dt(d.zeitraum.until)} · berechnet ${new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · Meta + Google · Meta-Faktor ${num(d.regeln.metaFaktor)} <span class="pill ann">Annahme bis Lift-Test Januar</span> · Google-Faktor ${num(d.regeln.googleFaktor)} <span class="pill ann">Annahme</span>`;
  document.getElementById("src").textContent="Meta (7 Tage Klick), Google Ads (Googles Zuordnung), Shopify-Bestellungen, Sevio-Kategorien";
 
  // Heute zu tun
@@ -206,17 +231,13 @@ function render(){
  document.getElementById("heute").innerHTML=h;
 
  // Shop
- const quote14=s.umsatz14>0?(s.metaSpend14+(s.googleSpend14||0))/s.umsatz14:null, quoteV=s.umsatzVor14>0?(s.metaSpendVor14+(s.googleSpendVor14||0))/s.umsatzVor14:null;
  const tiles=[
-  ["Meta-Spend 14 Tage",eur(s.metaSpend14),`davor ${eur(s.metaSpendVor14)}`],
-  ["Google-Spend 14 Tage",eur(s.googleSpend14),`davor ${eur(s.googleSpendVor14)} · ohne Markensuche`],
-  ["Umsatz netto 14 Tage",eur(s.umsatz14),`davor ${eur(s.umsatzVor14)}`],
-  ["Werbequote Meta + Google",pct(quote14),`davor ${pct(quoteV)} · Ziel Shop gesamt 25 % (inkl. aller Kanäle)`],
-  ["Zusatz-Werbung je Zusatz-€",s.zusatzCentJeEuro==null?"–":Math.round(s.zusatzCentJeEuro*100)+" Cent",`Grenze ${Math.round(d.regeln.notbremseCent*100)} Cent`],
+  ["Zusatz-Werbung je Zusatz-€",s.zusatzCentJeEuro==null?"–":Math.round(s.zusatzCentJeEuro*100)+" Cent",`Notbremse ab ${Math.round(d.regeln.notbremseCent*100)} Cent`],
   ["Anteil „Allgemein“ am Spend",pct(s.anteilAllgemein),"Ziel: sinkt – mehr Ads direkt auf Kategorien"],
   ["Shop-Marge vor Werbung",pct(s.db),"nach Wareneinsatz, Versand, Verpackung, Payment"],
  ];
- document.getElementById("shop").innerHTML=tiles.map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("");
+ document.getElementById("shopRegel").innerHTML=tiles.map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("");
+ if(!window.__shopInit){window.__shopInit=1;initShop()}
  document.getElementById("bremse").innerHTML=s.aktion?`<div class="banner info">Aktion „${esc(s.aktion.name)}“ läuft (${esc(s.aktion.von)} – ${esc(s.aktion.bis)}): Notbremse ist ausgesetzt.</div>`
   :s.notbremse?`<div class="banner bad">Notbremse aktiv: Zusätzlicher Umsatz kostet zu viel zusätzliche Werbung. Alle Erhöhungen sind gestoppt, Kürzungen laufen weiter.</div>`
   :`<div class="banner ok">Notbremse aus: Erhöhungen sind erlaubt.</div>`;

@@ -121,12 +121,14 @@
         {
           "datum": "2026-12-27",
           "schritt": "Vorverkauf",
-          "kanal": "Social Media"
+          "kanal": "Social Media",
+          "aufgabe_id": "874cd8a3-cebb-458f-91e8-87416e7d4da5"
         },
         {
           "datum": "2026-12-27",
           "schritt": "Vorverkauf",
-          "kanal": "Influencer"
+          "kanal": "Influencer",
+          "aufgabe_id": "08a6432a-db34-4605-b5fe-31da50e5aba5"
         },
         {
           "datum": "2027-01-08",

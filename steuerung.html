@@ -35,6 +35,13 @@ td.l,th.l{text-align:left}td.w{white-space:normal;min-width:260px;color:var(--da
 ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 .foot{color:var(--mut);font-size:12px;margin-top:22px}
 #err{display:none}
+.hv{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-top:8px}
+.hc{border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:#fff;border-left:5px solid var(--line)}
+.hc.ok{border-left-color:var(--green)}.hc.no{border-left-color:var(--red)}.hc.na{border-left-color:#cfc9bd;background:#faf8f3}
+.hc .ht{display:flex;justify-content:space-between;font-weight:800;font-size:14.5px}.hc .hs{font-size:12px;font-weight:800}
+.hc.ok .hs{color:var(--green)}.hc.no .hs{color:var(--red)}.hc.na .hs{color:var(--mut)}
+.hc .hd{font-size:13px;color:var(--dark);margin-top:6px}.hc .hn{font-size:12.5px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+
 .einord{background:#fffdf8;border:2px solid var(--gold);border-radius:12px;padding:14px 16px;margin-top:6px}
 .einord .tt{font-size:16px;font-weight:800;margin-bottom:6px}.einord ol{margin:6px 0 0 18px;padding:0}.einord li{margin:3px 0}
 .einord .why{color:var(--dark);font-size:13.5px}
@@ -69,6 +76,13 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
  <div class=kc id=katGrid></div>
  <div class=kd id=katDetail></div>
 </div>
+<div class=sec id=hebelSec>
+ <h2>Hebel-Check</h2>
+ <div class=h2s id=hebelSub>Was je Kategorie läuft – und was noch ungenutzt ist. Rote und gelbe Kategorien aus „Plan gegen Ist" stehen oben.</div>
+ <div id=hebelKat></div>
+ <div class=tw id=hebelTw><table id=hebel></table></div>
+</div>
+
 <div class=sec>
  <h2>Kampagnen</h2>
  <div class=h2s>Quote = Werbekosten ÷ Kanal-Umsatz (netto, × Kanal-Faktor). Meta: 7 Tage Klick. Google: Googles eigene Zuordnung, Kategorie über die beworbenen Produkte. Erlaubt und Gewinnschwelle hängen an der Kategorie, auf die die Anzeigen verlinken.</div>
@@ -83,11 +97,7 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
  <div class=tw style="margin-top:12px"><table id=plan></table></div>
 </div>
 
-<div class=sec id=hebelSec>
- <h2>Hebel-Check</h2>
- <div class=h2s id=hebelSub>Was je Kategorie läuft – und was noch ungenutzt ist. Rote und gelbe Kategorien aus „Plan gegen Ist" stehen oben.</div>
- <div class=tw><table id=hebel></table></div>
-</div>
+
 
 <div class=sec>
  <h2>Kategorien</h2>
@@ -170,11 +180,7 @@ function renderKat(d){
  let o=`<h3>${esc(n)}</h3>`+((einordnung(n,p,k,h,bud(n),camps(n),P)||{}).html||"");
  o+=`<div class=blk><b class=t>Lage</b><div class=grid>${[["Plan Monat",eur(p?.plan),"Sevio-Forecast"],["Ist bisher",eur(p?.ist),"Shopify netto"],["Hochrechnung",eur(p?.hochrechnung),"auf Monatsende"],["Erreichung",(p&&p.ampel?`<span class="amp ${p.ampel}"></span> `:"")+pct(p?.erreichung),"Hochrechnung ÷ Plan"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
  const b=bud(n),bA=b.budget&&b.hoch!=null?(b.hoch<=b.budget?"gruen":b.hoch<=b.budget*1.1?"gelb":"rot"):null;
- o+=`<div class=blk><b class=t>Budget ${esc(P?P.monat:"")} · 1. bis gestern</b><div class=grid>${[["Anteil am Werbebudget",pct(b.anteilBudget),`Anteil am Umsatz-Plan: ${pct(b.anteilUmsatz)}`],["Anteil an der Werbung bisher",pct(b.anteilIst),"aller Werbung seit 1. – Allgemein (Sale, Startseite) zählt mit"],["Budget Monat",eur(b.budget),`höchstens ${pct(k.erlaubt)} vom Kategorie-Umsatz`],["Schon weg",eur(b.ist),`Meta ${eur(b.meta)} · Google ${eur(b.google)}`],["Soll bis gestern",eur(b.soll),b.soll?`${b.ist>b.soll?"über":"unter"} Plan: ${eur(Math.abs(b.ist-b.soll))}`:""],["Noch übrig",eur(b.budget!=null?b.budget-b.ist:null),P?`für ${P.tageImMonat-P.tageVergangen} Tage`:""],["Hochrechnung Ausgaben",(bA?`<span class="amp ${bA}"></span> `:"")+eur(b.hoch),"bei gleichem Tempo bis Monatsende"],["Pinterest · TikTok","–","noch nicht angebunden"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
- if(h){
-  const chips=[["Video-Ads",h.meta.formate.video>0],["Image-Ads",h.meta.formate.image>0],["Google",h.google.aktiv],["Mail-Kampagne (30 T)",h.klaviyo.kampagnen30>0],["Flow",h.klaviyo.flows.length>0],["Influencer (30 T)",h.influencer.pakete30>0]];
-  o+=`<div class=blk><b class=t>Hebel</b>${chips.map(c=>`<span class="chip2 ${c[1]?"ok":"no"}">${c[1]?"✓":"✗"} ${c[0]}</span>`).join("")}<div class=d style="font-size:12px;color:var(--mut)">Letzte Mail ${h.klaviyo.letzteKampagne?new Date(h.klaviyo.letzteKampagne).toLocaleDateString("de-DE"):"–"} · ${h.influencer.pakete30} Influencer-Pakete in 30 Tagen${h.influencer.warenwert30?" ("+eur(h.influencer.warenwert30)+" Warenwert)":""}</div></div>`;
- }
+ o+=`<div class=blk><b class=t>Budget ${esc(P?P.monat:"")} · 1. bis gestern</b><div class=grid>${[["Anteil am Werbebudget",pct(b.anteilBudget),`Anteil am Umsatz-Plan: ${pct(b.anteilUmsatz)}`],["Anteil an der Werbung bisher",pct(b.anteilIst),"aller Werbung seit 1. – Allgemein (Sale, Startseite) zählt mit"],["Budget Monat",eur(b.budget),`höchstens ${pct(k.erlaubt)} vom Kategorie-Umsatz`],["Schon weg",eur(b.ist),`Meta ${eur(b.meta)} · Google ${eur(b.google)}`],["Soll bis gestern",eur(b.soll),b.soll?`${b.ist>b.soll?"über":"unter"} Plan: ${eur(Math.abs(b.ist-b.soll))}`:""],["Noch übrig",eur(b.budget!=null?b.budget-b.ist:null),P?`für ${P.tageImMonat-P.tageVergangen} Tage`:""],["Hochrechnung Ausgaben",(bA?`<span class="amp ${bA}"></span> `:"")+eur(b.hoch),"bei gleichem Tempo bis Monatsende"] ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
  o+=`<div class=blk><b class=t>Kampagnen</b><div class=d style="font-size:12.5px;color:var(--mut)">${camps(n).length} Kampagnen/Anzeigengruppen dieser Kategorie – siehe Liste „Kampagnen“ darunter (gefiltert). <a href="#" onclick="KAT=null;render();return false">Filter aufheben</a></div></div>`;
  el.innerHTML=o;
 }
@@ -253,6 +259,22 @@ function render(){
   const ago=s=>{if(!s)return "–";const n=Math.floor((Date.now()-Date.parse(s))/864e5);return n<=0?"heute":"vor "+n+" T"};
   const src=H.quellen||{};
   document.getElementById("hebelSub").textContent="Was je Kategorie läuft – und was noch ungenutzt ist. Klaviyo: "+(src.klaviyo||"–")+" · Influencer: "+(src.influencer||"–")+(src.influencerHinweis?" ("+src.influencerHinweis+")":"")+".";
+  const hk=document.getElementById("hebelKat"),hh=KAT&&H.kategorien[KAT];
+  document.getElementById("hebelTw").style.display=hh?"none":"";
+  document.querySelector("#hebelSec h2").textContent=hh?"Hebel-Check · "+KAT:"Hebel-Check";
+  if(hh){const h=hh,f=h.meta.formate,dd=s0=>s0?new Date(s0).toLocaleDateString("de-DE"):"–";
+   const videoWenig=h.meta.aktiv&&f.video<Math.max(3,f.image/4);
+   const L=[
+    {t:"Meta-Anzeigen",st:!h.meta.aktiv?"no":videoWenig?"no":"ok",s:!h.meta.aktiv?"keine":videoWenig?"zu wenig Video":"läuft",d:h.meta.aktiv?`${eur(h.meta.spend14)} in 14 Tagen · ${f.video} Video · ${f.image} Image · ${f.carousel} Karussell`:"Für diese Kategorie läuft keine Anzeige mit Link auf ihre Produkte.",n:!h.meta.aktiv?"Eigene Kampagne mit Link auf die Kategorie aufsetzen.":videoWenig?"Video-/UGC-Creatives ergänzen – Image allein trägt die Quote nicht.":""},
+    {t:"Google",st:h.google.aktiv?"ok":"no",s:h.google.aktiv?"läuft":"keine",d:h.google.aktiv?`${eur(h.google.spend14)} in 14 Tagen (ohne Markensuche)`:"Keine Google-Werbung auf Produkte dieser Kategorie.",n:h.google.aktiv?"":"Shopping/PMax mit den Produkten der Kategorie prüfen."},
+    {t:"Pinterest · TikTok",st:"na",s:"nicht angebunden",d:"Noch keine Daten in der Steuerung.",n:""},
+    {t:"Mail-Kampagnen",st:h.klaviyo.kampagnen30?"ok":"no",s:h.klaviyo.kampagnen30?h.klaviyo.kampagnen30+" in 30 Tagen":"keine in 30 Tagen",d:`Letzte Mail mit Link auf die Kategorie: ${dd(h.klaviyo.letzteKampagne)}`,n:h.klaviyo.kampagnen30?"":"Mail mit Fokus auf diese Kategorie einplanen."},
+    {t:"Flow",st:h.klaviyo.flows.length?"ok":"no",s:h.klaviyo.flows.length?h.klaviyo.flows.length+" aktiv":"keiner",d:h.klaviyo.flows.length?h.klaviyo.flows.map(esc).join(" · "):"Kein eigener Flow. Browse-Abbruch, Welcome, Post-Purchase und Winback gelten für alle Kategorien und zählen hier nicht.",n:h.klaviyo.flows.length?"":"Cross-Sell-Flow nach einem Kauf in dieser Kategorie."},
+    {t:"Influencer",st:h.influencer.pakete30?"ok":"no",s:h.influencer.pakete30?h.influencer.pakete30+" Pakete in 30 Tagen":"keine Pakete",d:h.influencer.pakete30?`${eur(h.influencer.warenwert30)} Warenwert · letztes Paket ${dd(h.influencer.letztesPaket)}`:"In den letzten 30 Tagen ging kein Paket mit Produkten dieser Kategorie raus.",n:h.influencer.pakete30?"":"Produkte der Kategorie in die nächsten Pakete nehmen."},
+   ];
+   const offen=L.filter(x=>x.st==="no").length;
+   hk.innerHTML=`<div class="banner ${offen?"bad":"ok"}">${offen?offen+" von 5 Hebeln ungenutzt":"Alle Hebel aktiv"}</div><div class=hv>${L.map(x=>`<div class="hc ${x.st}"><div class=ht><span>${x.t}</span><span class=hs>${x.st==="ok"?"✓":x.st==="no"?"✗":"–"} ${x.s}</span></div><div class=hd>${x.d}</div>${x.n?`<div class=hn><b>Nächster Schritt:</b> ${x.n}</div>`:""}</div>`).join("")}</div>`;
+  } else hk.innerHTML="";
   document.getElementById("hebel").innerHTML=`<tr><th class=l>Kategorie</th><th>Plan</th><th>Meta</th><th>Formate (Video/Bild/Karussell)</th><th>Google</th><th>Klaviyo zuletzt</th><th>Mails 30 T</th><th>Flows</th><th>Influencer-Pakete 30 T</th></tr>`+
    names.map(n=>{const h=H.kategorien[n],a=amp[n];const f=h.meta.formate;
     return `<tr><td class=l><b>${esc(n)}</b></td><td>${a&&a.ampel?`<span class="amp ${a.ampel}"></span> ${pct(a.erreichung)}`:"–"}</td><td>${h.meta.aktiv?eur(h.meta.spend14):"–"}</td><td>${h.meta.aktiv?f.video+" / "+f.image+" / "+f.carousel:"–"}</td><td>${h.google.aktiv?eur(h.google.spend14):"–"}</td><td>${ago(h.klaviyo.letzteKampagne)}</td><td>${h.klaviyo.kampagnen30}</td><td title="${esc(h.klaviyo.flows.join(", "))}">${h.klaviyo.flows.length}</td><td>${h.influencer.pakete30}${h.influencer.warenwert30?` <span class=g>(${eur(h.influencer.warenwert30)})</span>`:""}</td></tr><tr><td class=l colspan=9 style="white-space:normal;padding-top:0;font-size:12.5px;${h.offen.length?"color:var(--red)":"color:var(--green)"}">${h.offen.length?"Ungenutzt: "+h.offen.map(esc).join(" · "):"Alle Hebel aktiv"}</td></tr>`}).join("");

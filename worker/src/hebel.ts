@@ -173,10 +173,14 @@ export async function buildHebel(env: Env, opts: {
         if (daysAgo(c.sendTime) <= 30) r.kampagnen30++;
       }
     }
+    // Allgemeine Lebenszyklus-Flows (Browse-/Warenkorb-Abbruch, Welcome, Post-Purchase, Winback, Bewertungen) gelten für alle Kategorien
+    // und zählen nicht als Kategorie-Flow – sonst bekommen die Kategorien mit den meisten Produktlinks im Template fälschlich ein ✓.
+    const ALLGEMEINER_FLOW = /browse|abbruch|warenkorb|checkout|welcome|willkommen|post-purchase|winback|bewertung|foto-dank|review|geburtstag/i;
     for (const f of kl.flows) {
+      if (ALLGEMEINER_FLOW.test(f.name)) continue;
       const cats = new Set<string>();
       for (const l of f.links ?? []) cats.add(await opts.catOfLink(l));
-      for (const k of cats) if (res[k]) res[k].klaviyo.flows.push(f.name);
+      for (const k of cats) if (res[k] && !res[k].klaviyo.flows.includes(f.name)) res[k].klaviyo.flows.push(f.name);
     }
   } else quellen.klaviyo = "noch keine Daten";
 

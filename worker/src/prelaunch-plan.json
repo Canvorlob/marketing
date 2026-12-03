@@ -139,7 +139,7 @@
           "datum": "2027-01-14",
           "schritt": "Normalverkauf",
           "kanal": "Shop",
-          "ca": true
+          "aufgabe_id": "325a379a-70ea-40e6-8c98-4d840cd741d8"
         }
       ],
       "offen": [

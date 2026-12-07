@@ -622,6 +622,9 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const c = Object.entries(pl).filter(([, v]) => v.kaeufe >= RULES.minKaeufeStart && v.umsatz > 0).sort((a, b) => a[1].spend / a[1].umsatz - b[1].spend / b[1].umsatz);
     bestPlat[k0] = c[0]?.[0] ?? null;
   }
+  // Schutz: hochgefahren wird nur, was besser ist als der Schnitt seiner Plattform (über alle Kategorien) – sonst würde „Platz 1 von 1“ mit schlechter Quote hochgefahren
+  const platAvg: Record<string, number> = {};
+  for (const kn of ["Meta", "Google"]) { const ps = pending.filter((q) => q.x.kanal === kn && q.x.aktiv); const sp = ps.reduce((a, q) => a + q.x.spend, 0), um = ps.reduce((a, q) => a + q.x.umsatz, 0); if (um > 0) platAvg[kn] = sp / um; }
   const bewertbar = (p: Pend) => p.x.aktiv && !(p.x.alter != null && p.x.alter < RULES.minAlterTage) && p.x.kaeufe >= RULES.minKaeufeStart && p.quote != null && p.quote <= p.schwelle;
   for (const p of pending) {
     if (!p.x.aktiv) continue; // ausgeschaltete Kampagnen zählen im Budget mit, bekommen aber keine Empfehlung
@@ -637,11 +640,13 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       const n = peers.length, r = peers.indexOf(p), platz = `Platz ${r + 1} von ${n} in ${p.hauptKat}`;
       const bp = bestPlat[p.hauptKat];
       if (s1 === "mehr") {
-        if (x.kanal === bp && r < Math.ceil(n / 2)) { status = "Hoch"; grund = `${p.hauptKat} verträgt mehr Budget · ${x.kanal} ist die beste Plattform · ${platz} (Quote ${pct(quote)})`; }
+        const ueberSchnitt = platAvg[x.kanal] != null && quote > platAvg[x.kanal];
+        if (x.kanal === bp && r < Math.ceil(n / 2) && !ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} verträgt mehr Budget · ${x.kanal} ist die beste Plattform · ${platz} (Quote ${pct(quote)})`; }
+        else if (ueberSchnitt && x.kanal === bp && r < Math.ceil(n / 2)) { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber Quote ${pct(quote)} ist schlechter als der ${x.kanal}-Schnitt (${pct(platAvg[x.kanal])}) – erst Creatives/Angebot verbessern`; }
         else { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber zuerst ${x.kanal !== bp && bp ? "auf " + bp : "die besseren Kampagnen"} · ${platz} (Quote ${pct(quote)})`; }
       } else if (s1 === "halten") {
         const drittel = Math.floor(n / 3);
-        if (n >= 3 && r < drittel) { status = "Hoch"; grund = `${p.hauptKat}: Budget gleich lassen, aber umschichten – ${platz}, bekommt mehr (Quote ${pct(quote)})`; }
+        if (n >= 3 && r < drittel && !(platAvg[x.kanal] != null && quote > platAvg[x.kanal])) { status = "Hoch"; grund = `${p.hauptKat}: Budget gleich lassen, aber umschichten – ${platz}, bekommt mehr (Quote ${pct(quote)})`; }
         else if (n >= 3 && r >= n - drittel) { status = "Runter"; grund = `${p.hauptKat}: Budget gleich lassen, aber umschichten – ${platz}, gibt ab (Quote ${pct(quote)})`; }
         else { status = "Halten"; grund = `${p.hauptKat}: Budget halten · ${platz} (Quote ${pct(quote)})`; }
       } else if (s1 === "weniger") {

@@ -368,11 +368,14 @@ function render(){
  if(s.googleMarkeKampagnen&&s.googleMarkeKampagnen.length)document.getElementById("bremse").innerHTML+=`<div class="banner info">Außen vor (Google-Markensuche, ${eur(s.googleMarke14)} im Bewertungszeitraum): ${s.googleMarkeKampagnen.map(k=>esc(k.name)).join(" · ")}</div>`;
 
 
+ // Datenprobleme oben zeigen, nicht nur unten in der Liste
+ const warn=(d.hinweise||[]).filter(h=>/nicht abrufbar|unvollständig|nicht verfügbar/i.test(h));
  // Anpassungstag: klar sagen, ob heute Budgets geändert werden
  { const jetzt=d.kampagnen.filter(k=>k.jetztUmsetzen),ges=d.kampagnen.filter(k=>k.gesperrtBis&&(k.status==="Hoch"||k.status==="Runter"));
   document.getElementById("heute").innerHTML=s.istAnpassungstag
    ?`<div class="banner ok" style="font-size:15px"><b>Heute ist Anpassungstag.</b> ${jetzt.length?`${jetzt.length} Kampagne${jetzt.length===1?"":"n"} jetzt anpassen (Spalte „Budget/Tag“, fett).`:"Heute ist keine Anpassung fällig."}${ges.length?` ${ges.length} mit Empfehlung sind noch gesperrt – nicht anfassen.`:""} Meta: höchstens alle ${d.regeln.sperreTageMeta||2} Tage, Google alle ${d.regeln.sperreTage} Tage.</div>`
-   :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – keine Budgets ändern.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>. Angepasst wird Mo, Mi und Fr.</div>`; }
+   :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – keine Budgets ändern.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>. Angepasst wird Mo, Mi und Fr.</div>`;
+  if(warn.length)document.getElementById("heute").innerHTML=warn.map(w=>`<div class="banner bad"><b>Achtung Daten:</b> ${esc(w)}</div>`).join("")+document.getElementById("heute").innerHTML; }
  // Kategorie-Ansichten
  renderKat(d);
  renderWeekly(d);

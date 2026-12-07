@@ -603,13 +603,22 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     try {
       const im = await get(`/meta/insights.json?since=${monthStart}&until=${until}&level=ad`);
       const rows: any[] = (im?.levels?.ad?.rows ?? []).filter((a: any) => a.spend > 0 && a.ad_id);
+      if (!rows.length) {
+        // Meta hat nichts geliefert (z. B. Abfragegrenze) – letzten guten Stand nehmen statt 0 € anzuzeigen
+        const prev = JSON.parse((await readSteuerung(env)) ?? "null");
+        const pm = prev?.monatSpend?.von === monthStart ? prev.monatSpend.kategorien : null;
+        const hatMeta = pm && Object.values(pm).some((x: any) => x.meta > 0);
+        if (hatMeta) { for (const [n, x] of Object.entries(pm) as any) if (monat[n]) { monat[n].meta = x.meta; monat[n].metaUmsatz = x.metaUmsatz; monat[n].metaKaeufe = x.metaKaeufe; } hinweise.push(`Meta-Monatszahlen nicht abrufbar (${String(im?.error ?? "keine Daten").slice(0, 80)}) – letzter Stand ${String(prev.generatedAt).slice(11, 16)} Uhr UTC wird gezeigt.`); }
+        else hinweise.push(`Meta-Monatszahlen nicht abrufbar (${String(im?.error ?? "keine Daten").slice(0, 80)}) – Meta-Werte im Budget fehlen.`);
+        throw new Error("__skip");
+      }
       const fehlend = rows.map((a) => a.ad_id as string).filter((id) => !adCat[id]);
       if (fehlend.length) {
         const ln = await fetchAdLinks(env, fehlend, 2);
         for (const [id, l] of Object.entries(ln)) { const c = await categoryOfLink(env, l, map); adCat[id] = kat[c] ? c : ALLGEMEIN; }
       }
       for (const a of rows) { const m = monat[adCat[a.ad_id] ?? ALLGEMEIN]; m.meta += a.spend; m.metaUmsatz += (Number(a.purchase_value) || 0) / RULES.vat * RULES.metaFaktor; m.metaKaeufe += Number(a.purchases) || 0; }
-    } catch (e) { hinweise.push("Monats-Spend Meta: " + String((e as Error).message).slice(0, 120)); }
+    } catch (e) { if ((e as Error).message !== "__skip") hinweise.push("Monats-Spend Meta: " + String((e as Error).message).slice(0, 120)); }
     if (goog) {
       try {
         const gm = await loadGoogle(env, monthStart, until, monthStart, monthStart);

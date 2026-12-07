@@ -335,12 +335,6 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
 
 // ------------------------------------------------- Bestand: führt eine Anzeige auf ein ausverkauftes Produkt?
 const KV_STOCK = "steu:stock:v1";
-export async function stockDebug(env: Env, h: string): Promise<any> {
-  const token = (await env.KV.get("shopify_token"))?.trim() ?? "", shop = String((env as any).SHOPIFY_SHOP ?? "").trim();
-  const r = await fetch(`https://${shop}.myshopify.com/admin/api/2026-07/graphql.json`, { method: "POST", headers: { "content-type": "application/json", "X-Shopify-Access-Token": token }, body: JSON.stringify({ query: `{ products(first: 5, query: ${JSON.stringify("handle:" + h)}) { nodes { handle status variants(first: 30) { nodes { availableForSale } } } } }` }) });
-  return { shop: !!shop, token: !!token, status: r.status, body: (await r.text()).slice(0, 600), cache: JSON.parse((await env.KV.get(KV_STOCK)) ?? "null")?.avail?.[h] };
-}
-
 async function soldOutHandles(env: Env, handles: string[]): Promise<Set<string>> {
   const out = new Set<string>();
   const uniq = [...new Set(handles)].filter(Boolean);
@@ -348,20 +342,18 @@ async function soldOutHandles(env: Env, handles: string[]): Promise<Set<string>>
   const cache: { at: number; avail: Record<string, boolean> } = JSON.parse((await env.KV.get(KV_STOCK)) ?? '{"at":0,"avail":{}}');
   const fresh = Date.now() - cache.at < 2 * 3600 * 1000;
   const todo = fresh ? uniq.filter((h) => !(h in cache.avail)) : uniq;
-  const token = (await env.KV.get("shopify_token"))?.trim() ?? "", shop = String((env as any).SHOPIFY_SHOP ?? "").trim();
-  if (todo.length && token && shop) {
+  if (todo.length) {
+    // Öffentliche Produktseite (.js) liefert "available" – der Admin-Schlüssel darf keine Produkte lesen
     const avail = fresh ? { ...cache.avail } : {} as Record<string, boolean>;
-    for (let i = 0; i < todo.length; i += 40) {
-      const part = todo.slice(i, i + 40);
+    await Promise.all(todo.slice(0, 60).map(async (h) => {
       try {
-        const r = await fetch(`https://${shop}.myshopify.com/admin/api/2026-07/graphql.json`, {
-          method: "POST", headers: { "content-type": "application/json", "X-Shopify-Access-Token": token },
-          body: JSON.stringify({ query: `{ products(first: 100, query: ${JSON.stringify(part.map((h) => `handle:${h}`).join(" OR "))}) { nodes { handle status variants(first: 30) { nodes { availableForSale } } } } }` }),
-        });
+        const r = await fetch(`${SHOP}/products/${encodeURIComponent(h)}.js`, { headers: { accept: "application/json" } });
+        if (r.status === 404) { avail[h] = false; return; }
+        if (!r.ok) return;
         const j: any = await r.json();
-        for (const n of j?.data?.products?.nodes ?? []) avail[n.handle] = n.status === "ACTIVE" && (n.variants?.nodes ?? []).some((v: any) => v.availableForSale);
+        avail[h] = !!j?.available;
       } catch { /* Bestand ist ein Hinweis, kein Muss */ }
-    }
+    }));
     await env.KV.put(KV_STOCK, JSON.stringify({ at: fresh ? cache.at : Date.now(), avail }), { expirationTtl: 86400 });
     for (const h of uniq) if (avail[h] === false) out.add(h);
     return out;

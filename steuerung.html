@@ -182,7 +182,7 @@ function luecke(n,p,k,b,P,d){
  if(lt<=0)grund="keine Lücke";
  else if(k.stufe1!=="mehr"||!q)grund=k.stufe1==="halten"?"Kategorie zu teuer zum Hochfahren – Budget schließt nichts":k.stufe1==="weniger"?"Werbung kostet mehr als sie verdient – Budget schließt nichts":"keine eigene Werbung – Budget schließt nichts";
  else{sMax=noetig*k.erlaubt;let s=spendTag,sum=0;for(let t=1;t<=rt;t++){if(t%alle===0&&s<sMax){s=Math.min(sMax,s*(1+step));if(s>=sMax&&tageBisMax==null)tageBisMax=t}sum+=s-spendTag}
-  budgetTag=Math.max(0,Math.min(lt,sum/rt/(q*1.3)));if(sMax<=spendTag)grund="Werbung läuft schon am erlaubten Maximum"}
+  budgetTag=Math.max(0,Math.min(lt,sum/rt/(q*2)));if(sMax<=spendTag)grund="Werbung läuft schon am erlaubten Maximum"}
  return {rt,istTag,noetig,lt,spendTag,sMax,tageBisMax,budgetTag,rest:Math.max(0,lt-budgetTag),grund};
 }
 // Vorschläge automatisch aus den Daten – jeder mit Verantwortlichem
@@ -223,7 +223,7 @@ function lueckenBlock(d,n,p,k,h,b,cs,P){
   ["Nötig pro Tag",eur(L.noetig),`für den Plan in den restlichen ${L.rt} Tagen`],
   ["Aktuell pro Tag",eur(L.istTag),"Schnitt seit dem 1."],
   ["Lücke pro Tag",`<span class="amp rot"></span> ${eur(L.lt)}`,`+${pct(L.istTag?L.lt/L.istTag:null)} gegenüber jetzt`],
-  ["Budget schließt",eur(L.budgetTag)+" / Tag",L.grund||`Werbung ${eur(L.spendTag)} → ${eur(L.sMax)} / Tag, +15 % alle 3 Tage${L.tageBisMax?` (erreicht nach ${L.tageBisMax} Tagen)`:""} · Annahme: zusätzlicher Euro 30 % teurer`],
+  ["Budget schließt",eur(L.budgetTag)+" / Tag",L.grund||`Werbung ${eur(L.spendTag)} → ${eur(L.sMax)} / Tag, +15 % alle 3 Tage${L.tageBisMax?` (erreicht nach ${L.tageBisMax} Tagen)`:""} · Annahme: zusätzlicher Werbe-Euro bringt halb so viel Umsatz wie der Schnitt`],
   ["Rest-Lücke",eur(L.rest)+" / Tag","braucht Maßnahmen außer Budget"]
  ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div>`;
  o+=`<div class=grid style="grid-template-columns:1fr 1fr;margin-top:10px"><div class=lp><b style="font-size:13px">Vorschläge aus den Daten</b>${V.length?V.map(x=>`<div class=vs><div class=x>${done.has(x.key)?"✓ ":""}<b>${esc(x.titel)}</b><small>${esc(x.warum)}</small></div><div class=w>${esc(x.wer)}${done.has(x.key)?"<br><span class='sp s-done'>beschlossen</span>":""}</div></div>`).join(""):`<div class=vs>Keine Vorschläge.</div>`}</div>`;

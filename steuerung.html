@@ -179,15 +179,16 @@ function einordnung(n,p,k,h,b,cs,P){
 
 
 // ---------------------------------------------------------------- Lücken-Plan
+const alleTage=d=>(d.regeln||{}).sperreTageMeta||2;
 const ST={open:["Noch nicht begonnen","s-open"],in_progress:["In Bearbeitung","s-prog"],feedback:["Rückmeldung","s-fb"],done:["Erledigt","s-done"],cancelled:["Gestoppt","s-stop"]};
 const sh=(s,n)=>{const x=new Date(s+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
-// Lage: Lücke pro Tag, was Budget davon schließen kann (Stufenregel +15 % alle 3 Tage), Rest
+// Lage: Lücke pro Tag, was Budget davon schließen kann (Stufenregel +15 % alle 2 Tage auf Meta), Rest
 function luecke(n,p,k,b,P,d,cs){
  if(!P||!p||!p.plan||!P.tageVergangen)return null;
  const rt=Math.max(1,P.tageImMonat-P.tageVergangen),istTag=p.ist/P.tageVergangen,noetig=Math.max(0,(p.plan-p.ist)/rt),lt=noetig-istTag;
  const share=(c,m)=>(c.kategorien&&c.kategorien[m])||0,all=d.kampagnen.filter(c=>c.budgetTag!=null);
  const jetzt=all.reduce((a,c)=>a+c.budgetTag*share(c,n),0)+(b.allgFaktor||0)*all.reduce((a,c)=>a+c.budgetTag*share(c,"Allgemein"),0);
- const spendTag=jetzt>0?jetzt:b.ist/P.tageVergangen,basis=jetzt>0?"Budgets heute":"Schnitt seit 1.",q=k.quoteShop14,R=d.regeln||{},step=R.schrittProzent?R.schrittProzent/100:0.15,alle=R.schrittTage||3;
+ const spendTag=jetzt>0?jetzt:b.ist/P.tageVergangen,basis=jetzt>0?"Budgets heute":"Schnitt seit 1.",q=k.quoteShop14,R=d.regeln||{},step=R.schrittProzent?R.schrittProzent/100:0.15,alle=R.sperreTageMeta||2;
  let budgetTag=0,sMax=null,tageBisMax=null,grund=null;
  if(lt<=0)grund="keine Lücke";
  else if(k.stufe1!=="mehr"||!q)grund=k.stufe1==="halten"?"Kategorie zu teuer zum Hochfahren – Budget schließt nichts":k.stufe1==="weniger"?"Werbung kostet mehr als sie verdient – Budget schließt nichts":"keine eigene Werbung – Budget schließt nichts";
@@ -202,7 +203,7 @@ function vorschlaege(n,p,k,h,L,cs,P){
  const v=[],mon=P?Number(P.monat.slice(5,7)):0,tag=P?P.tageVergangen+1:0;
  if(!L||L.lt<=0)return v;
  const hoch=cs.filter(c=>c.status==="Hoch");
- if(k.stufe1==="mehr"&&hoch.length)v.push({key:"budget",titel:`Budget erhöhen: ${hoch.map(c=>c.name).slice(0,3).join(", ")}`,wer:"Can",warum:`+15 % alle 3 Tage bis ${eur(L.sMax)} / Tag Werbung (heute ${eur(L.spendTag)}).`,umgesetzt:hoch.every(c=>c.gesperrtBis)});
+ if(k.stufe1==="mehr"&&hoch.length)v.push({key:"budget",titel:`Budget erhöhen: ${hoch.map(c=>c.name).slice(0,3).join(", ")}`,wer:"Can",warum:`+15 % alle ${alleTage(D)} Tage bis ${eur(L.sMax)} / Tag Werbung (heute ${eur(L.spendTag)}).`,umgesetzt:hoch.every(c=>c.gesperrtBis)});
  if(k.stufe1==="mehr"&&!hoch.length)v.push({key:"neue-kampagne",titel:"Neue Kampagne/Anzeigen starten",wer:"Can",warum:"Kategorie verträgt mehr Budget, aber keine Kampagne kann gerade hoch."});
  if(h){
   if(h.meta.aktiv&&h.meta.formate.video<Math.max(3,h.meta.formate.image/4))v.push({key:"video",titel:"Neue Video-/UGC-Anzeigen",wer:"Amy",warum:`Nur ${h.meta.formate.video} Video zu ${h.meta.formate.image} Image – Video ist der größte Creative-Hebel.`});
@@ -241,7 +242,7 @@ function lueckenBlock(d,n,p,k,h,b,cs,P){
  <div class=lpHead>
   <div class=lpBig><div class=nm>Es fehlen pro Tag</div><div class=v>${eur(L.lt)}</div><div class=d>nötig ${eur(L.noetig)} · aktuell ${eur(L.istTag)} (+${pct(L.istTag?L.lt/L.istTag:null)})</div></div>
   <div class=lpBar><div class=bar>${pB>0?`<div class=bb style="width:${pB}%">Budget ${eur(L.budgetTag)}</div>`:""}${pR>0?`<div class=br style="width:${pR}%">Maßnahmen ${eur(L.rest)}</div>`:""}</div>
-   <div class=d>${L.grund?esc(L.grund):`Budget: Werbung ${eur(L.spendTag)} / Tag (${L.basis}) → ${eur(L.sMax)} / Tag in 15-%-Schritten alle 3 Tage${L.naechsterSchritt?`, nächster Schritt ab ${dt(L.naechsterSchritt)}`:""}${L.tageBisMax?`, erreicht nach ${L.tageBisMax} Tagen`:""}. Annahme: der zusätzliche Euro bringt halb so viel wie der Schnitt.`}</div></div>
+   <div class=d>${L.grund?esc(L.grund):`Budget: Werbung ${eur(L.spendTag)} / Tag (${L.basis}) → ${eur(L.sMax)} / Tag in 15-%-Schritten alle ${alleTage(d)} Tage${L.naechsterSchritt?`, nächster Schritt ab ${dt(L.naechsterSchritt)}`:""}${L.tageBisMax?`, erreicht nach ${L.tageBisMax} Tagen`:""}. Annahme: der zusätzliche Euro bringt halb so viel wie der Schnitt.`}</div></div>
  </div>`;
  o+=`<div class=tw style="margin-top:12px"><table class=lpT><tr><th class=l style="width:34%">Maßnahme</th><th class=l>Wer</th><th>Bringt / Tag</th><th class=l>Status</th><th class=l>Wirkung</th></tr>`+rows.map(({v,m})=>{
   const titel=m?m.titel:v.key==="budget"?`Budget erhöhen · ${hoch.length} Kampagne${hoch.length===1?"":"n"} mit „Hoch“`:v.titel;

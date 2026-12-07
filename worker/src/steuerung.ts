@@ -129,7 +129,8 @@ export const RULES = {
   minAlterTage: 7,
   haltenMaxTage: 7,
   schritt: 0.15,            // 15–20 %, wir schlagen 15 % vor
-  sperreTage: 3,
+  sperreTage: 3, // Google
+  sperreTageMeta: 2, // Meta: alle 2 Tage anpassen (Can, 07.12.2026)
   anpassungstage: [1, 3, 5], // Mo, Mi, Fr
   notbremseCent: 0.25,
   planGruen: 0.95,          // Ampel Plan/Ist (Hochrechnung): grün ab 95 %
@@ -679,7 +680,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     }
     if (status === "Hoch" && notbremse) { status = "Halten"; grund += " · Notbremse aktiv: keine Erhöhungen"; }
     const changed = lastChange[x.key] ?? (x.sperrKey ? lastChange[x.sperrKey] : null) ?? null;
-    const gesperrtBis = changed ? shift(changed.slice(0, 10), RULES.sperreTage) : null;
+    const gesperrtBis = changed ? shift(changed.slice(0, 10), x.kanal === "Meta" ? RULES.sperreTageMeta : RULES.sperreTage) : null;
     const gesperrt = !!(gesperrtBis && gesperrtBis > today);
     const schritt = status === "Hoch" ? RULES.schritt : status === "Runter" ? -RULES.schritt : 0;
     kampagnen.push({

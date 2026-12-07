@@ -384,7 +384,8 @@ function render(){
  // Filter + Kampagnen
  const cnt={alle:d.kampagnen.length};for(const k of d.kampagnen)cnt[k.status]=(cnt[k.status]||0)+1;
  document.getElementById("filter").innerHTML=["alle","Runter","Hoch","Halten","Lernen"].map(f=>`<button class="${F===f?"on":""}" onclick="F='${f}';render()">${f==="alle"?"Alle":f} (${cnt[f]||0})</button>`).join("")+`<span style="display:inline-block;width:14px"></span>`+["alle","Meta","Google"].map(f=>`<button class="${KF===f?"on":""}" onclick="KF='${f}';render()">${f==="alle"?"Alle Kanäle":f}</button>`).join("");
- const rows=d.kampagnen.filter(k=>(F==="alle"||k.status===F)&&(KF==="alle"||(k.kanal||"Meta")===KF)&&(!KAT||(k.kategorien&&k.kategorien[KAT])));
+ const rows=d.kampagnen.filter(k=>(F==="alle"||k.status===F)&&(KF==="alle"||(k.kanal||"Meta")===KF)&&(!KAT||(k.kategorien&&k.kategorien[KAT])))
+  .sort((a,b)=>((a.ebene==="Anzeigengruppe")-(b.ebene==="Anzeigengruppe"))||((b.budgetTag??-1)-(a.budgetTag??-1))||(b.spend-a.spend)); // erst Kampagnen, dann Anzeigengruppen, je nach Tagesbudget
  document.getElementById("kamp").innerHTML=`<tr><th class=l>Status</th><th class=l>Kanal</th><th class=l>Kampagne</th><th class=l>Kategorie</th><th>Spend</th><th>Käufe</th><th>Quote</th><th>Erlaubt</th><th>Gewinnschwelle</th><th>Budget/Tag</th><th class=l>Warum</th></tr>`+
   rows.map(k=>{
    const mix=Object.keys(k.kategorien).length>1?` <span class=pill title="${esc(Object.entries(k.kategorien).map(([n,v])=>n+" "+Math.round(v*100)+"%").join(", "))}">gemischt</span>`:"";

@@ -140,7 +140,7 @@ interface Kat {
   umsatzMeta14: number;  // Kanal-Umsatz netto × Kanal-Faktor (Meta + Google)
   quote14: number | null;
   /** Stufe 1 (Cans Methode): Shop-Umsatz der Kategorie (14 T) gegen ihre gesamte Werbung inkl. Anteil „Allgemein“ nach Umsatzanteil */
-  umsatzShop14?: number; spendAllgAnteil14?: number; spendGesamt14?: number; quoteShop14?: number | null; stufe1?: "mehr" | "halten" | "weniger" | null;
+  plattformen?: Record<string, { spend: number; umsatz: number; kaeufe: number }>; bestePlattform?: string | null; umsatzShop14?: number; spendAllgAnteil14?: number; spendGesamt14?: number; quoteShop14?: number | null; stufe1?: "mehr" | "halten" | "weniger" | null;
   ampel: "gruen" | "gelb" | "rot" | null;
   kampagnen: number;
 }
@@ -627,6 +627,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const c = Object.entries(pl).filter(([, v]) => v.kaeufe >= RULES.minKaeufeStart && v.umsatz > 0).sort((a, b) => a[1].spend / a[1].umsatz - b[1].spend / b[1].umsatz);
     bestPlat[k0] = c[0]?.[0] ?? null;
   }
+  for (const [k0, pl] of Object.entries(platAgg)) { const kk = kat[k0]; if (kk) { kk.plattformen = Object.fromEntries(Object.entries(pl).map(([n, v]) => [n, { spend: r2(v.spend), umsatz: r2(v.umsatz), kaeufe: Math.round(v.kaeufe) }])); kk.bestePlattform = bestPlat[k0] ?? null; } }
   // Schutz: hochgefahren wird nur, was besser ist als der Schnitt seiner Plattform (über alle Kategorien) – sonst würde „Platz 1 von 1“ mit schlechter Quote hochgefahren
   const platAvg: Record<string, number> = {};
   for (const kn of ["Meta", "Google"]) { const ps = pending.filter((q) => q.x.kanal === kn && q.x.aktiv); const sp = ps.reduce((a, q) => a + q.x.spend, 0), um = ps.reduce((a, q) => a + q.x.umsatz, 0); if (um > 0) platAvg[kn] = sp / um; }
@@ -722,6 +723,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     sevioLive: SEV.live,
     plan: sevio ? await planIst(env, sevio, today) : null,
     monatSpend: { von: monthStart, bis: until, kategorien: monat },
+    plattformSchnitt: Object.fromEntries(Object.entries(platAvg).map(([k, v]) => [k, r4(v)])),
     toepfe: TOEPFE,
     anzeigen: adIds.map((id) => ({ id, link: adLink[id] ?? null, kategorie: adCat[id] ?? ALLGEMEIN, spend: r2((ins.levels.ad?.rows ?? []).find((a: any) => a.ad_id === id)?.spend ?? 0) })).sort((a, b) => b.spend - a.spend),
     linkFehler,

@@ -130,7 +130,9 @@ export const RULES = {
   haltenMaxTage: 7,
   schritt: 0.15,            // 15–20 %, wir schlagen 15 % vor
   sperreTage: 3, // Google
-  sperreTageMeta: 2, // Meta: alle 2 Tage anpassen (Can, 07.12.2026)
+  sperreTageMeta: 2,
+  wachstumMaxZusatzQuote: 0.4, // Kategorie über Plan + Shop unter 25 %: wachsen, solange der zusätzliche Euro unter 40 % Quote bleibt (Can, 07.12.2026)
+  wachstumAbErreichung: 1.0, // Meta: alle 2 Tage anpassen (Can, 07.12.2026)
   anpassungstage: [1, 3, 5], // Mo, Mi, Fr
   notbremseCent: 0.25,
   planGruen: 0.95,          // Ampel Plan/Ist (Hochrechnung): grün ab 95 %
@@ -157,7 +159,7 @@ interface Kat {
   umsatzMeta14: number;  // Kanal-Umsatz netto × Kanal-Faktor (Meta + Google)
   quote14: number | null;
   /** Stufe 1 (Cans Methode): Shop-Umsatz der Kategorie (14 T) gegen ihre gesamte Werbung inkl. Anteil „Allgemein“ nach Umsatzanteil */
-  plattformen?: Record<string, { spend: number; umsatz: number; kaeufe: number }>; bestePlattform?: string | null; umsatzShop14?: number; spendAllgAnteil14?: number; spendGesamt14?: number; quoteShop14?: number | null; stufe1?: "mehr" | "halten" | "weniger" | null;
+  plattformen?: Record<string, { spend: number; umsatz: number; kaeufe: number }>; bestePlattform?: string | null; umsatzShop14?: number; spendAllgAnteil14?: number; spendGesamt14?: number; quoteShop14?: number | null; stufe1?: "mehr" | "wachsen" | "halten" | "weniger" | null; wachstum?: any;
   ampel: "gruen" | "gelb" | "rot" | null;
   kampagnen: number;
 }
@@ -688,6 +690,42 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     x.stufe1 = x.quoteShop14 == null ? null : x.quoteShop14 <= x.erlaubt ? "mehr" : x.quoteShop14 <= x.gewinnschwelle ? "halten" : "weniger";
   }
 
+  // Wachstumsmodus (Can, 07.12.2026): Kategorie über Plan und Shop unter 25 % → darf über die erlaubte Quote wachsen,
+  // solange der zusätzliche Werbe-Euro (letzte 3 Tage gegen die Tage davor) unter 40 % Quote bleibt.
+  const planData = sevio ? await planIst(env, sevio, today) : null;
+  const shopSpendMtd = Object.values(monat).reduce((a, m) => a + m.meta + m.google, 0);
+  const shopQuoteMtd = planData && planData.gesamt.ist > 0 && shopSpendMtd > 0 ? shopSpendMtd / planData.gesamt.ist : null;
+  let recentMeta: Record<string, number> | null = null;
+  const r0 = shift(until, -2), baseTage = tageFenster - 3;
+  if (planData && baseTage >= 2) {
+    try {
+      const ir = await get(`/meta/insights.json?since=${r0}&until=${until}&level=ad`);
+      const rows: any[] = (ir?.levels?.ad?.rows ?? []).filter((a: any) => a.spend > 0 && a.ad_id);
+      if (rows.length) { recentMeta = {}; for (const a of rows) { const c = adCat[a.ad_id] ?? ALLGEMEIN; recentMeta[c] = (recentMeta[c] ?? 0) + a.spend; } }
+    } catch { /* ohne Zusatz-Euro-Messung */ }
+  }
+  for (const x of Object.values(kat)) {
+    if (x.name === ALLGEMEIN || x.stufe1 !== "halten") continue;
+    const pk = planData?.kategorien.find((q: any) => q.kategorie === x.name);
+    const ueber = pk?.erreichung != null && pk.erreichung >= RULES.wachstumAbErreichung;
+    const shopOk = shopQuoteMtd != null && shopQuoteMtd < RULES.shopQuote;
+    let zusatz: number | null = null, messbar = false, info = "";
+    if (recentMeta) {
+      const t = katTag[x.name] ?? {};
+      let uR = 0, uB = 0; for (const [d0, v] of Object.entries(t)) { if (d0 >= r0 && d0 <= until) uR += v; else if (d0 >= since && d0 < r0) uB += v; }
+      const sR = recentMeta[x.name] ?? 0, sB = Math.max(0, x.spendMeta14 - sR);
+      const sRd = sR / 3, sBd = sB / baseTage, uRd = uR / 3, uBd = uB / baseTage;
+      if (sBd > 0 && sRd > sBd * 1.1) { messbar = true; zusatz = uRd > uBd ? (sRd - sBd) / (uRd - uBd) : Infinity; info = `Werbung ${eur(sBd)} → ${eur(sRd)}/Tag, Umsatz ${eur(uBd)} → ${eur(uRd)}/Tag`; }
+      else info = "Werbung zuletzt nicht gestiegen – zusätzlicher Euro noch nicht messbar";
+    }
+    const zuTeuer = messbar && zusatz != null && zusatz > RULES.wachstumMaxZusatzQuote;
+    x.wachstum = { ueberPlan: !!ueber, shopQuoteMtd: shopQuoteMtd == null ? null : r4(shopQuoteMtd), zusatzQuote: zusatz == null || !isFinite(zusatz) ? (zusatz === Infinity ? 99 : null) : r4(zusatz), info, aktiv: false, grund: "" };
+    if (!ueber) x.wachstum.grund = "Kategorie nicht über Plan";
+    else if (!shopOk) x.wachstum.grund = `Shop-Quote seit dem 1. bei ${pct(shopQuoteMtd ?? 0)} – kein Platz im 25-%-Topf`;
+    else if (zuTeuer) x.wachstum.grund = `zusätzlicher Euro zu teuer (${zusatz === Infinity ? "kein Mehrumsatz" : pct(zusatz!)} > ${pct(RULES.wachstumMaxZusatzQuote)})`;
+    else { x.stufe1 = "wachsen"; x.wachstum.aktiv = true; x.wachstum.grund = `über Plan (${pct(pk.erreichung)}), Shop bei ${pct(shopQuoteMtd!)} – darf wachsen${messbar ? `, zusätzlicher Euro ${pct(zusatz!)}` : ""}`; }
+  }
+
   // ---- Stufe 2 + 3 (Cans Logik, 07.12.2026): Stufe 1 entscheidet je Kategorie, ob mehr/halten/weniger.
   // Plattformen und Kampagnen werden nur untereinander verglichen (Plattformzahlen zählen unter, aber ähnlich).
   if (allg) { const sh = net14 > 0 ? spendGesamt / net14 : null; allg.quoteShop14 = sh == null ? null : r4(sh); allg.stufe1 = sh == null ? null : sh <= RULES.shopQuote ? "mehr" : sh <= allg.gewinnschwelle ? "halten" : "weniger"; }
@@ -720,6 +758,11 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
         if (x.kanal === bp && !ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} verträgt mehr Budget · ${x.kanal} ist die beste Plattform · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt ${pct(platAvg[x.kanal])}`; }
         else if (ueberSchnitt && x.kanal === bp) { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber Quote ${pct(quote)} ist schlechter als der ${x.kanal}-Schnitt (${pct(platAvg[x.kanal])}) – erst Creatives/Angebot verbessern`; }
         else { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber zuerst ${x.kanal !== bp && bp ? "auf " + bp : "die besseren Kampagnen"} · ${platz} (Quote ${pct(quote)})`; }
+      } else if (s1 === "wachsen") {
+        const drittel = Math.floor(n / 3), ueberSchnitt = platAvg[x.kanal] != null && quote > platAvg[x.kanal];
+        if (!ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} läuft über Plan und darf wachsen · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt ${pct(platAvg[x.kanal])}`; }
+        else if (n >= 3 && r >= n - drittel) { status = "Runter"; grund = `${p.hauptKat} wächst, aber ${platz} – Geld zu den besseren Kampagnen (Quote ${pct(quote)})`; }
+        else { status = "Halten"; grund = `${p.hauptKat} wächst · ${platz} (Quote ${pct(quote)} schlechter als ${x.kanal}-Schnitt)`; }
       } else if (s1 === "halten") {
         const drittel = Math.floor(n / 3);
         if (n >= 3 && r < drittel && !(platAvg[x.kanal] != null && quote > platAvg[x.kanal])) { status = "Hoch"; grund = `${p.hauptKat}: Budget gleich lassen, aber umschichten – ${platz}, bekommt mehr (Quote ${pct(quote)})`; }
@@ -793,7 +836,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     ohneSevio: ohneListe.slice(0, 30).map((x) => ({ titel: x.titel, umsatz: r2(x.umsatz) })),
     sevioStand: SEV._stand,
     sevioLive: SEV.live,
-    plan: sevio ? await planIst(env, sevio, today) : null,
+    plan: planData,
     monatSpend: { von: monthStart, bis: until, kategorien: monat },
     katTag,
     luecken: await (async () => {

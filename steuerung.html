@@ -174,13 +174,14 @@ function einordnung(n,p,k,h,b,cs,P){
 const ST={open:["Noch nicht begonnen","s-open"],in_progress:["In Bearbeitung","s-prog"],feedback:["Rückmeldung","s-fb"],done:["Erledigt","s-done"],cancelled:["Gestoppt","s-stop"]};
 const sh=(s,n)=>{const x=new Date(s+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 // Lage: Lücke pro Tag, was Budget davon schließen kann (Stufenregel +15 % alle 3 Tage), Rest
-function luecke(n,p,k,b,P,d){
+function luecke(n,p,k,b,P,d,cs){
  if(!P||!p||!p.plan||!P.tageVergangen)return null;
  const rt=Math.max(1,P.tageImMonat-P.tageVergangen),istTag=p.ist/P.tageVergangen,noetig=Math.max(0,(p.plan-p.ist)/rt),lt=noetig-istTag;
  const spendTag=b.ist/P.tageVergangen,q=k.quoteShop14,R=d.regeln||{},step=R.schrittProzent?R.schrittProzent/100:0.15,alle=R.schrittTage||3;
  let budgetTag=0,sMax=null,tageBisMax=null,grund=null;
  if(lt<=0)grund="keine Lücke";
  else if(k.stufe1!=="mehr"||!q)grund=k.stufe1==="halten"?"Kategorie zu teuer zum Hochfahren – Budget schließt nichts":k.stufe1==="weniger"?"Werbung kostet mehr als sie verdient – Budget schließt nichts":"keine eigene Werbung – Budget schließt nichts";
+ else if(cs&&!cs.some(c=>c.status==="Hoch"))grund="Keine Kampagne kann gerade hoch – erst neue Anzeigen, dann Budget";
  else{sMax=noetig*k.erlaubt;let s=spendTag,sum=0;for(let t=1;t<=rt;t++){if(t%alle===0&&s<sMax){s=Math.min(sMax,s*(1+step));if(s>=sMax&&tageBisMax==null)tageBisMax=t}sum+=s-spendTag}
   budgetTag=Math.max(0,Math.min(lt,sum/rt/(q*2)));if(sMax<=spendTag)grund="Werbung läuft schon am erlaubten Maximum"}
  return {rt,istTag,noetig,lt,spendTag,sMax,tageBisMax,budgetTag,rest:Math.max(0,lt-budgetTag),grund};
@@ -217,7 +218,7 @@ function statusChip(m,today){const late=m.faellig&&m.faellig<today&&m.status!=="
  return late?`<span class="sp s-late">Überfällig seit ${dt(m.faellig)}</span>`:st?`<span class="sp ${st[1]}">${st[0]}</span>`:m.aufgabe_id?`<span class="sp s-open">Status folgt</span>`:`<span class="sp s-open">nicht angelegt</span>`}
 function wirkTxt(w){if(!w)return"–";if(w.wartet)return`misst ab ${dt(w.wartet)}`;const a=w.diff==null?null:w.diff>=0.1?"gruen":w.diff>-0.05?"gelb":"rot";return`${a?`<span class="amp ${a}"></span> `:""}${eur(w.vor)} → ${eur(w.nach)} / Tag (${w.diff==null?"–":(w.diff>=0?"+":"")+pct(w.diff)})`}
 function lueckenBlock(d,n,p,k,h,b,cs,P){
- const L=luecke(n,p,k,b,P,d);if(!L||L.lt<=0)return"";
+ const L=luecke(n,p,k,b,P,d,cs);if(!L||L.lt<=0)return"";
  const M=massnahmen(d,n),today=d.heute,done=new Set(M.map(m=>m.vorschlag).filter(Boolean)),V=vorschlaege(n,p,k,h,L,cs,P);
  let o=`<div class=blk><b class=t>Lücken-Plan · ${esc(n)}</b><div class=grid>${[
   ["Nötig pro Tag",eur(L.noetig),`für den Plan in den restlichen ${L.rt} Tagen`],
@@ -235,7 +236,7 @@ function renderWeekly(d){
  const K={};for(const k of d.kategorien)K[k.name]=k;const H=d.hebel||{kategorien:{}};
  document.getElementById("weeklyStand").textContent=P.monat+" · Tag "+P.tageVergangen+" von "+P.tageImMonat;
  const rows=P.kategorien.filter(p=>p.kategorie!=="Allgemein"&&p.kategorie!=="Ohne Sevio-Kategorie"&&(p.ampel==="rot"||p.ampel==="gelb")).map(p=>{
-  const n=p.kategorie,k=K[n]||{},cs=d.kampagnen.filter(c=>c.kategorien&&c.kategorien[n]),L=luecke(n,p,k,bud(n),P,d);
+  const n=p.kategorie,k=K[n]||{},cs=d.kampagnen.filter(c=>c.kategorien&&c.kategorien[n]),L=luecke(n,p,k,bud(n),P,d,cs);
   const M=massnahmen(d,n),V=L?vorschlaege(n,p,k,H.kategorien[n],L,cs,P):[],done=new Set(M.map(m=>m.vorschlag).filter(Boolean));
   const late=M.filter(m=>m.faellig&&m.faellig<d.heute&&m.status!=="done"&&m.status!=="cancelled").length,erl=M.filter(m=>m.status==="done").length,arb=M.filter(m=>m.status==="in_progress"||m.status==="feedback").length;
   const lw=M.filter(m=>m.erledigtAm).sort((a,b)=>b.erledigtAm.localeCompare(a.erledigtAm))[0],nx=V.find(x=>!done.has(x.key));

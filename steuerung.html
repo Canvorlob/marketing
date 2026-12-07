@@ -166,8 +166,9 @@ function renderKat(d){
  const pl={};if(P)for(const k of P.kategorien)pl[k.kategorie]=k;
  const MS=(d.monatSpend||{}).kategorien||{};
  const totBudget=P?P.gesamt.plan*d.regeln.shopQuote:null,totIst=Object.values(MS).reduce((a,m)=>a+m.meta+m.google,0),totPlan=P?P.gesamt.plan:0;
- window.bud=n=>{const m=MS[n]||{meta:0,google:0},ist=m.meta+m.google,p=pl[n],k=K[n],budget=p&&k&&k.erlaubt?p.plan*k.erlaubt:null,f=P&&P.tageVergangen?P.tageVergangen/P.tageImMonat:null;
-  return {anteilBudget:budget!=null&&totBudget?budget/totBudget:null,anteilIst:totIst?ist/totIst:null,anteilUmsatz:p&&totPlan?p.plan/totPlan:null,meta:m.meta,google:m.google,ist,budget,soll:budget!=null&&f!=null?budget*f:null,hoch:f?ist/f:null}};
+ const allgM=MS["Allgemein"]?MS["Allgemein"].meta+MS["Allgemein"].google:0,istSum=P?P.kategorien.filter(x=>x.kategorie!=="Allgemein").reduce((a,x)=>a+(x.ist||0),0):0;
+ window.bud=n=>{const m=MS[n]||{meta:0,google:0},direkt=m.meta+m.google,p=pl[n],k=K[n],allgAnt=n!=="Allgemein"&&p&&istSum?allgM*(p.ist||0)/istSum:0,ist=direkt+allgAnt,budget=p&&k&&k.erlaubt?p.plan*k.erlaubt:null,f=P&&P.tageVergangen?P.tageVergangen/P.tageImMonat:null;
+  return {anteilBudget:budget!=null&&totBudget?budget/totBudget:null,anteilIst:totIst?ist/totIst:null,anteilUmsatz:p&&totPlan?p.plan/totPlan:null,meta:m.meta,google:m.google,direkt,allgAnt,ist,budget,soll:budget!=null&&f!=null?budget*f:null,hoch:f?ist/f:null}};
  if(P)document.getElementById("katMonat").textContent=P.monat+" · Tag "+P.tageVergangen+" von "+P.tageImMonat;
  const rank=a=>({rot:0,gelb:1,gruen:2}[a]??3);
  const names=[...new Set([...Object.keys(pl),...d.kategorien.map(k=>k.name)])].filter(n=>n!=="Ohne Sevio-Kategorie"&&(n==="Allgemein"||(pl[n]&&(pl[n].plan>0||pl[n].ist>0))||(K[n]&&K[n].spend14>0)));
@@ -192,7 +193,15 @@ function renderKat(d){
  const plRow0=plRow;plRow=(name,sp,um,kf,ok)=>plRow0(name,sp,um,kf,ok).replace(`<td class=l><b>${name}</b></td>`,`<td class=l><b>${name}</b>${next===name?' <span class="chip2 ok" style="margin:0 0 0 6px">nächster Euro</span>':""}</td>`);
  o+=`<div class=blk><b class=t>Plattformen · ${esc(P?P.monat:"")} · 1. bis gestern</b><div class=tw><table><tr><th class=l>Plattform</th><th>Werbung</th><th>Anteil</th><th>Käufe</th><th>Umsatz laut Plattform</th><th>Quote</th><th class=l>Einordnung (erlaubt ${pct(k.erlaubt)}, Gewinnschwelle ${pct(k.gewinnschwelle)})</th></tr>${plRow("Meta",ms.meta||0,ms.metaUmsatz||0,ms.metaKaeufe,1)}${plRow("Google",ms.google||0,ms.googleUmsatz||0,ms.googleKaeufe,1)}${plRow("Pinterest",0,0,0,0)}${plRow("TikTok",0,0,0,0)}</table></div><div style="font-size:13px;margin-top:6px">${next?`<b>Zusätzliches Budget zuerst auf ${next}</b> – beste Quote unter der erlaubten ${pct(k.erlaubt)}.`:(ms.meta||ms.google)?`<b>Keine Plattform effizient genug</b> – erst Creatives oder Angebot verbessern, dann Budget erhöhen.`:""}${P&&P.tageVergangen<7?' <span style="color:var(--mut)">(erst '+P.tageVergangen+' Tage – Google meldet Käufe verzögert)</span>':""}</div></div>`;
  const b=bud(n),bA=b.budget&&b.hoch!=null?(b.hoch<=b.budget?"gruen":b.hoch<=b.budget*1.1?"gelb":"rot"):null;
- o+=`<div class=blk><b class=t>Budget ${esc(P?P.monat:"")} · 1. bis gestern</b><div class=grid>${[["Anteil am Werbebudget",pct(b.anteilBudget),`Anteil am Umsatz-Plan: ${pct(b.anteilUmsatz)}`],["Anteil an der Werbung bisher",pct(b.anteilIst),"aller Werbung seit 1. – Allgemein (Sale, Startseite) zählt mit"],["Budget Monat",eur(b.budget),`höchstens ${pct(k.erlaubt)} vom Kategorie-Umsatz`],["Schon weg",eur(b.ist),`Meta ${eur(b.meta)} · Google ${eur(b.google)}`],["Soll bis gestern",eur(b.soll),b.soll?`${b.ist>b.soll?"über":"unter"} Plan: ${eur(Math.abs(b.ist-b.soll))}`:""],["Noch übrig",eur(b.budget!=null?b.budget-b.ist:null),P&&b.budget!=null?`<b style="font-size:14px;color:var(--dark)">${eur(Math.max(0,b.budget-b.ist)/Math.max(1,P.tageImMonat-P.tageVergangen))} / Tag</b> für ${P.tageImMonat-P.tageVergangen} Tage`:""],["Hochrechnung Ausgaben",(bA?`<span class="amp ${bA}"></span> `:"")+eur(b.hoch),"bei gleichem Tempo bis Monatsende"] ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
+ { const rt=P?P.tageImMonat-P.tageVergangen:0, rest=b.budget!=null?Math.max(0,b.budget-b.ist):null, proTagBisher=P&&P.tageVergangen?b.ist/P.tageVergangen:null, proTagPlan=b.budget!=null&&P?b.budget/P.tageImMonat:null;
+ o+=`<div class=blk><b class=t>Budget ${esc(P?P.monat:"")} · Stand 1. bis gestern</b><div class=grid>${[
+  ["Umsatz-Plan",eur(p?.plan),`${pct(b.anteilUmsatz)} vom Shop-Plan`],
+  ["Werbebudget Monat",eur(b.budget),`${pct(b.anteilBudget)} vom Shop-Budget · ${pct(k.erlaubt)} vom Umsatz`],
+  ["Schon weg",eur(b.ist),`direkt ${eur(b.direkt)} (Meta ${eur(b.meta)} · Google ${eur(b.google)}) + Anteil „Allgemein“ ${eur(b.allgAnt)}`],
+  ["Noch übrig",eur(rest),rest!=null?`<b style="font-size:15px;color:var(--dark)">${eur(rest/Math.max(1,rt))} / Tag</b> für die restlichen ${rt} Tage`:""],
+  ["Tempo",proTagBisher!=null?eur(proTagBisher)+" / Tag":"–",proTagPlan!=null?`bisher ausgegeben · geplant ${eur(proTagPlan)} / Tag (${proTagBisher>proTagPlan?"drüber":"drunter"})`:""],
+  ["Hochrechnung Ausgaben",(bA?`<span class="amp ${bA}"></span> `:"")+eur(b.hoch),"bei gleichem Tempo bis Monatsende"]
+ ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`; }
  o+=`<div class=blk><b class=t>Kampagnen</b><div class=d style="font-size:12.5px;color:var(--mut)">${camps(n).length} Kampagnen/Anzeigengruppen dieser Kategorie – siehe Liste „Kampagnen“ darunter (gefiltert). <a href="#" onclick="KAT=null;render();return false">Filter aufheben</a></div></div>`;
  el.innerHTML=o;
 }

@@ -124,7 +124,7 @@ export interface InsightsPayload {
   timezone: string | null;
   timezone_is_europe_berlin: boolean;
   currency: string | null;
-  attribution: "7d_click";
+  attribution: "unified";
   graph_version: typeof GRAPH_VERSION;
   previous: { since: string; until: string };
   cached: boolean;
@@ -212,7 +212,7 @@ export function readClickWindow(list: GraphAction[] | undefined): number {
   for (const type of PURCHASE_TYPES) {
     const hit = list.find((action) => action.action_type === type);
     if (!hit) continue;
-    return finite(hit["7d_click"]);
+    return finite(hit.value ?? hit["7d_click"]);
   }
   return 0;
 }
@@ -361,7 +361,7 @@ export async function handleMetaInsights(
       timezone,
       timezone_is_europe_berlin: timezone === "Europe/Berlin",
       currency: text(accountBody.currency),
-      attribution: "7d_click",
+      attribution: "unified",
       graph_version: GRAPH_VERSION,
       previous: prior,
       cached: false,
@@ -426,7 +426,7 @@ async function readCache(
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as InsightsPayload;
-    if (parsed.graph_version !== GRAPH_VERSION || parsed.attribution !== "7d_click" || !parsed.generated_at) return null;
+    if (parsed.graph_version !== GRAPH_VERSION || parsed.attribution !== "unified" || !parsed.generated_at) return null;
     const age = now() - Date.parse(parsed.generated_at);
     const stale = !Number.isFinite(age) || age < 0 || age > CACHE_TTL_SEC * 1000;
     if (stale && !allowStale) return null;
@@ -459,8 +459,8 @@ function insightsUrl(accountId: string, level: InsightLevel, since: string, unti
     level,
     fields,
     time_range: JSON.stringify({ since, until }),
-    action_attribution_windows: JSON.stringify(["7d_click"]),
-    use_unified_attribution_setting: "false",
+    // Can 07.12.2026: gleiche Zählweise wie im Werbeanzeigenmanager (Attributionseinstellung der Anzeigengruppe, i. d. R. 7 T Klick + 1 T Ansicht)
+    use_unified_attribution_setting: "true",
     limit: "500",
   });
   return `https://graph.facebook.com/${GRAPH_VERSION}/act_${accountId}/insights?${params.toString()}`;

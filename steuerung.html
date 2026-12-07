@@ -234,7 +234,7 @@ function recalc(){const b=document.getElementById("recalc");b.disabled=true;b.te
  fetch(URL_STEU+"?recalc=1").then(r=>r.json()).then(j=>{if(j.ok)location.reload();else{b.textContent=j.info||"Fehler";b.disabled=false}}).catch(e=>{b.textContent="Fehler: "+e.message;b.disabled=false})}
 function render(){
  const d=D,s=d.shop;
- document.getElementById("stand").innerHTML=`Bewertung (laufender Monat) ${dt(d.zeitraum.since)} – ${dt(d.zeitraum.until)} · berechnet ${new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · Meta + Google · Meta-Faktor ${num(d.regeln.metaFaktor)} <span class="pill ann">Annahme bis Lift-Test Januar</span> · Google-Faktor ${num(d.regeln.googleFaktor)} <span class="pill ann">Annahme</span>`;
+ document.getElementById("stand").innerHTML=`Bewertung (laufender Monat) ${dt(d.zeitraum.since)} – ${dt(d.zeitraum.until)} · berechnet ${new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · Meta + Google · Meta: Zählweise wie im Werbeanzeigenmanager (Klick + Ansicht) <span class=pill style="background:#fbeed6;color:#8a5a12">bis Lift-Test Januar</span> · Google-Faktor ${num(d.regeln.googleFaktor)} <span class="pill ann">Annahme</span>`;
  document.getElementById("src").textContent="Meta (7 Tage Klick), Google Ads (Googles Zuordnung), Shopify-Bestellungen, Sevio-Kategorien";
 
  // Heute zu tun

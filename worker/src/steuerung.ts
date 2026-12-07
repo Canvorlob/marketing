@@ -95,7 +95,7 @@ const SHOP = "https://7oclock.de";
 // ---- Regelwerk-Parameter (Änderungen nur mit Freigabe von Can) ----
 export const RULES = {
   shopQuote: 0.25,          // Marketingquote Shop
-  metaFaktor: 1.3,          // Annahme bis Lift-Test Januar 2027
+  metaFaktor: 1, // seit 07.12.2026 Werbeanzeigenmanager-Zählweise (Klick + Ansicht) – Faktor 1,3 entfällt bis zum Lift-Test          // Annahme bis Lift-Test Januar 2027
   googleFaktor: 1.0,        // Annahme: Google-Umsatz wie gemeldet (eigene Zuordnung von Google)
   // Markensuche bleibt außen vor (Regelwerk 6). Nur echte Brand-SEARCH-Kampagnen; "Brand-Shopping" ist
   // laut Suchbegriffen zu ~90 % allgemeines Shopping und wird mitgesteuert (Can, 30.11.2026).

@@ -132,7 +132,8 @@ export const RULES = {
   sperreTage: 3, // Google
   sperreTageMeta: 2,
   wachstumMaxZusatzQuote: 0.4, // Kategorie über Plan + Shop unter 25 %: wachsen, solange der zusätzliche Euro unter 40 % Quote bleibt (Can, 07.12.2026)
-  wachstumAbErreichung: 1.0, // Meta: alle 2 Tage anpassen (Can, 07.12.2026)
+  wachstumAbErreichung: 1.0,
+  ohneKaufFaktor: 3, // Startphase: Runter, wenn 0 Käufe bei ≥ 3 × übliche Kosten pro Kauf (Kategorie/Plattform) // Meta: alle 2 Tage anpassen (Can, 07.12.2026)
   anpassungstage: [1, 3, 5], // Mo, Mi, Fr
   notbremseCent: 0.25,
   planGruen: 0.95,          // Ampel Plan/Ist (Hochrechnung): grün ab 95 %
@@ -754,7 +755,11 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const x = p.x, quote = p.quote, k0 = kat[p.hauptKat] ?? allg, s1 = k0?.stufe1 ?? null;
     let status: "Hoch" | "Halten" | "Runter" | "Lernen", grund: string;
     if (x.kaeufe < RULES.minKaeufeStart) {
-      if (x.spend >= RULES.runterAbSpend && (quote == null || quote > p.schwelle)) { status = "Runter"; grund = `klarer Verlust: ${eur(x.spend)} Spend, ${Math.round(x.kaeufe)} Käufe${quote != null ? `, Quote ${pct(quote)} über Gewinnschwelle ${pct(p.schwelle)}` : ""}`; }
+      // Kein Kauf, obwohl schon das 3-Fache der üblichen Kosten pro Kauf (Kategorie + Plattform) ausgegeben ist → Runter (Can, 07.12.2026)
+      const pa = platAgg[p.hauptKat]?.[x.kanal], cpa = pa && pa.kaeufe >= RULES.minKaeufeStart ? pa.spend / pa.kaeufe : null;
+      const grenzeOhneKauf = cpa != null ? Math.min(RULES.runterAbSpend, cpa * RULES.ohneKaufFaktor) : RULES.runterAbSpend;
+      if (x.kaeufe < 1 && x.spend >= grenzeOhneKauf) { status = "Runter"; grund = `kein Kauf bei ${eur(x.spend)} Spend – mehr als das ${RULES.ohneKaufFaktor}-Fache der üblichen Kosten pro Kauf in ${p.hauptKat} (${cpa != null ? eur(cpa) : "–"}) · pausieren oder Creative tauschen`; }
+      else if (x.spend >= RULES.runterAbSpend && (quote == null || quote > p.schwelle)) { status = "Runter"; grund = `klarer Verlust: ${eur(x.spend)} Spend, ${Math.round(x.kaeufe)} Käufe${quote != null ? `, Quote ${pct(quote)} über Gewinnschwelle ${pct(p.schwelle)}` : ""}`; }
       else { status = "Lernen"; grund = `Startphase – ${Math.round(x.kaeufe)} Käufe seit ${since.slice(8, 10)}.${since.slice(5, 7)}. (ab ${RULES.minKaeufeStart} wird bewertet)${x.alter != null && x.alter < RULES.minAlterTage ? ` · neu, ${x.alter} Tage alt` : ""}`; }
     } else if (quote == null || quote > p.schwelle) { status = "Runter"; grund = `Quote ${quote == null ? "–" : pct(quote)} über Gewinnschwelle ${pct(p.schwelle)} – verliert Geld`; }
     else {

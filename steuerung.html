@@ -264,7 +264,7 @@ function render(){
  document.getElementById("bremse").innerHTML=s.aktion?`<div class="banner info">Aktion „${esc(s.aktion.name)}“ läuft (${esc(s.aktion.von)} – ${esc(s.aktion.bis)}): Notbremse ist ausgesetzt.</div>`
   :s.notbremse?`<div class="banner bad">Notbremse aktiv: Zusätzlicher Umsatz kostet zu viel zusätzliche Werbung. Alle Erhöhungen sind gestoppt, Kürzungen laufen weiter.</div>`
   :`<div class="banner ok">Notbremse aus: Erhöhungen sind erlaubt.</div>`;
- if(s.googleMarkeKampagnen&&s.googleMarkeKampagnen.length)document.getElementById("bremse").innerHTML+=`<div class="banner info">Außen vor (Google-Markensuche, ${eur(s.googleMarke14)} in 14 Tagen): ${s.googleMarkeKampagnen.map(k=>esc(k.name)).join(" · ")}</div>`;
+ if(s.googleMarkeKampagnen&&s.googleMarkeKampagnen.length)document.getElementById("bremse").innerHTML+=`<div class="banner info">Außen vor (Google-Markensuche, ${eur(s.googleMarke14)} im Bewertungszeitraum): ${s.googleMarkeKampagnen.map(k=>esc(k.name)).join(" · ")}</div>`;
 
 
  // Kategorie-Ansichten

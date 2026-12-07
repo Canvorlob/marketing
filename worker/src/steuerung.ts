@@ -273,17 +273,6 @@ export async function refreshAdLinks(env: Env): Promise<{ anzeigen: number; mitL
   for (const l of new Set(Object.values(links))) await categoryOfLink(env, l, map);
   lookupBudget = Infinity;
   await env.KV.put(KV_LINKMAP, JSON.stringify(map), { expirationTtl: LINK_TTL });
-  // Anzeigen auf ausverkaufte Produkte markieren (nur Hinweis, ändert keine Empfehlung)
-  const adHandle: Record<string, string> = {};
-  for (const [id, link] of Object.entries(adLink)) { const h = handleFromLink(link as string); if (h.kind === "product" && h.handle) adHandle[id] = h.handle.toLowerCase(); }
-  const soldOut = await soldOutHandles(env, Object.values(adHandle)).catch(() => new Set<string>());
-  const adSoldOut: Record<string, string> = {};
-  for (const [id, h] of Object.entries(adHandle)) if (soldOut.has(h)) adSoldOut[id] = h;
-  const zielAus: Record<string, { produkt: string; spend: number }[]> = {};
-  for (const a of (ins.levels.ad?.rows ?? []) as any[]) {
-    const h = adSoldOut[a.ad_id]; if (!h || !(a.spend > 0)) continue;
-    for (const key of [a.campaign_id, a.adset_id].filter(Boolean)) { const l = (zielAus[key] ??= []); const e = l.find((x) => x.produkt === h); if (e) e.spend += a.spend; else l.push({ produkt: h, spend: a.spend }); }
-  }
   const offen = [...new Set(Object.values(links))].filter((l) => { const h = handleFromLink(l); return (h.kind === "product" || h.kind === "collection") && !map[`${h.kind}:${h.handle}`]; }).length;
   return { anzeigen: ids.size, mitLink: Object.values(links).filter(Boolean).length, neuAufgeloest: Object.keys(map).length - vorher, offen, fehler };
 }
@@ -510,6 +499,17 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     adCat[id] = kat[c] ? c : ALLGEMEIN; // Kategorie ohne nennenswerten Umsatz → Allgemein
   }
   await env.KV.put(KV_LINKMAP, JSON.stringify(map), { expirationTtl: LINK_TTL });
+  // Anzeigen auf ausverkaufte Produkte markieren (nur Hinweis, ändert keine Empfehlung)
+  const adHandle: Record<string, string> = {};
+  for (const [id, link] of Object.entries(adLink)) { const h = handleFromLink(link as string); if (h.kind === "product" && h.handle) adHandle[id] = h.handle.toLowerCase(); }
+  const soldOut = await soldOutHandles(env, Object.values(adHandle)).catch(() => new Set<string>());
+  const adSoldOut: Record<string, string> = {};
+  for (const [id, h] of Object.entries(adHandle)) if (soldOut.has(h)) adSoldOut[id] = h;
+  const zielAus: Record<string, { produkt: string; spend: number }[]> = {};
+  for (const a of (ins.levels.ad?.rows ?? []) as any[]) {
+    const h = adSoldOut[a.ad_id]; if (!h || !(a.spend > 0)) continue;
+    for (const key of [a.campaign_id, a.adset_id].filter(Boolean)) { const l = (zielAus[key] ??= []); const e = l.find((x) => x.produkt === h); if (e) e.spend += a.spend; else l.push({ produkt: h, spend: a.spend }); }
+  }
 
   // ---- 3) Google laden (Markensuche bleibt außen vor)
   let goog: Awaited<ReturnType<typeof loadGoogle>> | null = null;

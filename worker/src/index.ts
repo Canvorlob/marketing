@@ -57,6 +57,12 @@ async function handleSteuerung(request: Request, env: Env, ctx: ExecutionContext
     try { return new Response(JSON.stringify(await anteile(env as any, internal(env, ctx), a, b)), { headers: STEU_HEADERS }); }
     catch (e) { return new Response(JSON.stringify({ error: String((e as Error)?.message ?? e) }), { status: 500, headers: STEU_HEADERS }); }
   }
+  if (url.searchParams.get("acts") === "1") {
+    // Diagnose: letzte Budget-/Statusänderungen aus Meta (für die 3-Tage-Sperre)
+    const j = await internal(env, ctx)("/meta/activities.json?fresh=1").catch((e) => ({ error: String(e) }));
+    const ch = (j?.changes ?? []) as any[];
+    return new Response(JSON.stringify({ since: j?.since, until: j?.until, stale: j?.stale, error: j?.error, anzahl: ch.length, neueste: [...ch].sort((a, b) => String(b.changed_at).localeCompare(String(a.changed_at))).slice(0, 8) }), { headers: STEU_HEADERS });
+  }
   if (url.searchParams.get("links") === "1") {
     const r = await refreshAdLinks(env as any);
     return new Response(JSON.stringify(r), { headers: STEU_HEADERS });

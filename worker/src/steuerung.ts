@@ -529,7 +529,15 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const adRows: any[] = ins.levels.ad?.rows ?? [];
   const adsetRows: any[] = ins.levels.adset?.rows ?? [];
   const lastChange: Record<string, string> = {};
-  for (const ch of acts?.changes ?? []) if (!lastChange[ch.campaign_id] || ch.changed_at > lastChange[ch.campaign_id]) lastChange[ch.campaign_id] = ch.changed_at;
+  // 2-Tage-Sperre nur für Budgetänderungen: Kampagnen-Budget sperrt die Kampagne, Anzeigengruppen-Budget nur diese Anzeigengruppe.
+  // Status-Änderungen (z. B. eine Anzeige pausiert) sperren nichts. Alte Einträge ohne Art zählen wie bisher auf die Kampagne.
+  const setLC = (k: string, t: string) => { if (!lastChange[k] || t > lastChange[k]) lastChange[k] = t; };
+  for (const ch of (acts?.changes ?? []) as any[]) {
+    if (ch.kind === "status") continue;
+    if (ch.kind === "budget" && ch.level === "adset" && ch.object_id) setLC("as:" + ch.object_id, ch.changed_at);
+    else if (ch.kind === "budget" && ch.level === "ad") continue;
+    else setLC(ch.campaign_id, ch.changed_at);
+  }
   for (const [id, t] of Object.entries(goog?.lastChange ?? {})) lastChange["g:" + id] = t;
   const halten: Record<string, string> = JSON.parse((await env.KV.get(KV_HALTEN)) ?? "{}");
   const neuHalten: Record<string, string> = {};
@@ -774,7 +782,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       } else { status = "Halten"; grund = `keine Kategorie-Bewertung möglich · Quote ${pct(quote)}`; }
     }
     if (status === "Hoch" && notbremse) { status = "Halten"; grund += " · Notbremse aktiv: keine Erhöhungen"; }
-    const changed = lastChange[x.key] ?? (x.sperrKey ? lastChange[x.sperrKey] : null) ?? null;
+    const changed = lastChange[x.key] ?? null; // Anzeigengruppen nur über ihre eigene Budgetänderung (nicht über Geschwister in derselben Kampagne)
     const gesperrtBis = changed ? shift(changed.slice(0, 10), x.kanal === "Meta" ? RULES.sperreTageMeta : RULES.sperreTage) : null;
     const gesperrt = !!(gesperrtBis && gesperrtBis > today);
     const schritt = status === "Hoch" ? RULES.schritt : status === "Runter" ? -RULES.schritt : 0;

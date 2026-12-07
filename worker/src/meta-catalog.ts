@@ -88,6 +88,9 @@ interface AdNode {
 export interface ActivityChange {
   campaign_id: string;
   changed_at: string;
+  object_id?: string;
+  level?: "campaign" | "adset" | "ad";
+  kind?: "budget" | "status" | null;
 }
 
 export interface CatalogAd {
@@ -107,7 +110,7 @@ export async function handleActivities(request: Request, env: MetaEnv, now: () =
   const account = accountOf(env);
   if (account instanceof Response) return account;
   const fresh = new URL(request.url).searchParams.get("fresh") === "1";
-  const key = `mact:v3:${range.since}:${range.until}`;
+  const key = `mact:v4:${range.since}:${range.until}`;
   const stored = await readActivityCache(env, key);
   const known = await readMetaUsage(env, now());
   // Ohne bekannten Verbrauch nur bei ausdrücklich frischer Anfrage abrufen (Steuerung braucht heutige Budgetänderungen)
@@ -123,6 +126,8 @@ export async function handleActivities(request: Request, env: MetaEnv, now: () =
   try {
     const budget = await graphPages<Activity>(account.token, activitiesUrl(account.id, "BUDGET", range.since, range.until), usage, 0);
     const status = await graphPages<Activity>(account.token, activitiesUrl(account.id, "STATUS", range.since, range.until), usage, 0);
+    for (const e of budget) (e as any)._kind = "budget";
+    for (const e of status) (e as any)._kind = "status";
     const changes = await toChanges(account.token, account.id, [...budget, ...status], range.since, range.until, usage);
     const body = { since: range.since, until: range.until, changes, cached_at: new Date(now()).toISOString() };
     await writeCache(env, key, JSON.stringify(body), ACTIVITY_KEEP_SEC);
@@ -233,7 +238,7 @@ async function toChanges(token: string, accountId: string, events: Activity[], s
       || (level === "adset" ? adsetCampaigns.get(event.object_id as string) : null)
       || (level === "ad" ? adCampaigns.get(event.object_id as string) : null);
     if (!campaignId || !event.event_time) continue;
-    changes.push({ campaign_id: campaignId, changed_at: event.event_time });
+    changes.push({ campaign_id: campaignId, changed_at: event.event_time, object_id: event.object_id as string, level, kind: (event as any)._kind ?? null } as ActivityChange);
   }
   changes.sort((a, b) => a.changed_at.localeCompare(b.changed_at) || a.campaign_id.localeCompare(b.campaign_id));
   return changes;

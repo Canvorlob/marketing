@@ -61,7 +61,7 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 .lpHead{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
 .lpBig .nm{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.lpBig .v{font-size:28px;font-weight:800;color:#a13a22}.lpBig .d,.lpBar .d{font-size:12px;color:var(--mut);margin-top:4px}
 .lpBar .bar{display:flex;height:34px;border-radius:8px;overflow:hidden;font-size:12.5px;font-weight:700}.lpBar .bb{background:#e6f2ea;color:#1e6b3f;display:flex;align-items:center;padding:0 10px;white-space:nowrap}.lpBar .br{background:#f6e7e2;color:#a13a22;display:flex;align-items:center;padding:0 10px;white-space:nowrap}
-#lpSec .g{color:var(--mut)}
+.g{color:var(--mut)}
 .lpT td{vertical-align:top;padding-top:10px;padding-bottom:10px}.lpT tr.vsr td{background:#fcfbf8}.s-vs{background:#fff;border:1px dashed #c9c2b4;color:#6b665c}
 @media(max-width:700px){.lpHead{grid-template-columns:1fr}}
 </style></head><body><div class=wrap>
@@ -69,6 +69,7 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 <h1>Steuerung <span class="pill">nach Regelwerk</span></h1>
 <div class=sub><span id=stand>Lade …</span> <button id=recalc onclick="recalc()" style="margin-left:8px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer">Jetzt neu rechnen</button></div>
 <div id=err class="banner bad"></div>
+<div id=heute></div>
 
 
 <div class=sec>
@@ -246,7 +247,7 @@ function lueckenBlock(d,n,p,k,h,b,cs,P){
  </div>`;
  o+=`<div class=tw style="margin-top:12px"><table class=lpT><tr><th class=l style="width:34%">Maßnahme</th><th class=l>Wer</th><th>Bringt / Tag</th><th class=l>Status</th><th class=l>Wirkung</th></tr>`+rows.map(({v,m})=>{
   const titel=m?m.titel:v.key==="budget"?`Budget erhöhen · ${hoch.length} Kampagne${hoch.length===1?"":"n"} mit „Hoch“`:v.titel;
-  const sub=v&&v.key==="budget"?hoch.map(c=>`${kurz(c.name)} ${eur(c.budgetTag)}${c.gesperrtBis?"":` → ${eur(c.budgetNeu)}`}`).join(" · "):v?v.warum:"";
+  const sub=v&&v.key==="budget"?hoch.map(c=>`${kurz(c.name)} ${eur(c.budgetTag)}${c.gesperrtBis?"":c.jetztUmsetzen?` → ${eur(c.budgetNeu)} heute`:` → ${eur(c.budgetNeu)} am ${dt(d.shop.naechsterAnpassungstag)}`}`).join(" · "):v?v.warum:"";
   const bringt=v&&v.key==="budget"?eur(L.budgetTag):"–";
   const geaendert=v&&v.key==="budget"?hoch.filter(c=>c.gesperrtBis).map(c=>c.letzteAenderung).sort().pop():null;
   const st=!m&&geaendert?`<span class="sp s-done">Umgesetzt ${dt(geaendert.slice(0,10))}</span> <span class=g>nächster Schritt ab ${dt(L.naechsterSchritt)}</span>`:m?statusChip(m,today)+(m.faellig?` <span class=g>fällig ${dt(m.faellig)}</span>`:"")+(m.aufgabe_id?` <a href="https://sev-io.lovable.app/aufgaben?task=${encodeURIComponent(m.aufgabe_id)}" target=_blank>↗</a>`:""):`<span class="sp s-vs">Vorschlag</span>`;
@@ -367,6 +368,11 @@ function render(){
  if(s.googleMarkeKampagnen&&s.googleMarkeKampagnen.length)document.getElementById("bremse").innerHTML+=`<div class="banner info">Außen vor (Google-Markensuche, ${eur(s.googleMarke14)} im Bewertungszeitraum): ${s.googleMarkeKampagnen.map(k=>esc(k.name)).join(" · ")}</div>`;
 
 
+ // Anpassungstag: klar sagen, ob heute Budgets geändert werden
+ { const jetzt=d.kampagnen.filter(k=>k.jetztUmsetzen),ges=d.kampagnen.filter(k=>k.gesperrtBis&&(k.status==="Hoch"||k.status==="Runter"));
+  document.getElementById("heute").innerHTML=s.istAnpassungstag
+   ?`<div class="banner ok" style="font-size:15px"><b>Heute ist Anpassungstag.</b> ${jetzt.length?`${jetzt.length} Kampagne${jetzt.length===1?"":"n"} jetzt anpassen (Spalte „Budget/Tag“, fett).`:"Heute ist keine Anpassung fällig."}${ges.length?` ${ges.length} mit Empfehlung sind noch gesperrt – nicht anfassen.`:""} Meta: höchstens alle ${d.regeln.sperreTageMeta||2} Tage, Google alle ${d.regeln.sperreTage} Tage.</div>`
+   :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – keine Budgets ändern.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>. Angepasst wird Mo, Mi und Fr.</div>`; }
  // Kategorie-Ansichten
  renderKat(d);
  renderWeekly(d);
@@ -381,7 +387,7 @@ function render(){
    if(k.gesperrtBis)why+=` · <b>gesperrt bis ${dt(k.gesperrtBis)}</b> (letzte Änderung ${dt(k.letzteAenderung.slice(0,10))})`;
    if(k.haltenTage!=null)why+=` · Warnung seit ${k.haltenTage} Tag${k.haltenTage===1?"":"en"} (max. ${d.regeln.haltenMaxTage})`;
    const qc=k.quote==null?"":k.quote<k.erlaubt?"color:var(--green)":k.quote<=k.gewinnschwelle?"color:var(--amber)":"color:var(--red)";
-   return `<tr><td class=l><span class="st ${k.status}">${k.status}</span></td><td class=l>${esc(k.kanal||"Meta")}</td><td class=l>${nm(k)}</td><td class=l>${esc(k.kategorie)}${mix}</td><td>${eur(k.spend)}</td><td>${k.kaeufe}</td><td style="${qc};font-weight:700">${pct(k.quote)}</td><td>${pct(k.erlaubt)}</td><td>${pct(k.gewinnschwelle)}</td><td>${eur(k.budgetTag)}${k.budgetNeu?` → <b>${eur(k.budgetNeu)}</b>`:""}</td><td class=w>${why}</td></tr>`;
+   return `<tr><td class=l><span class="st ${k.status}">${k.status}</span></td><td class=l>${esc(k.kanal||"Meta")}</td><td class=l>${nm(k)}</td><td class=l>${esc(k.kategorie)}${mix}</td><td>${eur(k.spend)}</td><td>${k.kaeufe}</td><td style="${qc};font-weight:700">${pct(k.quote)}</td><td>${pct(k.erlaubt)}</td><td>${pct(k.gewinnschwelle)}</td><td>${eur(k.budgetTag)}${!k.budgetNeu?"":k.jetztUmsetzen?` → <b>${eur(k.budgetNeu)}</b>`:k.gesperrtBis?` <span class=g style="font-size:11.5px">gesperrt bis ${dt(k.gesperrtBis)}</span>`:` <span class=g style="font-size:11.5px">→ ${eur(k.budgetNeu)} am ${dt(d.shop.naechsterAnpassungstag)}</span>`}</td><td class=w>${why}</td></tr>`;
   }).join("");
 
  // Kategorien

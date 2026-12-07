@@ -134,6 +134,8 @@ interface Kat {
   spendGoogle14: number;
   umsatzMeta14: number;  // Kanal-Umsatz netto × Kanal-Faktor (Meta + Google)
   quote14: number | null;
+  /** Stufe 1 (Cans Methode): Shop-Umsatz der Kategorie (14 T) gegen ihre gesamte Werbung inkl. Anteil „Allgemein“ nach Umsatzanteil */
+  umsatzShop14?: number; spendAllgAnteil14?: number; spendGesamt14?: number; quoteShop14?: number | null; stufe1?: "mehr" | "halten" | "weniger" | null;
   ampel: "gruen" | "gelb" | "rot" | null;
   kampagnen: number;
 }
@@ -379,6 +381,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const ensure = (n: string) => (k[n] ??= { umsatz: 0, umsatzMitEK: 0, ek: 0, var: 0, mainOrders: 0, mainOrderNet: 0, mainOwnNet: 0 });
   let shop28 = 0, shopVar = 0, shopEK = 0, shopMitEK = 0;
   let net14 = 0, netPrev14 = 0;
+  const kat14: Record<string, number> = {};
   for (const o of ordersRes.orders) {
     const lines = (o.lines ?? []).filter((l: any) => l.net > 0);
     const onet = lines.reduce((a: number, l: any) => a + l.net, 0);
@@ -396,7 +399,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const main = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
     const m = ensure(main[0]); m.mainOrders++; m.mainOrderNet += onet; m.mainOwnNet += main[1];
     shop28 += onet; shopVar += varCost;
-    if (o.day >= since) net14 += onet; else netPrev14 += onet;
+    if (o.day >= since) { net14 += onet; for (const [kn, v] of Object.entries(byCat)) kat14[kn] = (kat14[kn] ?? 0) + v; } else netPrev14 += onet;
     for (const l of lines) if (l.unitCost != null) { shopEK += l.unitCost * l.quantity; shopMitEK += l.net; }
   }
   const ohneListe = Object.values(ohne).sort((a, b) => b.umsatz - a.umsatz);
@@ -624,6 +627,16 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   kampagnen.sort((a, b) => order[a.status as keyof typeof order] - order[b.status as keyof typeof order] || b.spend - a.spend);
   await env.KV.put(KV_HALTEN, JSON.stringify(neuHalten));
 
+  // Stufe 1: „Allgemein“-Werbung nach Umsatzanteil (14 T) auf die Kategorien verteilen, dann Shop-Umsatz gegen gesamte Werbung
+  const allgSpend = kat[ALLGEMEIN]?.spend14 ?? 0;
+  const u14Sum = Object.entries(kat14).filter(([n]) => n !== OHNE && kat[n] && n !== ALLGEMEIN).reduce((a, [, v]) => a + v, 0);
+  for (const x of Object.values(kat)) {
+    if (x.name === ALLGEMEIN) continue;
+    const u = kat14[x.name] ?? 0, anteil = u14Sum ? allgSpend * u / u14Sum : 0, ges = x.spend14 + anteil;
+    x.umsatzShop14 = r2(u); x.spendAllgAnteil14 = r2(anteil); x.spendGesamt14 = r2(ges);
+    x.quoteShop14 = u > 0 ? r4(ges / u) : null;
+    x.stufe1 = x.quoteShop14 == null ? null : x.quoteShop14 <= x.erlaubt ? "mehr" : x.quoteShop14 <= x.gewinnschwelle ? "halten" : "weniger";
+  }
   for (const x of Object.values(kat)) {
     x.spend14 = r2(x.spend14); x.spendMeta14 = r2(x.spendMeta14); x.spendGoogle14 = r2(x.spendGoogle14); x.umsatzMeta14 = r2(x.umsatzMeta14);
     x.quote14 = x.umsatzMeta14 > 0 ? r4(x.spend14 / x.umsatzMeta14) : null;

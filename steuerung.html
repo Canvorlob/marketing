@@ -61,7 +61,6 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 <div class=sub><span id=stand>Lade …</span> <button id=recalc onclick="recalc()" style="margin-left:8px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer">Jetzt neu rechnen</button></div>
 <div id=err class="banner bad"></div>
 
-<div id=heute></div>
 
 <div class=sec>
  <h2>Shop</h2>
@@ -241,17 +240,9 @@ function recalc(){const b=document.getElementById("recalc");b.disabled=true;b.te
 function render(){
  const d=D,s=d.shop;
  document.getElementById("stand").innerHTML=`Bewertung (laufender Monat) ${dt(d.zeitraum.since)} – ${dt(d.zeitraum.until)} · berechnet ${new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · Meta + Google · Meta: Zählweise wie im Werbeanzeigenmanager (Klick + Ansicht) <span class=pill style="background:#fbeed6;color:#8a5a12">bis Lift-Test Januar</span> · Google-Faktor ${num(d.regeln.googleFaktor)} <span class="pill ann">Annahme</span>`;
- document.getElementById("src").textContent="Meta (7 Tage Klick), Google Ads (Googles Zuordnung), Shopify-Bestellungen, Sevio-Kategorien";
+ document.getElementById("src").textContent="Meta (Zählweise wie Werbeanzeigenmanager), Google Ads (Googles Zuordnung), Shopify-Bestellungen, Sevio-Kategorien";
 
- // Heute zu tun
- const todo=d.kampagnen.filter(k=>k.jetztUmsetzen);
- let h="";
- if(s.istAnpassungstag){
-  h=`<div class="sec act"><h2>Heute anpassen (${todo.length})</h2><div class=h2s>Heute ist Anpassungstag. Schritt je 15 %, danach 3 Tage Sperre pro Kampagne.</div>`;
-  h+=todo.length?todo.map(k=>`<div class=todo><div><span class="st ${k.status}">${k.status}</span> <span class=pill>${esc(k.kanal||"Meta")}</span> <span class=n>${nm(k)}</span><div class=g>${esc(k.grund)}</div></div><div class=big>${eur(k.budgetTag)} → ${eur(k.budgetNeu)}<div class=g style="text-align:right">pro Tag</div></div></div>`).join(""):`<div class=g>Nichts anzupassen.</div>`;
-  h+=`</div>`;
- } else h=`<div class="banner info">Heute wird nichts angepasst. Nächster Anpassungstag: ${dt(s.naechsterAnpassungstag)}. Die Liste unten zeigt den aktuellen Stand.</div>`;
- document.getElementById("heute").innerHTML=h;
+ // „Heute anpassen“ entfernt (Can 07.12.2026): gearbeitet wird Kategorie für Kategorie
 
  // Shop
  const tiles=[

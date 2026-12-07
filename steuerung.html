@@ -185,21 +185,24 @@ const sh=(s,n)=>{const x=new Date(s+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n)
 function luecke(n,p,k,b,P,d,cs){
  if(!P||!p||!p.plan||!P.tageVergangen)return null;
  const rt=Math.max(1,P.tageImMonat-P.tageVergangen),istTag=p.ist/P.tageVergangen,noetig=Math.max(0,(p.plan-p.ist)/rt),lt=noetig-istTag;
- const spendTag=b.ist/P.tageVergangen,q=k.quoteShop14,R=d.regeln||{},step=R.schrittProzent?R.schrittProzent/100:0.15,alle=R.schrittTage||3;
+ const share=(c,m)=>(c.kategorien&&c.kategorien[m])||0,all=d.kampagnen.filter(c=>c.budgetTag!=null);
+ const jetzt=all.reduce((a,c)=>a+c.budgetTag*share(c,n),0)+(b.allgFaktor||0)*all.reduce((a,c)=>a+c.budgetTag*share(c,"Allgemein"),0);
+ const spendTag=jetzt>0?jetzt:b.ist/P.tageVergangen,basis=jetzt>0?"Budgets heute":"Schnitt seit 1.",q=k.quoteShop14,R=d.regeln||{},step=R.schrittProzent?R.schrittProzent/100:0.15,alle=R.schrittTage||3;
  let budgetTag=0,sMax=null,tageBisMax=null,grund=null;
  if(lt<=0)grund="keine Lücke";
  else if(k.stufe1!=="mehr"||!q)grund=k.stufe1==="halten"?"Kategorie zu teuer zum Hochfahren – Budget schließt nichts":k.stufe1==="weniger"?"Werbung kostet mehr als sie verdient – Budget schließt nichts":"keine eigene Werbung – Budget schließt nichts";
  else if(cs&&!cs.some(c=>c.status==="Hoch"))grund="Keine Kampagne kann gerade hoch – erst neue Anzeigen, dann Budget";
- else{sMax=noetig*k.erlaubt;let s=spendTag,sum=0;for(let t=1;t<=rt;t++){if(t%alle===0&&s<sMax){s=Math.min(sMax,s*(1+step));if(s>=sMax&&tageBisMax==null)tageBisMax=t}sum+=s-spendTag}
+ else{sMax=noetig*k.erlaubt;const hs=(cs||[]).filter(c=>c.status==="Hoch"),locks=hs.map(c=>c.gesperrtBis).filter(Boolean).sort(),frei=locks.length?Math.max(0,Math.round((new Date(locks[0]+"T12:00:00Z")-new Date(d.heute+"T12:00:00Z"))/864e5)):0;
+  let s=spendTag,sum=0;for(let t=1;t<=rt;t++){if(t>=frei&&(t-frei)%alle===0&&s<sMax){s=Math.min(sMax,s*(1+step));if(s>=sMax&&tageBisMax==null)tageBisMax=t}sum+=s-spendTag}
   budgetTag=Math.max(0,Math.min(lt,sum/rt/(q*2)));if(sMax<=spendTag)grund="Werbung läuft schon am erlaubten Maximum"}
- return {rt,istTag,noetig,lt,spendTag,sMax,tageBisMax,budgetTag,rest:Math.max(0,lt-budgetTag),grund};
+ return {basis,naechsterSchritt:(cs||[]).filter(c=>c.status==="Hoch"&&c.gesperrtBis).map(c=>c.gesperrtBis).sort()[0]||null,rt,istTag,noetig,lt,spendTag,sMax,tageBisMax,budgetTag,rest:Math.max(0,lt-budgetTag),grund};
 }
 // Vorschläge automatisch aus den Daten – jeder mit Verantwortlichem
 function vorschlaege(n,p,k,h,L,cs,P){
  const v=[],mon=P?Number(P.monat.slice(5,7)):0,tag=P?P.tageVergangen+1:0;
  if(!L||L.lt<=0)return v;
  const hoch=cs.filter(c=>c.status==="Hoch");
- if(k.stufe1==="mehr"&&hoch.length)v.push({key:"budget",titel:`Budget erhöhen: ${hoch.map(c=>c.name).slice(0,3).join(", ")}`,wer:"Can",warum:`+15 % alle 3 Tage bis ${eur(L.sMax)} / Tag Werbung (heute ${eur(L.spendTag)}).`});
+ if(k.stufe1==="mehr"&&hoch.length)v.push({key:"budget",titel:`Budget erhöhen: ${hoch.map(c=>c.name).slice(0,3).join(", ")}`,wer:"Can",warum:`+15 % alle 3 Tage bis ${eur(L.sMax)} / Tag Werbung (heute ${eur(L.spendTag)}).`,umgesetzt:hoch.every(c=>c.gesperrtBis)});
  if(k.stufe1==="mehr"&&!hoch.length)v.push({key:"neue-kampagne",titel:"Neue Kampagne/Anzeigen starten",wer:"Can",warum:"Kategorie verträgt mehr Budget, aber keine Kampagne kann gerade hoch."});
  if(h){
   if(h.meta.aktiv&&h.meta.formate.video<Math.max(3,h.meta.formate.image/4))v.push({key:"video",titel:"Neue Video-/UGC-Anzeigen",wer:"Amy",warum:`Nur ${h.meta.formate.video} Video zu ${h.meta.formate.image} Image – Video ist der größte Creative-Hebel.`});
@@ -231,20 +234,21 @@ function lueckenBlock(d,n,p,k,h,b,cs,P){
  const M=massnahmen(d,n),today=d.heute,V=vorschlaege(n,p,k,h,L,cs,P),byKey={};for(const m of M)if(m.vorschlag)byKey[m.vorschlag]=m;
  const hoch=cs.filter(c=>c.status==="Hoch");
  const rows=[...V.map(v=>({v,m:byKey[v.key]||null})),...M.filter(m=>!m.vorschlag||!V.some(v=>v.key===m.vorschlag)).map(m=>({v:null,m}))];
- const order=r=>!r.m?1:r.m.status==="done"?3:2;rows.sort((a,b)=>order(a)-order(b));
+ const order=r=>r.v&&r.v.umgesetzt&&!r.m?3:!r.m?1:r.m.status==="done"?3:2;rows.sort((a,b)=>order(a)-order(b));
  const pB=Math.round(L.budgetTag/L.lt*100),pR=100-pB;
  let o=`<h2>Lücken-Plan · ${esc(n)} <span class=pill>${esc(P.monat)} · noch ${L.rt} Tage</span></h2>
  <div class=h2s>Was fehlt bis zum Plan – und wer was dagegen tut.</div>
  <div class=lpHead>
   <div class=lpBig><div class=nm>Es fehlen pro Tag</div><div class=v>${eur(L.lt)}</div><div class=d>nötig ${eur(L.noetig)} · aktuell ${eur(L.istTag)} (+${pct(L.istTag?L.lt/L.istTag:null)})</div></div>
   <div class=lpBar><div class=bar>${pB>0?`<div class=bb style="width:${pB}%">Budget ${eur(L.budgetTag)}</div>`:""}${pR>0?`<div class=br style="width:${pR}%">Maßnahmen ${eur(L.rest)}</div>`:""}</div>
-   <div class=d>${L.grund?esc(L.grund):`Budget: Werbung ${eur(L.spendTag)} → ${eur(L.sMax)} / Tag in 15-%-Schritten alle 3 Tage${L.tageBisMax?`, erreicht nach ${L.tageBisMax} Tagen`:""}. Annahme: der zusätzliche Euro bringt halb so viel wie der Schnitt.`}</div></div>
+   <div class=d>${L.grund?esc(L.grund):`Budget: Werbung ${eur(L.spendTag)} / Tag (${L.basis}) → ${eur(L.sMax)} / Tag in 15-%-Schritten alle 3 Tage${L.naechsterSchritt?`, nächster Schritt ab ${dt(L.naechsterSchritt)}`:""}${L.tageBisMax?`, erreicht nach ${L.tageBisMax} Tagen`:""}. Annahme: der zusätzliche Euro bringt halb so viel wie der Schnitt.`}</div></div>
  </div>`;
  o+=`<div class=tw style="margin-top:12px"><table class=lpT><tr><th class=l style="width:34%">Maßnahme</th><th class=l>Wer</th><th>Bringt / Tag</th><th class=l>Status</th><th class=l>Wirkung</th></tr>`+rows.map(({v,m})=>{
   const titel=m?m.titel:v.key==="budget"?`Budget erhöhen · ${hoch.length} Kampagne${hoch.length===1?"":"n"} mit „Hoch“`:v.titel;
-  const sub=v&&v.key==="budget"?hoch.map(c=>kurz(c.name)).join(" · "):v?v.warum:"";
+  const sub=v&&v.key==="budget"?hoch.map(c=>`${kurz(c.name)} ${eur(c.budgetTag)}${c.gesperrtBis?"":` → ${eur(c.budgetNeu)}`}`).join(" · "):v?v.warum:"";
   const bringt=v&&v.key==="budget"?eur(L.budgetTag):"–";
-  const st=m?statusChip(m,today)+(m.faellig?` <span class=g>fällig ${dt(m.faellig)}</span>`:"")+(m.aufgabe_id?` <a href="https://sev-io.lovable.app/aufgaben?task=${encodeURIComponent(m.aufgabe_id)}" target=_blank>↗</a>`:""):`<span class="sp s-vs">Vorschlag</span>`;
+  const geaendert=v&&v.key==="budget"?hoch.filter(c=>c.gesperrtBis).map(c=>c.letzteAenderung).sort().pop():null;
+  const st=!m&&geaendert?`<span class="sp s-done">Umgesetzt ${dt(geaendert.slice(0,10))}</span> <span class=g>nächster Schritt ab ${dt(L.naechsterSchritt)}</span>`:m?statusChip(m,today)+(m.faellig?` <span class=g>fällig ${dt(m.faellig)}</span>`:"")+(m.aufgabe_id?` <a href="https://sev-io.lovable.app/aufgaben?task=${encodeURIComponent(m.aufgabe_id)}" target=_blank>↗</a>`:""):`<span class="sp s-vs">Vorschlag</span>`;
   return `<tr class="${m?"":"vsr"}"><td class=l><b>${esc(titel)}</b>${sub?`<div class=g style="font-size:12px;margin-top:2px">${esc(sub)}</div>`:""}</td><td class=l>${esc(m?m.wer:v.wer)}</td><td>${bringt}</td><td class=l>${st}</td><td class=l style="font-size:12.5px">${m?wirkTxt(wirkung(d,n,m.erledigtAm)):"–"}</td></tr>`}).join("")+`</table></div>
  <div class=g style="font-size:12px;margin-top:6px">„Vorschlag“ = automatisch aus den Daten. Beschlossen wird im Weekly oder im Chat – dann wird daraus eine Sevio-Aufgabe mit Status und später Wirkung (Umsatz pro Tag 7 Tage vorher gegen nachher).</div>`;
  return o;
@@ -257,7 +261,7 @@ function renderWeekly(d){
   const n=p.kategorie,k=K[n]||{},cs=d.kampagnen.filter(c=>c.kategorien&&c.kategorien[n]),L=luecke(n,p,k,bud(n),P,d,cs);
   const M=massnahmen(d,n),V=L?vorschlaege(n,p,k,H.kategorien[n],L,cs,P):[],done=new Set(M.map(m=>m.vorschlag).filter(Boolean));
   const late=M.filter(m=>m.faellig&&m.faellig<d.heute&&m.status!=="done"&&m.status!=="cancelled").length,erl=M.filter(m=>m.status==="done").length,arb=M.filter(m=>m.status==="in_progress"||m.status==="feedback").length;
-  const lw=M.filter(m=>m.erledigtAm).sort((a,b)=>b.erledigtAm.localeCompare(a.erledigtAm))[0],nx=V.find(x=>!done.has(x.key));
+  const lw=M.filter(m=>m.erledigtAm).sort((a,b)=>b.erledigtAm.localeCompare(a.erledigtAm))[0],nx=V.find(x=>!done.has(x.key)&&!x.umgesetzt);
   return {n,p,L,M,late,erl,arb,lw,nx};
  }).filter(r=>r.L&&r.L.lt>0).sort((a,b)=>b.L.lt-a.L.lt);
  el.innerHTML=`<tr><th class=l>Kategorie</th><th>Erreichung</th><th>Lücke / Tag</th><th>Budget schließt</th><th>Rest / Tag</th><th>Maßnahmen</th><th>Überfällig</th><th class=l>Wirkung (letzte erledigte)</th><th class=l>Nächster Vorschlag</th></tr>`+(rows.length?rows.map(r=>`<tr class=cl onclick="KAT='${esc(r.n)}';history.replaceState(null,'','#'+encodeURIComponent(KAT));render();document.getElementById('katSec').scrollIntoView({behavior:'smooth'})"><td class=l><b>${esc(r.n)}</b></td><td><span class="amp ${r.p.ampel}"></span> ${pct(r.p.erreichung)}</td><td><b>${eur(r.L.lt)}</b></td><td>${eur(r.L.budgetTag)}</td><td>${eur(r.L.rest)}</td><td>${r.M.length?`${r.M.length} · ${r.erl} erledigt · ${r.arb} in Arbeit`:`<span style="color:#a13a22;font-weight:700">keine</span>`}</td><td>${r.late?`<span class="sp s-late">${r.late}</span>`:"–"}</td><td class=l>${r.lw?esc(r.lw.titel)+": "+wirkTxt(wirkung(d,r.n,r.lw.erledigtAm)):"–"}</td><td class=l style="font-size:12px">${r.nx?`${esc(r.nx.titel)} <span style="color:var(--mut)">· ${esc(r.nx.wer)}</span>`:"–"}</td></tr>`).join(""):`<tr><td colspan=9 class=l>Keine Kategorie mit Lücke.</td></tr>`);
@@ -269,7 +273,7 @@ function renderKat(d){
  const totBudget=P?P.gesamt.plan*d.regeln.shopQuote:null,totIst=Object.values(MS).reduce((a,m)=>a+m.meta+m.google,0),totPlan=P?P.gesamt.plan:0;
  const allgM=MS["Allgemein"]?MS["Allgemein"].meta+MS["Allgemein"].google:0,istSum=P?P.kategorien.filter(x=>x.kategorie!=="Allgemein").reduce((a,x)=>a+(x.ist||0),0):0;
  window.bud=n=>{const m=MS[n]||{meta:0,google:0},direkt=m.meta+m.google,p=pl[n],k=K[n],allgAnt=n!=="Allgemein"&&p&&istSum?allgM*(p.ist||0)/istSum:0,ist=direkt+allgAnt,budget=p&&k&&k.erlaubt?p.plan*k.erlaubt:null,f=P&&P.tageVergangen?P.tageVergangen/P.tageImMonat:null;
-  return {anteilBudget:budget!=null&&totBudget?budget/totBudget:null,anteilIst:totIst?ist/totIst:null,anteilUmsatz:p&&totPlan?p.plan/totPlan:null,meta:m.meta,google:m.google,direkt,allgAnt,ist,budget,soll:budget!=null&&f!=null?budget*f:null,hoch:f?ist/f:null}};
+  return {allgFaktor:n!=="Allgemein"&&p&&istSum?(p.ist||0)/istSum:0,anteilBudget:budget!=null&&totBudget?budget/totBudget:null,anteilIst:totIst?ist/totIst:null,anteilUmsatz:p&&totPlan?p.plan/totPlan:null,meta:m.meta,google:m.google,direkt,allgAnt,ist,budget,soll:budget!=null&&f!=null?budget*f:null,hoch:f?ist/f:null}};
  if(P)document.getElementById("katMonat").textContent=P.monat+" · Tag "+P.tageVergangen+" von "+P.tageImMonat;
  const rank=a=>({rot:0,gelb:1,gruen:2}[a]??3);
  const names=[...new Set([...Object.keys(pl),...d.kategorien.map(k=>k.name)])].filter(n=>n!=="Ohne Sevio-Kategorie"&&(n==="Allgemein"||(pl[n]&&(pl[n].plan>0||pl[n].ist>0))||(K[n]&&K[n].spend14>0)));

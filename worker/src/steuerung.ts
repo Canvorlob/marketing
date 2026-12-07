@@ -387,7 +387,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const hinweise: string[] = [];
 
   const ins = await get(`/meta/insights.json?since=${since}&until=${until}&level=all`);
-  const acts = await get(`/meta/activities.json`).catch(() => null);
+  const acts = await get(`/meta/activities.json?fresh=1`).catch(() => null); // frisch: Budgetänderungen von heute sofort sehen (3-Tage-Sperre)
   const cfg = await get(`/config.json`).catch(() => ({}));
   const aktion = await get(`/aktion.json`).catch(() => ({}));
   const sevio = await useSevio(env);
@@ -683,7 +683,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const gesperrt = !!(gesperrtBis && gesperrtBis > today);
     const schritt = status === "Hoch" ? RULES.schritt : status === "Runter" ? -RULES.schritt : 0;
     kampagnen.push({
-      id: x.id, kanal: x.kanal, name: x.name, ebene: x.ebene ?? "Kampagne", kampagne: x.kampagne ?? null, status, grund, kategorie: p.hauptKat,
+      id: x.id, aktiv: x.aktiv, kanal: x.kanal, name: x.name, ebene: x.ebene ?? "Kampagne", kampagne: x.kampagne ?? null, status, grund, kategorie: p.hauptKat,
       kategorien: Object.fromEntries(Object.entries(p.catSpend).map(([n, v]) => [n, r4(v / p.sum)])),
       spend: r2(x.spend), kaeufe: Math.round(x.kaeufe * 10) / 10, umsatzMeta: r2(x.umsatz), quote: quote == null ? null : r4(quote),
       erlaubt: r4(p.erlaubt), gewinnschwelle: r4(p.schwelle), alterTage: x.alter,

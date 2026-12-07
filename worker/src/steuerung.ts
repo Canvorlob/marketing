@@ -335,6 +335,12 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
 
 // ------------------------------------------------- Bestand: führt eine Anzeige auf ein ausverkauftes Produkt?
 const KV_STOCK = "steu:stock:v1";
+export async function stockDebug(env: Env, h: string): Promise<any> {
+  const token = (await env.KV.get("shopify_token"))?.trim() ?? "", shop = String((env as any).SHOPIFY_SHOP ?? "").trim();
+  const r = await fetch(`https://${shop}.myshopify.com/admin/api/2026-07/graphql.json`, { method: "POST", headers: { "content-type": "application/json", "X-Shopify-Access-Token": token }, body: JSON.stringify({ query: `{ products(first: 5, query: ${JSON.stringify("handle:" + h)}) { nodes { handle status variants(first: 30) { nodes { availableForSale } } } } }` }) });
+  return { shop: !!shop, token: !!token, status: r.status, body: (await r.text()).slice(0, 600), cache: JSON.parse((await env.KV.get(KV_STOCK)) ?? "null")?.avail?.[h] };
+}
+
 async function soldOutHandles(env: Env, handles: string[]): Promise<Set<string>> {
   const out = new Set<string>();
   const uniq = [...new Set(handles)].filter(Boolean);

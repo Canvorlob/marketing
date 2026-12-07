@@ -105,6 +105,9 @@ export const RULES = {
   minKaeufeHoch: 10,
   /** ab so vielen Käufen im Monat wird eine Kampagne bewertet (vorher Startphase) */
   minKaeufeStart: 5,
+  /** Ende großer Aktionen (bis der Sevio-Kalender sie liefert) und wie viele schwache Tage danach nicht mitzählen */
+  aktionsEnden: ["2026-11-30"],
+  nachlaufTage: 2,
   runterAbSpend: 300,
   runterUnterKaeufe: 5,
   minAlterTage: 7,
@@ -360,7 +363,9 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const today = berlinToday(now);
   const until = shift(today, -1);
   // Cans Regel (07.12.2026): bewertet wird der laufende Monat (1. bis gestern), nicht rollierende 14 Tage
-  const since = until.slice(0, 8) + "01";
+  // Nach einer großen Aktion sind die ersten Tage erfahrungsgemäß schwach (Can, 07.12.2026: wie im Vorjahr) – die zählen nicht mit
+  let since = until.slice(0, 8) + "01";
+  for (const ende of RULES.aktionsEnden) { const ab = shift(ende, RULES.nachlaufTage + 1); if (ab > since && ab <= shift(until, -2)) since = ab; }
   const tageFenster = Math.round((Date.parse(until) - Date.parse(since)) / 86400000) + 1;
   const since28 = shift(until, -27);
   const hinweise: string[] = [];
@@ -625,15 +630,14 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   // Schutz: hochgefahren wird nur, was besser ist als der Schnitt seiner Plattform (über alle Kategorien) – sonst würde „Platz 1 von 1“ mit schlechter Quote hochgefahren
   const platAvg: Record<string, number> = {};
   for (const kn of ["Meta", "Google"]) { const ps = pending.filter((q) => q.x.kanal === kn && q.x.aktiv); const sp = ps.reduce((a, q) => a + q.x.spend, 0), um = ps.reduce((a, q) => a + q.x.umsatz, 0); if (um > 0) platAvg[kn] = sp / um; }
-  const bewertbar = (p: Pend) => p.x.aktiv && !(p.x.alter != null && p.x.alter < RULES.minAlterTage) && p.x.kaeufe >= RULES.minKaeufeStart && p.quote != null && p.quote <= p.schwelle;
+  const bewertbar = (p: Pend) => p.x.aktiv && p.x.kaeufe >= RULES.minKaeufeStart && p.quote != null && p.quote <= p.schwelle;
   for (const p of pending) {
     if (!p.x.aktiv) continue; // ausgeschaltete Kampagnen zählen im Budget mit, bekommen aber keine Empfehlung
     const x = p.x, quote = p.quote, k0 = kat[p.hauptKat] ?? allg, s1 = k0?.stufe1 ?? null;
     let status: "Hoch" | "Halten" | "Runter" | "Lernen", grund: string;
-    if (x.alter != null && x.alter < RULES.minAlterTage) { status = "Lernen"; grund = `neu – erst ${x.alter} Tage alt`; }
-    else if (x.kaeufe < RULES.minKaeufeStart) {
+    if (x.kaeufe < RULES.minKaeufeStart) {
       if (x.spend >= RULES.runterAbSpend && (quote == null || quote > p.schwelle)) { status = "Runter"; grund = `klarer Verlust: ${eur(x.spend)} Spend, ${Math.round(x.kaeufe)} Käufe${quote != null ? `, Quote ${pct(quote)} über Gewinnschwelle ${pct(p.schwelle)}` : ""}`; }
-      else { status = "Lernen"; grund = `Startphase – ${Math.round(x.kaeufe)} Käufe seit dem 1. (ab ${RULES.minKaeufeStart} wird bewertet)`; }
+      else { status = "Lernen"; grund = `Startphase – ${Math.round(x.kaeufe)} Käufe seit ${since.slice(8, 10)}.${since.slice(5, 7)}. (ab ${RULES.minKaeufeStart} wird bewertet)${x.alter != null && x.alter < RULES.minAlterTage ? ` · neu, ${x.alter} Tage alt` : ""}`; }
     } else if (quote == null || quote > p.schwelle) { status = "Runter"; grund = `Quote ${quote == null ? "–" : pct(quote)} über Gewinnschwelle ${pct(p.schwelle)} – verliert Geld`; }
     else {
       const peers = pending.filter((q) => q.hauptKat === p.hauptKat && bewertbar(q)).sort((a, b) => (a.quote as number) - (b.quote as number));
@@ -641,8 +645,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       const bp = bestPlat[p.hauptKat];
       if (s1 === "mehr") {
         const ueberSchnitt = platAvg[x.kanal] != null && quote > platAvg[x.kanal];
-        if (x.kanal === bp && r < Math.ceil(n / 2) && !ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} verträgt mehr Budget · ${x.kanal} ist die beste Plattform · ${platz} (Quote ${pct(quote)})`; }
-        else if (ueberSchnitt && x.kanal === bp && r < Math.ceil(n / 2)) { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber Quote ${pct(quote)} ist schlechter als der ${x.kanal}-Schnitt (${pct(platAvg[x.kanal])}) – erst Creatives/Angebot verbessern`; }
+        if (x.kanal === bp && !ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} verträgt mehr Budget · ${x.kanal} ist die beste Plattform · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt ${pct(platAvg[x.kanal])}`; }
+        else if (ueberSchnitt && x.kanal === bp) { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber Quote ${pct(quote)} ist schlechter als der ${x.kanal}-Schnitt (${pct(platAvg[x.kanal])}) – erst Creatives/Angebot verbessern`; }
         else { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber zuerst ${x.kanal !== bp && bp ? "auf " + bp : "die besseren Kampagnen"} · ${platz} (Quote ${pct(quote)})`; }
       } else if (s1 === "halten") {
         const drittel = Math.floor(n / 3);

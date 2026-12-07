@@ -58,6 +58,12 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 .sp{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11.5px;font-weight:700}.s-open{background:#eeebe5;color:#6b665c}.s-prog{background:#e4eef5;color:#2f5d7c}.s-fb{background:#fbf0dc;color:#8a5a12}.s-done{background:#e6f2ea;color:#1e6b3f}.s-stop{background:#f1efeb;color:#9a948a}.s-late{background:#f6e7e2;color:#a13a22}
 .lp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}.lp .vs{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);font-size:13px}.lp .vs:first-child{border-top:0}.lp .vs .w{min-width:120px;color:var(--mut);font-size:12px}.lp .vs .x{flex:1}.lp .vs .x small{display:block;color:var(--mut);font-size:12px}
 #weekly tr.cl{cursor:pointer}#weekly tr.cl:hover td{background:#faf8f3}
+.lpHead{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+.lpBig .nm{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.lpBig .v{font-size:28px;font-weight:800;color:#a13a22}.lpBig .d,.lpBar .d{font-size:12px;color:var(--mut);margin-top:4px}
+.lpBar .bar{display:flex;height:34px;border-radius:8px;overflow:hidden;font-size:12.5px;font-weight:700}.lpBar .bb{background:#e6f2ea;color:#1e6b3f;display:flex;align-items:center;padding:0 10px;white-space:nowrap}.lpBar .br{background:#f6e7e2;color:#a13a22;display:flex;align-items:center;padding:0 10px;white-space:nowrap}
+#lpSec .g{color:var(--mut)}
+.lpT td{vertical-align:top;padding-top:10px;padding-bottom:10px}.lpT tr.vsr td{background:#fcfbf8}.s-vs{background:#fff;border:1px dashed #c9c2b4;color:#6b665c}
+@media(max-width:700px){.lpHead{grid-template-columns:1fr}}
 </style></head><body><div class=wrap>
 <div class=brand><a href="index.html">7 O'CLOCK · CONTROLLING</a></div>
 <h1>Steuerung <span class="pill">nach Regelwerk</span></h1>
@@ -94,6 +100,8 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
  <div id=hebelKat></div>
  <div class=tw id=hebelTw><table id=hebel></table></div>
 </div>
+
+<div class=sec id=lpSec style="display:none"></div>
 
 <div class=sec>
  <h2>Kampagnen</h2>
@@ -217,18 +225,28 @@ function massnahmen(d,n){return ((d.luecken||{}).massnahmen||[]).filter(m=>m.kat
 function statusChip(m,today){const late=m.faellig&&m.faellig<today&&m.status!=="done"&&m.status!=="cancelled";const st=ST[m.status];
  return late?`<span class="sp s-late">Überfällig seit ${dt(m.faellig)}</span>`:st?`<span class="sp ${st[1]}">${st[0]}</span>`:m.aufgabe_id?`<span class="sp s-open">Status folgt</span>`:`<span class="sp s-open">nicht angelegt</span>`}
 function wirkTxt(w){if(!w)return"–";if(w.wartet)return`misst ab ${dt(w.wartet)}`;const a=w.diff==null?null:w.diff>=0.1?"gruen":w.diff>-0.05?"gelb":"rot";return`${a?`<span class="amp ${a}"></span> `:""}${eur(w.vor)} → ${eur(w.nach)} / Tag (${w.diff==null?"–":(w.diff>=0?"+":"")+pct(w.diff)})`}
+const kurz=t=>String(t||"").replace(/^DE-AT-CH_/,"").replace(/_?Advantage_?/g," ").replace(/_/g," ").replace(/\s+/g," ").trim();
 function lueckenBlock(d,n,p,k,h,b,cs,P){
  const L=luecke(n,p,k,b,P,d,cs);if(!L||L.lt<=0)return"";
- const M=massnahmen(d,n),today=d.heute,done=new Set(M.map(m=>m.vorschlag).filter(Boolean)),V=vorschlaege(n,p,k,h,L,cs,P);
- let o=`<div class=blk><b class=t>Lücken-Plan · ${esc(n)}</b><div class=grid>${[
-  ["Nötig pro Tag",eur(L.noetig),`für den Plan in den restlichen ${L.rt} Tagen`],
-  ["Aktuell pro Tag",eur(L.istTag),"Schnitt seit dem 1."],
-  ["Lücke pro Tag",`<span class="amp rot"></span> ${eur(L.lt)}`,`+${pct(L.istTag?L.lt/L.istTag:null)} gegenüber jetzt`],
-  ["Budget schließt",eur(L.budgetTag)+" / Tag",L.grund||`Werbung ${eur(L.spendTag)} → ${eur(L.sMax)} / Tag, +15 % alle 3 Tage${L.tageBisMax?` (erreicht nach ${L.tageBisMax} Tagen)`:""} · Annahme: zusätzlicher Werbe-Euro bringt halb so viel Umsatz wie der Schnitt`],
-  ["Rest-Lücke",eur(L.rest)+" / Tag","braucht Maßnahmen außer Budget"]
- ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div>`;
- o+=`<div class=grid style="grid-template-columns:1fr 1fr;margin-top:10px"><div class=lp><b style="font-size:13px">Vorschläge aus den Daten</b>${V.length?V.map(x=>`<div class=vs><div class=x>${done.has(x.key)?"✓ ":""}<b>${esc(x.titel)}</b><small>${esc(x.warum)}</small></div><div class=w>${esc(x.wer)}${done.has(x.key)?"<br><span class='sp s-done'>beschlossen</span>":""}</div></div>`).join(""):`<div class=vs>Keine Vorschläge.</div>`}</div>`;
- o+=`<div class=lp><b style="font-size:13px">Beschlossene Maßnahmen</b>${M.length?M.map(m=>`<div class=vs><div class=x><b>${esc(m.titel)}</b><small>${esc(m.wer||"")}${m.beschlossen?` · beschlossen ${dt(m.beschlossen)}`:""}${m.faellig?` · fällig ${dt(m.faellig)}`:""}${m.aufgabe_id?` · <a href="https://sev-io.lovable.app/aufgaben?task=${encodeURIComponent(m.aufgabe_id)}" target=_blank>Aufgabe ↗</a>`:""}</small><small>Wirkung: ${wirkTxt(wirkung(d,n,m.erledigtAm))}</small></div><div class=w>${statusChip(m,today)}</div></div>`).join(""):`<div class=vs style="color:var(--mut)">Noch nichts beschlossen. Vorschläge links im Weekly oder im Chat beschließen – die Sevio-Aufgabe erscheint dann hier mit Status.</div>`}</div></div></div>`;
+ const M=massnahmen(d,n),today=d.heute,V=vorschlaege(n,p,k,h,L,cs,P),byKey={};for(const m of M)if(m.vorschlag)byKey[m.vorschlag]=m;
+ const hoch=cs.filter(c=>c.status==="Hoch");
+ const rows=[...V.map(v=>({v,m:byKey[v.key]||null})),...M.filter(m=>!m.vorschlag||!V.some(v=>v.key===m.vorschlag)).map(m=>({v:null,m}))];
+ const order=r=>!r.m?1:r.m.status==="done"?3:2;rows.sort((a,b)=>order(a)-order(b));
+ const pB=Math.round(L.budgetTag/L.lt*100),pR=100-pB;
+ let o=`<h2>Lücken-Plan · ${esc(n)} <span class=pill>${esc(P.monat)} · noch ${L.rt} Tage</span></h2>
+ <div class=h2s>Was fehlt bis zum Plan – und wer was dagegen tut.</div>
+ <div class=lpHead>
+  <div class=lpBig><div class=nm>Es fehlen pro Tag</div><div class=v>${eur(L.lt)}</div><div class=d>nötig ${eur(L.noetig)} · aktuell ${eur(L.istTag)} (+${pct(L.istTag?L.lt/L.istTag:null)})</div></div>
+  <div class=lpBar><div class=bar>${pB>0?`<div class=bb style="width:${pB}%">Budget ${eur(L.budgetTag)}</div>`:""}${pR>0?`<div class=br style="width:${pR}%">Maßnahmen ${eur(L.rest)}</div>`:""}</div>
+   <div class=d>${L.grund?esc(L.grund):`Budget: Werbung ${eur(L.spendTag)} → ${eur(L.sMax)} / Tag in 15-%-Schritten alle 3 Tage${L.tageBisMax?`, erreicht nach ${L.tageBisMax} Tagen`:""}. Annahme: der zusätzliche Euro bringt halb so viel wie der Schnitt.`}</div></div>
+ </div>`;
+ o+=`<div class=tw style="margin-top:12px"><table class=lpT><tr><th class=l style="width:34%">Maßnahme</th><th class=l>Wer</th><th>Bringt / Tag</th><th class=l>Status</th><th class=l>Wirkung</th></tr>`+rows.map(({v,m})=>{
+  const titel=m?m.titel:v.key==="budget"?`Budget erhöhen · ${hoch.length} Kampagne${hoch.length===1?"":"n"} mit „Hoch“`:v.titel;
+  const sub=v&&v.key==="budget"?hoch.map(c=>kurz(c.name)).join(" · "):v?v.warum:"";
+  const bringt=v&&v.key==="budget"?eur(L.budgetTag):"–";
+  const st=m?statusChip(m,today)+(m.faellig?` <span class=g>fällig ${dt(m.faellig)}</span>`:"")+(m.aufgabe_id?` <a href="https://sev-io.lovable.app/aufgaben?task=${encodeURIComponent(m.aufgabe_id)}" target=_blank>↗</a>`:""):`<span class="sp s-vs">Vorschlag</span>`;
+  return `<tr class="${m?"":"vsr"}"><td class=l><b>${esc(titel)}</b>${sub?`<div class=g style="font-size:12px;margin-top:2px">${esc(sub)}</div>`:""}</td><td class=l>${esc(m?m.wer:v.wer)}</td><td>${bringt}</td><td class=l>${st}</td><td class=l style="font-size:12.5px">${m?wirkTxt(wirkung(d,n,m.erledigtAm)):"–"}</td></tr>`}).join("")+`</table></div>
+ <div class=g style="font-size:12px;margin-top:6px">„Vorschlag“ = automatisch aus den Daten. Beschlossen wird im Weekly oder im Chat – dann wird daraus eine Sevio-Aufgabe mit Status und später Wirkung (Umsatz pro Tag 7 Tage vorher gegen nachher).</div>`;
  return o;
 }
 function renderWeekly(d){
@@ -261,13 +279,14 @@ function renderKat(d){
   const p=pl[n],k=K[n],h=H.kategorien[n],off=h?h.offen.length:0;
   const lage=n==="Allgemein"?"Startseite, Sale, alle Produkte · gegen den Shop":p?`Hochrechnung ${eur(p.hochrechnung)} von ${eur(p.plan)}`:"kein Plan";
   return `<div class="kcard${KAT===n?" on":""}" onclick="KAT=KAT==='${esc(n)}'?null:'${esc(n)}';history.replaceState(null,'',KAT?'#'+encodeURIComponent(KAT):location.pathname);render()"><div class=kn><span>${esc(n)}</span>${p&&p.ampel?`<span><span class="amp ${p.ampel}"></span> ${pct(p.erreichung)}</span>`:""}</div><div class=kl>${lage}</div><div class=kl>${(()=>{const b=bud(n);return b.budget?`${pct(b.anteilBudget).replace(",0","")} vom Werbebudget · ${eur(b.ist)} von ${eur(b.budget)} weg`:n==="Allgemein"?`Werbung seit 1.: ${eur(b.ist)}`:`Kein eigenes Budget (unter 0,5 % vom Umsatz) · Werbung seit 1.: ${eur(b.ist)}`})()} · ${camps(n).length} Kampagnen</div>${(()=>{const e=einordnung(n,p,k||{},h,bud(n),camps(n),P);return e?`<div class=ku style="font-weight:700;color:var(--dark)">→ ${esc(e.tt)}</div>`:""})()}${n!=="Allgemein"&&h?`<div class=ku style="color:${off?"var(--red)":"var(--green)"}">${off?off+" Hebel ungenutzt":"alle Hebel aktiv"}</div>`:""}</div>`}).join("");
- const el=document.getElementById("katDetail");
+ const el=document.getElementById("katDetail"),lp=document.getElementById("lpSec");
+ lp.style.display="none";lp.innerHTML="";
  if(!KAT){el.innerHTML="";return}
+ if(KAT!=="Allgemein"){const lh=lueckenBlock(d,KAT,pl[KAT],K[KAT]||{},H.kategorien[KAT],bud(KAT),camps(KAT),P);if(lh){lp.innerHTML=lh;lp.style.display=""}}
  const n=KAT,p=pl[n],k=K[n]||{},h=H.kategorien[n];
  const budgetMonat=p&&k.erlaubt?p.plan*k.erlaubt:null;
  let o=`<h3>${esc(n)}</h3>`+((einordnung(n,p,k,h,bud(n),camps(n),P)||{}).html||"");
  o+=`<div class=blk><b class=t>Lage</b><div class=grid>${[["Plan Monat",eur(p?.plan),"Sevio-Forecast"],["Ist bisher",eur(p?.ist),"Shopify netto"],["Hochrechnung",eur(p?.hochrechnung),"auf Monatsende"],["Erreichung",(p&&p.ampel?`<span class="amp ${p.ampel}"></span> `:"")+pct(p?.erreichung),"Hochrechnung ÷ Plan"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
- if(n!=="Allgemein")o+=lueckenBlock(d,n,p,k,h,bud(n),camps(n),P);
  if(n!=="Allgemein"&&k.quoteShop14!=null){const s1=k.stufe1,a=s1==="mehr"?"gruen":s1==="halten"?"gelb":"rot";
   o+=`<div class=blk><b class=t>Stufe 1 · Kategorie gesamt · Bewertungszeitraum</b><div class=grid>${[["Shop-Umsatz Kategorie",eur(k.umsatzShop14),"Shopify netto"],["Werbung gesamt",eur(k.spendGesamt14),`direkt ${eur(k.spend14)} + Anteil „Allgemein“ ${eur(k.spendAllgAnteil14)}`],["Quote",`<span class="amp ${a}"></span> ${pct(k.quoteShop14)}`,`erlaubt ${pct(k.erlaubt)} · Gewinnschwelle ${pct(k.gewinnschwelle)}`],["Entscheidung",s1==="mehr"?"Mehr Budget":s1==="halten"?"Budget halten":"Budget runter",s1==="mehr"?"Kategorie verträgt mehr Werbung":s1==="halten"?"verdient Geld, aber zu teuer zum Hochfahren":"Werbung kostet mehr als sie verdient"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;}
  const ms=MS[n]||{};let plRow=(name,sp,um,kf,ok)=>{const q=um>0?sp/um:null,a=q==null?null:q<=k.erlaubt?"gruen":q<=k.gewinnschwelle?"gelb":"rot";const tot=(ms.meta||0)+(ms.google||0);

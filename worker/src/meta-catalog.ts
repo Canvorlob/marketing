@@ -276,11 +276,13 @@ async function parentCampaigns(token: string, accountId: string, edge: "adsets" 
   return map;
 }
 
+function nextDay(d: string): string { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); }
+
 function activitiesUrl(accountId: string, category: "BUDGET" | "STATUS", since: string, until: string): string {
   const params = new URLSearchParams({
     category,
     since,
-    until,
+    until: nextDay(until), // Meta liest "until" als Tagesbeginn – sonst fehlen Änderungen von heute
     fields: "event_time,event_type,object_id,object_type,extra_data",
     limit: String(ACTIVITY_PAGE_LIMIT),
   });

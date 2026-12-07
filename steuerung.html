@@ -245,6 +245,8 @@ function lueckenBlock(d,n,p,k,h,b,cs,P){
   <div class=lpBar><div class=bar>${pB>0?`<div class=bb style="width:${pB}%">Budget ${eur(L.budgetTag)}</div>`:""}${pR>0?`<div class=br style="width:${pR}%">Maßnahmen ${eur(L.rest)}</div>`:""}</div>
    <div class=d>${L.grund?esc(L.grund):`Budget: Werbung ${eur(L.spendTag)} / Tag (${L.basis}) → ${eur(L.sMax)} / Tag in 15-%-Schritten alle ${alleTage(d)} Tage${L.naechsterSchritt?`, nächster Schritt ab ${dt(L.naechsterSchritt)}`:""}${L.tageBisMax?`, erreicht nach ${L.tageBisMax} Tagen`:""}. Annahme: der zusätzliche Euro bringt halb so viel wie der Schnitt.`}</div></div>
  </div>`;
+ const aus=cs.filter(c=>c.zielAusverkauft&&c.zielAusverkauft.length);
+ if(aus.length)o+=`<div class="banner bad" style="margin-top:10px"><b>Anzeigen führen auf ausverkaufte Produkte:</b> ${aus.map(c=>`${esc(kurz(c.name))} → ${c.zielAusverkauft.map(z=>`${esc(z.produkt)} (${eur(z.spend)} im Bewertungszeitraum)`).join(", ")}`).join(" · ")}. Anzeige pausieren oder auf ein lieferbares Produkt umstellen – die Kampagne selbst wird nach Regel weiter bewertet.</div>`;
  o+=`<div class=tw style="margin-top:12px"><table class=lpT><tr><th class=l style="width:34%">Maßnahme</th><th class=l>Wer</th><th>Bringt / Tag</th><th class=l>Status</th><th class=l>Wirkung</th></tr>`+rows.map(({v,m})=>{
   const titel=m?m.titel:v.key==="budget"?`Budget erhöhen · ${hoch.length} Kampagne${hoch.length===1?"":"n"} mit „Hoch“`:v.titel;
   const sub=v&&v.key==="budget"?hoch.map(c=>`${kurz(c.name)} ${eur(c.budgetTag)}${c.gesperrtBis?"":c.jetztUmsetzen?` → ${eur(c.budgetNeu)} heute`:` → ${eur(c.budgetNeu)} am ${dt(d.shop.naechsterAnpassungstag)}`}`).join(" · "):v?v.warum:"";
@@ -387,6 +389,7 @@ function render(){
   rows.map(k=>{
    const mix=Object.keys(k.kategorien).length>1?` <span class=pill title="${esc(Object.entries(k.kategorien).map(([n,v])=>n+" "+Math.round(v*100)+"%").join(", "))}">gemischt</span>`:"";
    let why=esc(k.grund);
+   if(k.zielAusverkauft&&k.zielAusverkauft.length)why+=` · <b style="color:var(--red)">Anzeige führt auf ausverkauftes Produkt:</b> ${k.zielAusverkauft.map(z=>`${esc(z.produkt)} (${eur(z.spend)})`).join(", ")}`;
    if(k.gesperrtBis)why+=` · <b>gesperrt bis ${dt(k.gesperrtBis)}</b> (letzte Änderung ${dt(k.letzteAenderung.slice(0,10))})`;
    if(k.haltenTage!=null)why+=` · Warnung seit ${k.haltenTage} Tag${k.haltenTage===1?"":"en"} (max. ${d.regeln.haltenMaxTage})`;
    const qc=k.quote==null?"":k.quote<k.erlaubt?"color:var(--green)":k.quote<=k.gewinnschwelle?"color:var(--amber)":"color:var(--red)";

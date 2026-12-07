@@ -273,6 +273,17 @@ export async function refreshAdLinks(env: Env): Promise<{ anzeigen: number; mitL
   for (const l of new Set(Object.values(links))) await categoryOfLink(env, l, map);
   lookupBudget = Infinity;
   await env.KV.put(KV_LINKMAP, JSON.stringify(map), { expirationTtl: LINK_TTL });
+  // Anzeigen auf ausverkaufte Produkte markieren (nur Hinweis, ändert keine Empfehlung)
+  const adHandle: Record<string, string> = {};
+  for (const [id, link] of Object.entries(adLink)) { const h = handleFromLink(link as string); if (h.kind === "product" && h.handle) adHandle[id] = h.handle.toLowerCase(); }
+  const soldOut = await soldOutHandles(env, Object.values(adHandle)).catch(() => new Set<string>());
+  const adSoldOut: Record<string, string> = {};
+  for (const [id, h] of Object.entries(adHandle)) if (soldOut.has(h)) adSoldOut[id] = h;
+  const zielAus: Record<string, { produkt: string; spend: number }[]> = {};
+  for (const a of (ins.levels.ad?.rows ?? []) as any[]) {
+    const h = adSoldOut[a.ad_id]; if (!h || !(a.spend > 0)) continue;
+    for (const key of [a.campaign_id, a.adset_id].filter(Boolean)) { const l = (zielAus[key] ??= []); const e = l.find((x) => x.produkt === h); if (e) e.spend += a.spend; else l.push({ produkt: h, spend: a.spend }); }
+  }
   const offen = [...new Set(Object.values(links))].filter((l) => { const h = handleFromLink(l); return (h.kind === "product" || h.kind === "collection") && !map[`${h.kind}:${h.handle}`]; }).length;
   return { anzeigen: ids.size, mitLink: Object.values(links).filter(Boolean).length, neuAufgeloest: Object.keys(map).length - vorher, offen, fehler };
 }
@@ -330,6 +341,38 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
   } catch (e) { lookupFehler.push(`${key}: ${String((e as Error)?.message ?? e).slice(0, 80)}`); }
   if (ok) map[key] = cat; else failedThisRun.add(key); // Fehlschläge nicht dauerhaft merken
   return cat;
+}
+
+
+// ------------------------------------------------- Bestand: führt eine Anzeige auf ein ausverkauftes Produkt?
+const KV_STOCK = "steu:stock:v1";
+async function soldOutHandles(env: Env, handles: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  const uniq = [...new Set(handles)].filter(Boolean);
+  if (!uniq.length) return out;
+  const cache: { at: number; avail: Record<string, boolean> } = JSON.parse((await env.KV.get(KV_STOCK)) ?? '{"at":0,"avail":{}}');
+  const fresh = Date.now() - cache.at < 2 * 3600 * 1000;
+  const todo = fresh ? uniq.filter((h) => !(h in cache.avail)) : uniq;
+  const token = (await env.KV.get("shopify_token"))?.trim() ?? "", shop = String((env as any).SHOPIFY_SHOP ?? "").trim();
+  if (todo.length && token && shop) {
+    const avail = fresh ? { ...cache.avail } : {} as Record<string, boolean>;
+    for (let i = 0; i < todo.length; i += 40) {
+      const part = todo.slice(i, i + 40);
+      try {
+        const r = await fetch(`https://${shop}.myshopify.com/admin/api/2026-07/graphql.json`, {
+          method: "POST", headers: { "content-type": "application/json", "X-Shopify-Access-Token": token },
+          body: JSON.stringify({ query: `{ products(first: 100, query: ${JSON.stringify(part.map((h) => `handle:${h}`).join(" OR "))}) { nodes { handle status variants(first: 30) { nodes { availableForSale } } } } }` }),
+        });
+        const j: any = await r.json();
+        for (const n of j?.data?.products?.nodes ?? []) avail[n.handle] = n.status === "ACTIVE" && (n.variants?.nodes ?? []).some((v: any) => v.availableForSale);
+      } catch { /* Bestand ist ein Hinweis, kein Muss */ }
+    }
+    await env.KV.put(KV_STOCK, JSON.stringify({ at: fresh ? cache.at : Date.now(), avail }), { expirationTtl: 86400 });
+    for (const h of uniq) if (avail[h] === false) out.add(h);
+    return out;
+  }
+  for (const h of uniq) if (cache.avail[h] === false) out.add(h);
+  return out;
 }
 
 // ------------------------------------------------- Bestellungen je Produkt (Shopify)
@@ -701,6 +744,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       erlaubt: r4(p.erlaubt), gewinnschwelle: r4(p.schwelle), alterTage: x.alter,
       budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu: x.budget && schritt ? Math.round(x.budget * (1 + schritt)) : null,
       haltenTage: null, letzteAenderung: changed, gesperrtBis: gesperrt ? gesperrtBis : null,
+      zielAusverkauft: x.kanal === "Meta" ? (zielAus[x.id] ?? []).map((z) => ({ produkt: z.produkt, spend: r2(z.spend) })) : [],
       jetztUmsetzen: schritt !== 0 && !gesperrt && istAnpassungstag,
     });
   }
@@ -764,7 +808,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     })(),
     plattformSchnitt: Object.fromEntries(Object.entries(platAvg).map(([k, v]) => [k, r4(v)])),
     toepfe: TOEPFE,
-    anzeigen: adIds.map((id) => ({ id, link: adLink[id] ?? null, kategorie: adCat[id] ?? ALLGEMEIN, spend: r2((ins.levels.ad?.rows ?? []).find((a: any) => a.ad_id === id)?.spend ?? 0) })).sort((a, b) => b.spend - a.spend),
+    anzeigen: adIds.map((id) => ({ id, link: adLink[id] ?? null, ausverkauft: !!adSoldOut[id], kategorie: adCat[id] ?? ALLGEMEIN, spend: r2((ins.levels.ad?.rows ?? []).find((a: any) => a.ad_id === id)?.spend ?? 0) })).sort((a, b) => b.spend - a.spend),
     linkFehler,
     lookupFehler: lookupFehler.slice(0, 20),
     hinweise,

@@ -110,13 +110,14 @@ export async function handleActivities(request: Request, env: MetaEnv, now: () =
   const key = `mact:v3:${range.since}:${range.until}`;
   const stored = await readActivityCache(env, key);
   const known = await readMetaUsage(env, now());
-  if (known == null || known.percent >= ACTIVITY_USAGE_LIMIT) return staleOrLimited(stored);
+  // Ohne bekannten Verbrauch nur bei ausdrücklich frischer Anfrage abrufen (Steuerung braucht heutige Budgetänderungen)
+  if ((known == null && !fresh) || (known != null && known.percent >= ACTIVITY_USAGE_LIMIT)) return staleOrLimited(stored);
   const ageSec = stored ? (now() - Date.parse(stored.cached_at)) / 1000 : Number.POSITIVE_INFINITY;
   if (!fresh && stored && ageSec >= 0 && ageSec < ACTIVITY_FRESH_SEC) {
     return json({ since: stored.since, until: stored.until, changes: stored.changes, stale: false }, 200);
   }
   const usage = new MetaUsage(ACTIVITY_USAGE_LIMIT, true);
-  usage.percent = known.percent;
+  usage.percent = known?.percent ?? 0;
   usage.onNote = (percent) => persistMetaUsage(env, percent, now());
   if (usage.blocked()) return staleOrLimited(stored);
   try {

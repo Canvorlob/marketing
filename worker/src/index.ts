@@ -46,6 +46,7 @@ async function handleSteuerung(request: Request, env: Env, ctx: ExecutionContext
     await env.KV.put("steu:recalc:at", String(Date.now()), { expirationTtl: 3600 });
     try {
       await refreshAdLinks(env as any).catch(() => null);
+      await refreshSevio(env as any).catch(() => null); // Aufgaben-Status für den Lücken-Plan frisch holen
       await storeSteuerung(env as any, internal(env, ctx));
       return new Response(JSON.stringify({ ok: true }), { headers: STEU_HEADERS });
     } catch (e) { return new Response(JSON.stringify({ ok: false, info: String((e as Error)?.message ?? e).slice(0, 200) }), { status: 500, headers: STEU_HEADERS }); }

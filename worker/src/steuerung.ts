@@ -19,6 +19,8 @@ import { GRAPH_VERSION } from "./meta-insights.ts";
 import SEVIO from "./sevio-kategorien.json";
 import TYP_KAT from "./shopify-typ-kategorie.json";
 import PLAN from "./prelaunch-plan.json";
+import LUECKEN from "./luecken-plan.json";
+const KV_LUECKE_DONE = "steu:luecke:done:v1";
 import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
 import { googleConfigured, loadGoogle } from "./google-ads.ts";
 
@@ -36,13 +38,27 @@ export async function refreshSevio(env: Env): Promise<{ ok: boolean; info: strin
   if (!key) return { ok: false, info: "SEVIO_EXPORT_KEY fehlt" };
   try {
     // Aufgaben-IDs aus dem Prelaunch-Plan: Sevio liefert dazu den Status (Feld "aufgaben"), sobald die Schnittstelle es kann
-    const ids = [...new Set(((PLAN as any).familien ?? []).flatMap((f: any) => (f.termine ?? []).map((t: any) => t.aufgabe_id).filter(Boolean)))].slice(0, 200);
+    const ids = [...new Set([
+      ...((PLAN as any).familien ?? []).flatMap((f: any) => (f.termine ?? []).map((t: any) => t.aufgabe_id).filter(Boolean)),
+      ...((LUECKEN as any).massnahmen ?? []).map((m: any) => m.aufgabe_id).filter(Boolean),
+    ])].slice(0, 200);
     const q = ids.length ? `?aufgaben=${encodeURIComponent(ids.join(","))}` : "";
     const r = await fetch("https://mngtkgllcmhfvtjzvyea.supabase.co/functions/v1/marketing-export" + q, { headers: { "x-export-key": key } });
     if (!r.ok) return { ok: false, info: `Sevio HTTP ${r.status}` };
     const j = (await r.json()) as SevioExport;
     if (!Array.isArray(j?.kategorien) || j.kategorien.length < 50) return { ok: false, info: "Sevio-Antwort unvollständig" };
     await env.KV.put(KV_SEVIO, JSON.stringify(j), { expirationTtl: 14 * 86400 });
+    // Lücken-Plan: Datum merken, an dem eine Maßnahme zum ersten Mal als erledigt gemeldet wurde (für Vorher/Nachher)
+    try {
+      const done: Record<string, string> = JSON.parse((await env.KV.get(KV_LUECKE_DONE)) ?? "{}");
+      const heute = berlinToday(Date.now());
+      let neu = false;
+      for (const m of (LUECKEN as any).massnahmen ?? []) {
+        const st = (j as any).aufgaben?.[m.aufgabe_id]?.status;
+        if (st === "done" && !done[m.aufgabe_id]) { done[m.aufgabe_id] = heute; neu = true; }
+      }
+      if (neu) await env.KV.put(KV_LUECKE_DONE, JSON.stringify(done));
+    } catch { /* nicht kritisch */ }
     return { ok: true, info: `${j.kategorien.length} Produkte, ${j.forecast.length} Forecast-Zeilen` };
   } catch (e) { return { ok: false, info: String((e as Error)?.message ?? e).slice(0, 120) }; }
 }
@@ -391,6 +407,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   let shop28 = 0, shopVar = 0, shopEK = 0, shopMitEK = 0;
   let net14 = 0, netPrev14 = 0;
   const kat14: Record<string, number> = {};
+  const katTag: Record<string, Record<string, number>> = {};
   for (const o of ordersRes.orders) {
     const lines = (o.lines ?? []).filter((l: any) => l.net > 0);
     const onet = lines.reduce((a: number, l: any) => a + l.net, 0);
@@ -408,6 +425,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const main = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
     const m = ensure(main[0]); m.mainOrders++; m.mainOrderNet += onet; m.mainOwnNet += main[1];
     shop28 += onet; shopVar += varCost;
+    for (const [kn, v] of Object.entries(byCat)) { const t = (katTag[kn] ??= {}); t[o.day] = r2((t[o.day] ?? 0) + v); }
     if (o.day >= since) { net14 += onet; for (const [kn, v] of Object.entries(byCat)) kat14[kn] = (kat14[kn] ?? 0) + v; } else netPrev14 += onet;
     for (const l of lines) if (l.unitCost != null) { shopEK += l.unitCost * l.quantity; shopMitEK += l.net; }
   }
@@ -723,6 +741,15 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     sevioLive: SEV.live,
     plan: sevio ? await planIst(env, sevio, today) : null,
     monatSpend: { von: monthStart, bis: until, kategorien: monat },
+    katTag,
+    luecken: await (async () => {
+      const sv: any = sevio ?? {};
+      const done: Record<string, string> = JSON.parse((await env.KV.get(KV_LUECKE_DONE)) ?? "{}");
+      return { massnahmen: ((LUECKEN as any).massnahmen ?? []).map((m: any) => {
+        const a = sv.aufgaben?.[m.aufgabe_id] ?? null;
+        return { ...m, status: a?.status ?? null, sevioTitel: a?.titel ?? null, erledigtAm: m.wirkt_ab ?? done[m.aufgabe_id] ?? null };
+      }), sevioStand: sv.generatedAt ?? null };
+    })(),
     plattformSchnitt: Object.fromEntries(Object.entries(platAvg).map(([k, v]) => [k, r4(v)])),
     toepfe: TOEPFE,
     anzeigen: adIds.map((id) => ({ id, link: adLink[id] ?? null, kategorie: adCat[id] ?? ALLGEMEIN, spend: r2((ins.levels.ad?.rows ?? []).find((a: any) => a.ad_id === id)?.spend ?? 0) })).sort((a, b) => b.spend - a.spend),

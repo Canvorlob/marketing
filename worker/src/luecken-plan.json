@@ -1,0 +1,4 @@
+{
+  "_hinweis": "Lücken-Plan: beschlossene Maßnahmen je Kategorie. Jede Maßnahme ist mit einer Sevio-Aufgabe verknüpft (aufgabe_id). vorschlag = Schlüssel des automatischen Vorschlags, falls sie daraus entstand. wirkt_ab überschreibt das automatisch erkannte Erledigt-Datum.",
+  "massnahmen": []
+}

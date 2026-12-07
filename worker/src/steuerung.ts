@@ -103,6 +103,8 @@ export const RULES = {
   vat: 1.19,                // Meta meldet Brutto-Bestellwert
   windowDays: 14,
   minKaeufeHoch: 10,
+  /** ab so vielen Käufen im Monat wird eine Kampagne bewertet (vorher Startphase) */
+  minKaeufeStart: 5,
   runterAbSpend: 300,
   runterUnterKaeufe: 5,
   minAlterTage: 7,
@@ -357,7 +359,9 @@ async function loadProductDay(env: Env, day: string, today: string): Promise<POr
 export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now()): Promise<any> {
   const today = berlinToday(now);
   const until = shift(today, -1);
-  const since = shift(until, -(RULES.windowDays - 1));
+  // Cans Regel (07.12.2026): bewertet wird der laufende Monat (1. bis gestern), nicht rollierende 14 Tage
+  const since = until.slice(0, 8) + "01";
+  const tageFenster = Math.round((Date.parse(until) - Date.parse(since)) / 86400000) + 1;
   const since28 = shift(until, -27);
   const hinweise: string[] = [];
 
@@ -443,7 +447,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   // ---- 3) Google laden (Markensuche bleibt außen vor)
   let goog: Awaited<ReturnType<typeof loadGoogle>> | null = null;
   if (googleConfigured(env)) {
-    try { goog = await loadGoogle(env, since, until, shift(since, -RULES.windowDays), shift(since, -1)); }
+    try { goog = await loadGoogle(env, since, until, shift(since, -tageFenster), shift(since, -1)); }
     catch (e) { hinweise.push("Google nicht verfügbar: " + String((e as Error).message).slice(0, 160)); }
   } else hinweise.push("Google nicht angebunden.");
   if (goog?.fehler.length) hinweise.push(...goog.fehler.map((f) => "Google – " + f));
@@ -475,7 +479,9 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const kampagnen: any[] = [];
   let spendAllg = 0, spendGesamt = 0;
 
-  const bewerte = (x: { key: string; sperrKey?: string; kampagne?: string; ebene?: "Kampagne" | "Anzeigengruppe"; kanal: "Meta" | "Google"; id: string; name: string; spend: number; kaeufe: number; umsatz: number; alter: number | null; budget: number | null; catSpend: Record<string, number>; catValue?: Record<string, number> }) => {
+  type Pend = { x: any; quote: number | null; erlaubt: number; schwelle: number; hauptKat: string; catSpend: Record<string, number>; sum: number };
+  const pending: Pend[] = [];
+  const bewerte = (x: { aktiv: boolean; key: string; sperrKey?: string; kampagne?: string; ebene?: "Kampagne" | "Anzeigengruppe"; kanal: "Meta" | "Google"; id: string; name: string; spend: number; kaeufe: number; umsatz: number; alter: number | null; budget: number | null; catSpend: Record<string, number>; catValue?: Record<string, number> }) => {
     const catSpend = Object.keys(x.catSpend).length ? x.catSpend : { [ALLGEMEIN]: x.spend };
     const sum = Object.values(catSpend).reduce((a, b) => a + b, 0) || 1;
     const erlaubt = Object.entries(catSpend).reduce((a, [n, s]) => a + (kat[n]?.erlaubt ?? RULES.shopQuote) * s / sum, 0);
@@ -494,39 +500,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     spendGesamt += x.spend; spendAllg += x.spend * ((catSpend[ALLGEMEIN] ?? 0) / sum);
 
     const quote = x.umsatz > 0 ? x.spend / x.umsatz : null;
-    let status: "Hoch" | "Halten" | "Runter" | "Lernen";
-    let grund: string;
-    if (x.alter != null && x.alter < RULES.minAlterTage) { status = "Lernen"; grund = `erst ${x.alter} Tage alt`; }
-    else if (x.kaeufe >= RULES.minKaeufeHoch) {
-      if (quote != null && quote < erlaubt) { status = "Hoch"; grund = `Quote ${pct(quote)} unter erlaubt ${pct(erlaubt)}`; }
-      else if (quote != null && quote <= schwelle) { status = "Halten"; grund = `Quote ${pct(quote)} zwischen erlaubt ${pct(erlaubt)} und Gewinnschwelle ${pct(schwelle)}`; }
-      else { status = "Runter"; grund = `Quote ${quote == null ? "–" : pct(quote)} über Gewinnschwelle ${pct(schwelle)}`; }
-    } else if (x.spend >= RULES.runterAbSpend && x.kaeufe < RULES.runterUnterKaeufe) {
-      status = "Runter"; grund = `${eur(x.spend)} Spend bei nur ${Math.round(x.kaeufe)} Käufen`;
-    } else { status = "Lernen"; grund = `${Math.round(x.kaeufe)} Käufe in 14 Tagen (ab ${RULES.minKaeufeHoch} wird bewertet)`; }
-
-    let haltenTage = 0;
-    if (status === "Halten") {
-      const seit = halten[x.key] ?? today; neuHalten[x.key] = seit;
-      haltenTage = Math.round((Date.parse(today) - Date.parse(seit)) / 86400000);
-      if (haltenTage >= RULES.haltenMaxTage) { status = "Runter"; grund += ` · seit ${haltenTage} Tagen in Warnung`; }
-    }
-    if (status === "Hoch" && notbremse) { status = "Halten"; grund += " · Notbremse aktiv: keine Erhöhungen"; }
-
-    const changed = lastChange[x.key] ?? (x.sperrKey ? lastChange[x.sperrKey] : null) ?? null;
-    const gesperrtBis = changed ? shift(changed.slice(0, 10), RULES.sperreTage) : null;
-    const gesperrt = !!(gesperrtBis && gesperrtBis > today);
-    const schritt = status === "Hoch" ? RULES.schritt : status === "Runter" ? -RULES.schritt : 0;
-    kampagnen.push({
-      id: x.id, kanal: x.kanal, name: x.name, ebene: x.ebene ?? "Kampagne", kampagne: x.kampagne ?? null, status, grund, kategorie: hauptKat,
-      kategorien: Object.fromEntries(Object.entries(catSpend).map(([n, v]) => [n, r4(v / sum)])),
-      spend: r2(x.spend), kaeufe: Math.round(x.kaeufe * 10) / 10, umsatzMeta: r2(x.umsatz), quote: quote == null ? null : r4(quote),
-      erlaubt: r4(erlaubt), gewinnschwelle: r4(schwelle), alterTage: x.alter,
-      budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu: x.budget && schritt ? Math.round(x.budget * (1 + schritt)) : null,
-      haltenTage: status === "Halten" ? haltenTage : null,
-      letzteAenderung: changed, gesperrtBis: gesperrt ? gesperrtBis : null,
-      jetztUmsetzen: schritt !== 0 && !gesperrt && istAnpassungstag,
-    });
+    pending.push({ x, quote, erlaubt, schwelle, hauptKat, catSpend, sum });
   };
 
   // Meta: Kategorie über den Ziel-Link der Anzeigen.
@@ -544,6 +518,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const abo = c.daily_budget == null && c.lifetime_budget == null && gruppen.some((g) => g.daily_budget != null || g.lifetime_budget != null);
     if (abo) {
       for (const g of gruppen) bewerte({
+        aktiv: c.effective_status === "ACTIVE" && g.effective_status === "ACTIVE",
         key: "as:" + g.adset_id, sperrKey: c.campaign_id, kanal: "Meta", id: g.adset_id, name: g.adset_name ?? g.adset_id,
         kampagne: c.campaign_name, ebene: "Anzeigengruppe", spend: g.spend, kaeufe: g.purchases,
         umsatz: (g.purchase_value / RULES.vat) * RULES.metaFaktor,
@@ -553,6 +528,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       continue;
     }
     bewerte({
+      aktiv: c.effective_status === "ACTIVE",
       key: c.campaign_id, kanal: "Meta", id: c.campaign_id, name: c.campaign_name, ebene: "Kampagne", spend: c.spend, kaeufe: c.purchases,
       umsatz: (c.purchase_value / RULES.vat) * RULES.metaFaktor,
       alter: alterVon(c.created_time), budget: c.daily_budget ?? null,
@@ -586,6 +562,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     }
     gShare[c.id] = catSpend;
     bewerte({
+      aktiv: c.status === "ENABLED",
       key: "g:" + c.id, kanal: "Google", id: c.id, name: c.name, spend: c.spend, kaeufe: c.conversions,
       umsatz: (c.value / RULES.vat) * RULES.googleFaktor,
       alter: c.start ? Math.floor((now - Date.parse(c.start + "T00:00:00Z")) / 86400000) : null,
@@ -623,9 +600,6 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   }
   for (const n of Object.keys(monat)) { const m = monat[n]; monat[n] = { meta: r2(m.meta), google: r2(m.google), metaUmsatz: r2(m.metaUmsatz), googleUmsatz: r2(m.googleUmsatz), metaKaeufe: Math.round(m.metaKaeufe), googleKaeufe: Math.round(m.googleKaeufe) }; }
 
-  const order = { Runter: 0, Hoch: 1, Halten: 2, Lernen: 3 } as const;
-  kampagnen.sort((a, b) => order[a.status as keyof typeof order] - order[b.status as keyof typeof order] || b.spend - a.spend);
-  await env.KV.put(KV_HALTEN, JSON.stringify(neuHalten));
 
   // Stufe 1: „Allgemein“-Werbung nach Umsatzanteil (14 T) auf die Kategorien verteilen, dann Shop-Umsatz gegen gesamte Werbung
   const allgSpend = kat[ALLGEMEIN]?.spend14 ?? 0;
@@ -637,6 +611,61 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     x.quoteShop14 = u > 0 ? r4(ges / u) : null;
     x.stufe1 = x.quoteShop14 == null ? null : x.quoteShop14 <= x.erlaubt ? "mehr" : x.quoteShop14 <= x.gewinnschwelle ? "halten" : "weniger";
   }
+
+  // ---- Stufe 2 + 3 (Cans Logik, 07.12.2026): Stufe 1 entscheidet je Kategorie, ob mehr/halten/weniger.
+  // Plattformen und Kampagnen werden nur untereinander verglichen (Plattformzahlen zählen unter, aber ähnlich).
+  if (allg) { const sh = net14 > 0 ? spendGesamt / net14 : null; allg.quoteShop14 = sh == null ? null : r4(sh); allg.stufe1 = sh == null ? null : sh <= RULES.shopQuote ? "mehr" : sh <= allg.gewinnschwelle ? "halten" : "weniger"; }
+  const platAgg: Record<string, Record<string, { spend: number; umsatz: number; kaeufe: number }>> = {};
+  for (const p of pending) { const a = ((platAgg[p.hauptKat] ??= {})[p.x.kanal] ??= { spend: 0, umsatz: 0, kaeufe: 0 }); a.spend += p.x.spend; a.umsatz += p.x.umsatz; a.kaeufe += p.x.kaeufe; }
+  const bestPlat: Record<string, string | null> = {};
+  for (const [k0, pl] of Object.entries(platAgg)) {
+    const c = Object.entries(pl).filter(([, v]) => v.kaeufe >= RULES.minKaeufeStart && v.umsatz > 0).sort((a, b) => a[1].spend / a[1].umsatz - b[1].spend / b[1].umsatz);
+    bestPlat[k0] = c[0]?.[0] ?? null;
+  }
+  const bewertbar = (p: Pend) => p.x.aktiv && !(p.x.alter != null && p.x.alter < RULES.minAlterTage) && p.x.kaeufe >= RULES.minKaeufeStart && p.quote != null && p.quote <= p.schwelle;
+  for (const p of pending) {
+    if (!p.x.aktiv) continue; // ausgeschaltete Kampagnen zählen im Budget mit, bekommen aber keine Empfehlung
+    const x = p.x, quote = p.quote, k0 = kat[p.hauptKat] ?? allg, s1 = k0?.stufe1 ?? null;
+    let status: "Hoch" | "Halten" | "Runter" | "Lernen", grund: string;
+    if (x.alter != null && x.alter < RULES.minAlterTage) { status = "Lernen"; grund = `neu – erst ${x.alter} Tage alt`; }
+    else if (x.kaeufe < RULES.minKaeufeStart) {
+      if (x.spend >= RULES.runterAbSpend && (quote == null || quote > p.schwelle)) { status = "Runter"; grund = `klarer Verlust: ${eur(x.spend)} Spend, ${Math.round(x.kaeufe)} Käufe${quote != null ? `, Quote ${pct(quote)} über Gewinnschwelle ${pct(p.schwelle)}` : ""}`; }
+      else { status = "Lernen"; grund = `Startphase – ${Math.round(x.kaeufe)} Käufe seit dem 1. (ab ${RULES.minKaeufeStart} wird bewertet)`; }
+    } else if (quote == null || quote > p.schwelle) { status = "Runter"; grund = `Quote ${quote == null ? "–" : pct(quote)} über Gewinnschwelle ${pct(p.schwelle)} – verliert Geld`; }
+    else {
+      const peers = pending.filter((q) => q.hauptKat === p.hauptKat && bewertbar(q)).sort((a, b) => (a.quote as number) - (b.quote as number));
+      const n = peers.length, r = peers.indexOf(p), platz = `Platz ${r + 1} von ${n} in ${p.hauptKat}`;
+      const bp = bestPlat[p.hauptKat];
+      if (s1 === "mehr") {
+        if (x.kanal === bp && r < Math.ceil(n / 2)) { status = "Hoch"; grund = `${p.hauptKat} verträgt mehr Budget · ${x.kanal} ist die beste Plattform · ${platz} (Quote ${pct(quote)})`; }
+        else { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber zuerst ${x.kanal !== bp && bp ? "auf " + bp : "die besseren Kampagnen"} · ${platz} (Quote ${pct(quote)})`; }
+      } else if (s1 === "halten") {
+        const drittel = Math.floor(n / 3);
+        if (n >= 3 && r < drittel) { status = "Hoch"; grund = `${p.hauptKat}: Budget gleich lassen, aber umschichten – ${platz}, bekommt mehr (Quote ${pct(quote)})`; }
+        else if (n >= 3 && r >= n - drittel) { status = "Runter"; grund = `${p.hauptKat}: Budget gleich lassen, aber umschichten – ${platz}, gibt ab (Quote ${pct(quote)})`; }
+        else { status = "Halten"; grund = `${p.hauptKat}: Budget halten · ${platz} (Quote ${pct(quote)})`; }
+      } else if (s1 === "weniger") {
+        if (r >= Math.floor(n / 2)) { status = "Runter"; grund = `${p.hauptKat} ist zu teuer – schwächere Hälfte wird gekürzt · ${platz}`; }
+        else { status = "Halten"; grund = `${p.hauptKat} ist zu teuer – bessere Hälfte bleibt · ${platz}`; }
+      } else { status = "Halten"; grund = `keine Kategorie-Bewertung möglich · Quote ${pct(quote)}`; }
+    }
+    if (status === "Hoch" && notbremse) { status = "Halten"; grund += " · Notbremse aktiv: keine Erhöhungen"; }
+    const changed = lastChange[x.key] ?? (x.sperrKey ? lastChange[x.sperrKey] : null) ?? null;
+    const gesperrtBis = changed ? shift(changed.slice(0, 10), RULES.sperreTage) : null;
+    const gesperrt = !!(gesperrtBis && gesperrtBis > today);
+    const schritt = status === "Hoch" ? RULES.schritt : status === "Runter" ? -RULES.schritt : 0;
+    kampagnen.push({
+      id: x.id, kanal: x.kanal, name: x.name, ebene: x.ebene ?? "Kampagne", kampagne: x.kampagne ?? null, status, grund, kategorie: p.hauptKat,
+      kategorien: Object.fromEntries(Object.entries(p.catSpend).map(([n, v]) => [n, r4(v / p.sum)])),
+      spend: r2(x.spend), kaeufe: Math.round(x.kaeufe * 10) / 10, umsatzMeta: r2(x.umsatz), quote: quote == null ? null : r4(quote),
+      erlaubt: r4(p.erlaubt), gewinnschwelle: r4(p.schwelle), alterTage: x.alter,
+      budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu: x.budget && schritt ? Math.round(x.budget * (1 + schritt)) : null,
+      haltenTage: null, letzteAenderung: changed, gesperrtBis: gesperrt ? gesperrtBis : null,
+      jetztUmsetzen: schritt !== 0 && !gesperrt && istAnpassungstag,
+    });
+  }
+  const order = { Runter: 0, Hoch: 1, Halten: 2, Lernen: 3 } as const;
+  kampagnen.sort((a, b) => order[a.status as keyof typeof order] - order[b.status as keyof typeof order] || b.spend - a.spend);
   for (const x of Object.values(kat)) {
     x.spend14 = r2(x.spend14); x.spendMeta14 = r2(x.spendMeta14); x.spendGoogle14 = r2(x.spendGoogle14); x.umsatzMeta14 = r2(x.umsatzMeta14);
     x.quote14 = x.umsatzMeta14 > 0 ? r4(x.spend14 / x.umsatzMeta14) : null;

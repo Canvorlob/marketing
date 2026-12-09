@@ -4,6 +4,7 @@ import { REICHWEITE_PATH, handleReichweite } from "./lager-reichweite.ts";
 import { ACTIVITIES_PATH, ADS_PATH, handleActivities, handleAds } from "./meta-catalog.ts";
 import { META_PATH, handleMetaInsights, type MetaEnv } from "./meta-insights.ts";
 import { ORDERS_PATH, handleOrderLines } from "./orders-lines.ts";
+import { berechtigung, budgetLog, freigeben } from "./budget.ts";
 import { STEUERUNG_PATH, anteile, fillOrders, readSteuerung, refreshAdLinks, refreshSevio, storeSteuerung } from "./steuerung.ts";
 import { refreshHebelQuellen } from "./hebel.ts";
 import type { ShopifyEnv } from "./shopify.ts";
@@ -35,6 +36,15 @@ const STEU_HEADERS = { "content-type": "application/json; charset=utf-8", "acces
 
 async function handleSteuerung(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
+  // Budget-Freigabe (POST, text/plain JSON → keine Preflight-Anfrage nötig)
+  if (url.searchParams.get("freigabe") === "1" && request.method === "POST") {
+    const body = JSON.parse(await request.text().catch(() => "{}") || "{}");
+    const steu = JSON.parse((await readSteuerung(env as any)) ?? "null");
+    const heute = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
+    return freigeben(env as any, steu, body, heute);
+  }
+  if (url.searchParams.get("budgetlog") === "1") return new Response(JSON.stringify(await budgetLog(env as any)), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
+  if (url.searchParams.get("perm") === "1") return new Response(JSON.stringify(await berechtigung(env as any)), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
   if (url.searchParams.get("hebel") === "1") {
     const r = await refreshHebelQuellen(env as any);
     return new Response(JSON.stringify(r), { headers: STEU_HEADERS });

@@ -133,6 +133,7 @@ export const RULES = {
   sperreTageMeta: 2,
   wachstumMaxZusatzQuote: 0.4, // Kategorie über Plan + Shop unter 25 %: wachsen, solange der zusätzliche Euro unter 40 % Quote bleibt (Can, 07.12.2026)
   wachstumAbErreichung: 1.0,
+  seitAenderungMinSpend: 40, // ab so viel Spend seit der letzten Budgetänderung wird geprüft, ob die Erhöhung funktioniert
   ohneKaufFaktor: 3, // Startphase: Runter, wenn 0 Käufe bei ≥ 3 × übliche Kosten pro Kauf (Kategorie/Plattform) // Meta: alle 2 Tage anpassen (Can, 07.12.2026)
   anpassungstage: [1, 3, 5], // Mo, Mi, Fr
   notbremseCent: 0.25,
@@ -750,6 +751,23 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const platAvg: Record<string, number> = {};
   for (const kn of ["Meta", "Google"]) { const ps = pending.filter((q) => q.x.kanal === kn && q.x.aktiv); const sp = ps.reduce((a, q) => a + q.x.spend, 0), um = ps.reduce((a, q) => a + q.x.umsatz, 0); if (um > 0) platAvg[kn] = sp / um; }
   const bewertbar = (p: Pend) => p.x.aktiv && p.x.kaeufe >= RULES.minKaeufeStart && p.quote != null && p.quote <= p.schwelle;
+  // Seit der letzten Budgetänderung (Can, 09.12.2026): Hat die Erhöhung funktioniert? Je Änderungstag ein Abruf (max. 3 Tage).
+  const seitAend: Record<string, { ab: string; spend: number; umsatz: number; kaeufe: number }> = {};
+  {
+    const dates = [...new Set(pending.filter((p) => p.x.kanal === "Meta").map((p) => lastChange[p.x.key]?.slice(0, 10)).filter((d): d is string => !!d && d >= since && d <= until))].sort().reverse().slice(0, 3);
+    for (const d of dates) {
+      for (const lv of ["campaign", "adset"]) {
+        try {
+          const r = await get(`/meta/insights.json?since=${d}&until=${until}&level=${lv}`);
+          for (const row of (r?.levels?.[lv]?.rows ?? []) as any[]) {
+            const k = lv === "campaign" ? row.campaign_id : "as:" + row.adset_id;
+            if (!k || lastChange[k]?.slice(0, 10) !== d) continue;
+            seitAend[k] = { ab: d, spend: Number(row.spend) || 0, umsatz: ((Number(row.purchase_value) || 0) / RULES.vat) * RULES.metaFaktor, kaeufe: Number(row.purchases) || 0 };
+          }
+        } catch { /* ohne Prüfung seit Änderung */ }
+      }
+    }
+  }
   for (const p of pending) {
     if (!p.x.aktiv) continue; // ausgeschaltete Kampagnen zählen im Budget mit, bekommen aber keine Empfehlung
     const x = p.x, quote = p.quote, k0 = kat[p.hauptKat] ?? allg, s1 = k0?.stufe1 ?? null;
@@ -787,6 +805,10 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       } else { status = "Halten"; grund = `keine Kategorie-Bewertung möglich · Quote ${pct(quote)}`; }
     }
     if (status === "Hoch" && notbremse) { status = "Halten"; grund += " · Notbremse aktiv: keine Erhöhungen"; }
+    const sa = seitAend[x.key] ?? null, saQuote = sa && sa.umsatz > 0 ? sa.spend / sa.umsatz : sa && sa.spend > 0 ? Infinity : null;
+    if (status === "Hoch" && sa && sa.spend >= RULES.seitAenderungMinSpend && saQuote != null && saQuote > p.schwelle) {
+      status = "Halten"; grund = `seit der letzten Budgetänderung (${sa.ab.slice(8, 10)}.${sa.ab.slice(5, 7)}.) schwächer: Quote ${isFinite(saQuote) ? pct(saQuote) : "ohne Umsatz"} über Gewinnschwelle ${pct(p.schwelle)} – beobachten, nicht weiter erhöhen (im Schnitt ${pct(quote ?? 0)})`;
+    }
     const changed = lastChange[x.key] ?? null; // Anzeigengruppen nur über ihre eigene Budgetänderung (nicht über Geschwister in derselben Kampagne)
     const gesperrtBis = changed ? shift(changed.slice(0, 10), x.kanal === "Meta" ? RULES.sperreTageMeta : RULES.sperreTage) : null;
     const gesperrt = !!(gesperrtBis && gesperrtBis > today);
@@ -798,6 +820,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       erlaubt: r4(p.erlaubt), gewinnschwelle: r4(p.schwelle), alterTage: x.alter,
       budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu: x.budget && schritt ? Math.round(x.budget * (1 + schritt)) : null,
       haltenTage: null, letzteAenderung: changed, gesperrtBis: gesperrt ? gesperrtBis : null,
+      seitAenderung: sa ? { ab: sa.ab, spend: r2(sa.spend), umsatz: r2(sa.umsatz), kaeufe: sa.kaeufe, quote: saQuote == null || !isFinite(saQuote) ? null : r4(saQuote) } : null,
       zielAusverkauft: x.kanal === "Meta" ? (zielAus[x.id] ?? []).map((z) => ({ produkt: z.produkt, spend: r2(z.spend) })) : [],
       jetztUmsetzen: schritt !== 0 && !gesperrt && istAnpassungstag,
     });

@@ -106,7 +106,7 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 
 <div class=sec>
  <h2>Kampagnen</h2>
- <div class=h2s>Quote = Werbekosten ÷ Kanal-Umsatz (netto, × Kanal-Faktor). Meta: 7 Tage Klick. Google: Googles eigene Zuordnung, Kategorie über die beworbenen Produkte. Erlaubt und Gewinnschwelle hängen an der Kategorie, auf die die Anzeigen verlinken.</div>
+ <div class=h2s>Zeitraum: Bewertungszeitraum. ROAS = Umsatz brutto ÷ Spend, wie im Werbeanzeigenmanager (darunter: seit der letzten Budgetänderung). Quote = Werbekosten ÷ Umsatz netto. Meta: Zählung wie im Werbeanzeigenmanager. Google: Googles eigene Zuordnung, Kategorie über die beworbenen Produkte. Erlaubt und Gewinnschwelle hängen an der Kategorie, auf die die Anzeigen verlinken.</div>
  <div class=filter id=filter></div>
  <div class=tw><table id=kamp></table></div>
 </div>
@@ -179,6 +179,10 @@ function einordnung(n,p,k,h,b,cs,P){
 }
 
 
+// ROAS wie im Werbeanzeigenmanager (Umsatz brutto ÷ Spend), dazu seit der letzten Budgetänderung
+const roasOf=(sp,u)=>sp>0&&u!=null?(u*1.19/sp):null;
+function roasTxt(k){const r=roasOf(k.spend,k.umsatzMeta),sa=k.seitAenderung;let t=r==null?"–":r.toFixed(2).replace(".",",");
+ if(sa&&sa.spend>0){const r2=roasOf(sa.spend,sa.umsatz);t+=`<div class=g style="font-size:11px;white-space:nowrap">seit ${dt(sa.ab)}: ${r2==null?"–":r2.toFixed(2).replace(".",",")}</div>`}return t}
 // ---------------------------------------------------------------- Lücken-Plan
 const alleTage=d=>(d.regeln||{}).sperreTageMeta||2;
 const ST={open:["Noch nicht begonnen","s-open"],in_progress:["In Bearbeitung","s-prog"],feedback:["Rückmeldung","s-fb"],done:["Erledigt","s-done"],cancelled:["Gestoppt","s-stop"]};
@@ -386,7 +390,7 @@ function render(){
  document.getElementById("filter").innerHTML=["alle","Runter","Hoch","Halten","Lernen"].map(f=>`<button class="${F===f?"on":""}" onclick="F='${f}';render()">${f==="alle"?"Alle":f} (${cnt[f]||0})</button>`).join("")+`<span style="display:inline-block;width:14px"></span>`+["alle","Meta","Google"].map(f=>`<button class="${KF===f?"on":""}" onclick="KF='${f}';render()">${f==="alle"?"Alle Kanäle":f}</button>`).join("");
  const rows=d.kampagnen.filter(k=>(F==="alle"||k.status===F)&&(KF==="alle"||(k.kanal||"Meta")===KF)&&(!KAT||(k.kategorien&&k.kategorien[KAT])))
   .sort((a,b)=>((a.ebene==="Anzeigengruppe")-(b.ebene==="Anzeigengruppe"))||((b.budgetTag??-1)-(a.budgetTag??-1))||(b.spend-a.spend)); // erst Kampagnen, dann Anzeigengruppen, je nach Tagesbudget
- document.getElementById("kamp").innerHTML=`<tr><th class=l>Status</th><th class=l>Kanal</th><th class=l>Kampagne</th><th class=l>Kategorie</th><th>Spend</th><th>Käufe</th><th>Quote</th><th>Erlaubt</th><th>Gewinnschwelle</th><th>Budget/Tag</th><th class=l>Warum</th></tr>`+
+ document.getElementById("kamp").innerHTML=`<tr><th class=l>Status</th><th class=l>Kanal</th><th class=l>Kampagne</th><th class=l>Kategorie</th><th>Spend</th><th>Käufe</th><th>ROAS</th><th>Quote</th><th>Erlaubt</th><th>Gewinnschwelle</th><th>Budget/Tag</th><th class=l>Warum</th></tr>`+
   rows.map(k=>{
    const mix=Object.keys(k.kategorien).length>1?` <span class=pill title="${esc(Object.entries(k.kategorien).map(([n,v])=>n+" "+Math.round(v*100)+"%").join(", "))}">gemischt</span>`:"";
    let why=esc(k.grund);
@@ -394,7 +398,7 @@ function render(){
    if(k.gesperrtBis)why+=` · <b>gesperrt bis ${dt(k.gesperrtBis)}</b> (letzte Änderung ${dt(k.letzteAenderung.slice(0,10))})`;
    if(k.haltenTage!=null)why+=` · Warnung seit ${k.haltenTage} Tag${k.haltenTage===1?"":"en"} (max. ${d.regeln.haltenMaxTage})`;
    const qc=k.quote==null?"":k.quote<k.erlaubt?"color:var(--green)":k.quote<=k.gewinnschwelle?"color:var(--amber)":"color:var(--red)";
-   return `<tr><td class=l><span class="st ${k.status}">${k.status}</span></td><td class=l>${esc(k.kanal||"Meta")}</td><td class=l>${nm(k)}</td><td class=l>${esc(k.kategorie)}${mix}</td><td>${eur(k.spend)}</td><td>${k.kaeufe}</td><td style="${qc};font-weight:700">${pct(k.quote)}</td><td>${pct(k.erlaubt)}</td><td>${pct(k.gewinnschwelle)}</td><td>${eur(k.budgetTag)}${!k.budgetNeu?"":k.jetztUmsetzen?` → <b>${eur(k.budgetNeu)}</b>`:k.gesperrtBis?` <span class=g style="font-size:11.5px">gesperrt bis ${dt(k.gesperrtBis)}</span>`:` <span class=g style="font-size:11.5px">→ ${eur(k.budgetNeu)} am ${dt(d.shop.naechsterAnpassungstag)}</span>`}</td><td class=w>${why}</td></tr>`;
+   return `<tr><td class=l><span class="st ${k.status}">${k.status}</span></td><td class=l>${esc(k.kanal||"Meta")}</td><td class=l>${nm(k)}</td><td class=l>${esc(k.kategorie)}${mix}</td><td>${eur(k.spend)}</td><td>${k.kaeufe}</td><td>${roasTxt(k)}</td><td style="${qc};font-weight:700">${pct(k.quote)}</td><td>${pct(k.erlaubt)}</td><td>${pct(k.gewinnschwelle)}</td><td>${eur(k.budgetTag)}${!k.budgetNeu?"":k.jetztUmsetzen?` → <b>${eur(k.budgetNeu)}</b>`:k.gesperrtBis?` <span class=g style="font-size:11.5px">gesperrt bis ${dt(k.gesperrtBis)}</span>`:` <span class=g style="font-size:11.5px">→ ${eur(k.budgetNeu)} am ${dt(d.shop.naechsterAnpassungstag)}</span>`}</td><td class=w>${why}</td></tr>`;
   }).join("");
 
  // Kategorien

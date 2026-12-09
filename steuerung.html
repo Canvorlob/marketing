@@ -190,7 +190,7 @@ function einordnung(n,p,k,h,b,cs,P){
 
 // ROAS wie im Werbeanzeigenmanager (Umsatz brutto ÷ Spend), dazu seit der letzten Budgetänderung
 const roasOf=(sp,u)=>sp>0&&u!=null?(u*1.19/sp):null;
-function roasTxt(k){const r=roasOf(k.spend,k.umsatzMeta),sa=k.seitAenderung;let t=r==null?"–":r.toFixed(2).replace(".",",");
+function roasTxt(k){const r=roasOf(k.spend,k.umsatzMeta),sa=k.seitAenderung,z=D.zeitraum;let t=(r==null?"–":r.toFixed(2).replace(".",","))+(z?`<div class=g style="font-size:11px;white-space:nowrap">${z.since.slice(8,10)}.–${z.until.slice(8,10)}.${z.until.slice(5,7)}.</div>`:"");
  if(sa&&sa.spend>0){const r2=roasOf(sa.spend,sa.umsatz);t+=`<div class=g style="font-size:11px;white-space:nowrap">seit ${dt(sa.ab)}: ${r2==null?"–":r2.toFixed(2).replace(".",",")}</div>`}return t}
 
 // ---------------------------------------------------------------- Budget-Freigabe (Can, 09.12.2026)

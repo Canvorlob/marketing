@@ -768,6 +768,12 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       }
     }
   }
+  // Basis der Entscheidung (Can, 09.12.2026): seit der letzten Budgetänderung, wenn seitdem ≥ 5 Käufe – sonst Bewertungszeitraum
+  for (const p of pending as any[]) {
+    p.quoteFenster = p.quote; p.basis = "fenster";
+    const sa = seitAend[p.x.key];
+    if (sa && sa.kaeufe >= RULES.minKaeufeStart && sa.umsatz > 0) { p.quote = sa.spend / sa.umsatz; p.basis = "seit"; }
+  }
   for (const p of pending) {
     if (!p.x.aktiv) continue; // ausgeschaltete Kampagnen zählen im Budget mit, bekommen aber keine Empfehlung
     const x = p.x, quote = p.quote, k0 = kat[p.hauptKat] ?? allg, s1 = k0?.stufe1 ?? null;
@@ -820,6 +826,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       erlaubt: r4(p.erlaubt), gewinnschwelle: r4(p.schwelle), alterTage: x.alter,
       budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu: x.budget && schritt ? Math.round(x.budget * (1 + schritt)) : null,
       haltenTage: null, letzteAenderung: changed, gesperrtBis: gesperrt ? gesperrtBis : null,
+      basis: (p as any).basis ?? "fenster", quoteFenster: (p as any).quoteFenster == null ? null : r4((p as any).quoteFenster),
       seitAenderung: sa ? { ab: sa.ab, spend: r2(sa.spend), umsatz: r2(sa.umsatz), kaeufe: sa.kaeufe, quote: saQuote == null || !isFinite(saQuote) ? null : r4(saQuote) } : null,
       zielAusverkauft: x.kanal === "Meta" ? (zielAus[x.id] ?? []).map((z) => ({ produkt: z.produkt, spend: r2(z.spend) })) : [],
       jetztUmsetzen: schritt !== 0 && !gesperrt && istAnpassungstag,

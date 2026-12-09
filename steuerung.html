@@ -64,7 +64,7 @@ ul.k{margin:6px 0 0 18px;padding:0;color:var(--dark);font-size:13px}
 .g{color:var(--mut)}
 .lpT td{vertical-align:top;padding-top:10px;padding-bottom:10px}.lpT tr.vsr td{background:#fcfbf8}.s-vs{background:#fff;border:1px dashed #c9c2b4;color:#6b665c}
 @media(max-width:700px){.lpHead{grid-template-columns:1fr}}
-#kamp td{white-space:normal;vertical-align:top}#kamp td:nth-child(2){max-width:320px}#kamp td:last-child{max-width:340px}
+#kamp td{white-space:normal;vertical-align:top}#kamp td:nth-child(2){max-width:320px}#kamp td:nth-child(5){white-space:normal!important;max-width:170px}#kamp td:last-child{max-width:340px}
 button.fg{margin-left:6px;padding:3px 10px;border-radius:14px;border:1px solid #1e6b3f;background:#1e6b3f;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer}button.fg:disabled{opacity:.5}
 </style></head><body><div class=wrap>
 <div class=brand><a href="index.html">7 O'CLOCK · CONTROLLING</a></div>
@@ -448,7 +448,7 @@ function render(){
     <td class=l style="word-break:break-word">${nm(k)}<div class=g style="font-size:11.5px;margin-top:3px">${esc(k.kanal||"Meta")} · ${esc(k.kategorie)}${mix}</div></td>
     <td style="white-space:nowrap">${eur(k.spend)}<div class=g style="font-size:11.5px">${k.kaeufe} Käufe</div></td>
     <td style="white-space:nowrap">${roasTxt(k)}</td>
-    <td style="white-space:nowrap"><b style="${qc}">${pct(k.quote)}</b><div class=g style="font-size:11px">erlaubt ${pct(k.erlaubt)}<br>Grenze ${pct(k.gewinnschwelle)}</div></td>
+    <td style="white-space:nowrap"><b style="${qc}">${pct(k.quote)}</b><div class=g style="font-size:11px">${k.basis==="seit"&&k.seitAenderung?`<b>Basis: seit ${dt(k.seitAenderung.ab)}</b> (${k.seitAenderung.kaeufe} Käufe)<br>`:k.seitAenderung?`Basis: ${D.zeitraum.since.slice(8,10)}.–${D.zeitraum.until.slice(8,10)}.${D.zeitraum.until.slice(5,7)}. (seit Änderung erst ${k.seitAenderung.kaeufe} Käufe)<br>`:""}erlaubt ${pct(k.erlaubt)}<br>Grenze ${pct(k.gewinnschwelle)}</div></td>
     <td style="white-space:nowrap">${eur(k.budgetTag)}</td>
     <td class=l style="font-size:12px;min-width:220px">${why}</td></tr>`;
   }).join("");

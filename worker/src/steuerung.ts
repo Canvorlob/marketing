@@ -141,6 +141,10 @@ export const RULES = {
   // zusätzlicher Anpassungstag Sonntag 14.12.; danach zurück auf 15 %.
   phasen: [{ von: "2026-12-11", bis: "2026-12-18", schrittHoch: 0.2, extraTage: ["2026-12-14"] }] as { von: string; bis: string; schrittHoch: number; extraTage: string[] }[],
   notbremseCent: 0.25,
+  // Bestand (Can, 11.12.2026): reicht der Bestand eines beworbenen Produkts nicht bis zum Saisonende (höchstens 14 Tage), kein „Hoch“ –
+  // mehr Budget verkauft dieselbe Ware nur früher. Absatz = Schnitt der letzten 14 Tage.
+  bestandKnappTage: 14,
+  saisonEnden: ["2026-12-24"],
   planGruen: 0.95,          // Ampel Plan/Ist (Hochrechnung): grün ab 95 %
   planGelb: 0.80,           // gelb 80–95 %, rot darunter
   allgemeinSchwelle: 0.6,   // Collection gilt als Kategorie, wenn ≥60 % der Produkte dazugehören
@@ -343,6 +347,24 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
 
 // ------------------------------------------------- Bestand: führt eine Anzeige auf ein ausverkauftes Produkt?
 const KV_STOCK = "steu:stock:v1";
+const KV_TITLES = "steu:titles:v1";
+let TITLES: Record<string, string> = {};
+const KV_REICH = "steu:reichweite:v1";
+/** Bestand und Absatz pro Tag (letzte 14 Tage) je Produkttitel aus ShopifyQL, 2 Std. zwischengespeichert. */
+async function reichweiteByTitle(env: Env, today: string): Promise<Record<string, { bestand: number; proTag: number }>> {
+  const c = await env.KV.get(KV_REICH);
+  if (c) { const j = JSON.parse(c); if (Date.now() - j.at < 2 * 3600 * 1000) return j.d; }
+  const y = shift(today, -1), since = shift(today, -14);
+  const [stock, sold] = await Promise.all([
+    shopifyQlAll(env as any, `FROM inventory SHOW ending_inventory_units WHERE inventory_is_tracked = true GROUP BY product_title SINCE ${y} UNTIL ${y}`),
+    shopifyQlAll(env as any, `FROM sales SHOW net_items_sold GROUP BY product_title SINCE ${since} UNTIL ${y}`),
+  ]);
+  const d: Record<string, { bestand: number; proTag: number }> = {};
+  for (const r of stock) { const t = String(r.product_title ?? ""); if (t) (d[t] ??= { bestand: 0, proTag: 0 }).bestand += Number(r.ending_inventory_units) || 0; }
+  for (const r of sold) { const t = String(r.product_title ?? ""); if (t && d[t]) d[t].proTag += (Number(r.net_items_sold) || 0) / 14; }
+  await env.KV.put(KV_REICH, JSON.stringify({ at: Date.now(), d }), { expirationTtl: 86400 });
+  return d;
+}
 async function soldOutHandles(env: Env, handles: string[]): Promise<Set<string>> {
   const out = new Set<string>();
   const uniq = [...new Set(handles)].filter(Boolean);
@@ -360,6 +382,7 @@ async function soldOutHandles(env: Env, handles: string[]): Promise<Set<string>>
         if (!r.ok) return;
         const j: any = await r.json();
         avail[h] = !!j?.available;
+        if (j?.title) TITLES[h] = String(j.title);
       } catch { /* Bestand ist ein Hinweis, kein Muss */ }
     }));
     await env.KV.put(KV_STOCK, JSON.stringify({ at: fresh ? cache.at : Date.now(), avail }), { expirationTtl: 86400 });
@@ -508,7 +531,31 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   // Anzeigen auf ausverkaufte Produkte markieren (nur Hinweis, ändert keine Empfehlung)
   const adHandle: Record<string, string> = {};
   for (const [id, link] of Object.entries(adLink)) { const h = handleFromLink(link as string); if (h.kind === "product" && h.handle) adHandle[id] = h.handle.toLowerCase(); }
+  TITLES = JSON.parse((await env.KV.get(KV_TITLES)) ?? "{}");
+  const missingT = Object.values(adHandle).some((h) => !TITLES[h]);
+  if (missingT) await env.KV.put(KV_STOCK, '{"at":0,"avail":{}}', { expirationTtl: 60 }); // Titel nachladen
   const soldOut = await soldOutHandles(env, Object.values(adHandle)).catch(() => new Set<string>());
+  await env.KV.put(KV_TITLES, JSON.stringify(TITLES), { expirationTtl: 30 * 86400 });
+  // Reichweite je beworbenem Produkt (Can, 11.12.2026)
+  const saisonEnde = RULES.saisonEnden.find((d) => d >= today) ?? null;
+  const tageBisSaisonende = saisonEnde ? Math.round((Date.parse(saisonEnde) - Date.parse(today)) / 86400000) : Infinity;
+  const knappGrenze = Math.min(RULES.bestandKnappTage, tageBisSaisonende);
+  const reich = await reichweiteByTitle(env, today).catch(() => ({} as Record<string, { bestand: number; proTag: number }>));
+  const adKnapp: Record<string, { produkt: string; tage: number }> = {};
+  for (const [id, h] of Object.entries(adHandle)) {
+    const t = TITLES[h], r = t ? reich[t] : null;
+    if (!r || r.bestand <= 0 || r.proTag <= 0) continue;
+    const tage = r.bestand / r.proTag;
+    if (tage < knappGrenze) adKnapp[id] = { produkt: t!, tage };
+  }
+  const zielKnapp: Record<string, { produkt: string; tage: number; spend: number }[]> = {};
+  const spendJe: Record<string, number> = {};
+  for (const a of (ins.levels.ad?.rows ?? []) as any[]) {
+    if (!(a.spend > 0)) continue;
+    for (const key of [a.campaign_id, a.adset_id].filter(Boolean)) spendJe[key] = (spendJe[key] ?? 0) + a.spend;
+    const kn = adKnapp[a.ad_id]; if (!kn) continue;
+    for (const key of [a.campaign_id, a.adset_id].filter(Boolean)) { const l = (zielKnapp[key] ??= []); const e = l.find((x) => x.produkt === kn.produkt); if (e) e.spend += a.spend; else l.push({ produkt: kn.produkt, tage: kn.tage, spend: a.spend }); }
+  }
   const adSoldOut: Record<string, string> = {};
   for (const [id, h] of Object.entries(adHandle)) if (soldOut.has(h)) adSoldOut[id] = h;
   const zielAus: Record<string, { produkt: string; spend: number }[]> = {};
@@ -845,6 +892,12 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
         else { status = "Halten"; grund = `${p.hauptKat} ist zu teuer – bessere Hälfte bleibt · ${platz}`; }
       } else { status = "Halten"; grund = `keine Kategorie-Bewertung möglich · Quote ${pct(quote)}`; }
     }
+    const zk = x.kanal === "Meta" ? zielKnapp[x.id] ?? [] : [];
+    const knappAnteil = zk.reduce((a, z) => a + z.spend, 0) / (spendJe[x.id] || 1);
+    if (status === "Hoch" && zk.length && knappAnteil >= 0.5) {
+      const z0 = [...zk].sort((a, b) => b.spend - a.spend)[0];
+      status = "Halten"; grund = `Bestand knapp: ${z0.produkt} reicht noch ca. ${Math.round(z0.tage)} Tage – mehr Budget verkauft die Ware nur früher. Budget zu Produkten mit Lager verschieben`;
+    }
     if (status === "Hoch" && notbremse) { status = "Halten"; grund += " · Notbremse aktiv: keine Erhöhungen"; }
     const sa = seitAend[x.key] ?? null, saQuote = sa && sa.umsatz > 0 ? sa.spend / sa.umsatz : sa && sa.spend > 0 ? Infinity : null;
     if (status === "Hoch" && sa && sa.spend >= RULES.seitAenderungMinSpend && saQuote != null && saQuote > p.schwelle) {
@@ -866,6 +919,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       haltenTage: null, letzteAenderung: changed, gesperrtBis: gesperrt ? gesperrtBis : null,
       basis: (p as any).basis ?? "fenster", quoteFenster: (p as any).quoteFenster == null ? null : r4((p as any).quoteFenster),
       seitAenderung: sa ? { ab: sa.ab, spend: r2(sa.spend), umsatz: r2(sa.umsatz), kaeufe: sa.kaeufe, quote: saQuote == null || !isFinite(saQuote) ? null : r4(saQuote) } : null,
+      bestandKnapp: x.kanal === "Meta" ? (zielKnapp[x.id] ?? []).map((z) => ({ produkt: z.produkt, tage: Math.round(z.tage), spend: r2(z.spend) })) : [],
       zielAusverkauft: x.kanal === "Meta" ? (zielAus[x.id] ?? []).map((z) => ({ produkt: z.produkt, spend: r2(z.spend) })) : [],
       jetztUmsetzen: schritt !== 0 && !gesperrt && istAnpassungstag,
     });

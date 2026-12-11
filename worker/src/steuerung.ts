@@ -544,6 +544,11 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     else if (ch.kind === "budget" && ch.level === "ad") continue;
     else setLC(ch.campaign_id, ch.changed_at);
   }
+  // Freigaben aus der Steuerung sofort als Änderung zählen (Meta-Historie kommt teils verzögert)
+  try {
+    const flog: any[] = JSON.parse((await env.KV.get("steu:budgetlog:v1")) ?? "[]");
+    for (const e of flog) if (e.ok && e.id) { setLC(e.id, e.at); setLC("as:" + e.id, e.at); }
+  } catch { /* ohne Protokoll */ }
   for (const [id, t] of Object.entries(goog?.lastChange ?? {})) lastChange["g:" + id] = t;
   const halten: Record<string, string> = JSON.parse((await env.KV.get(KV_HALTEN)) ?? "{}");
   const neuHalten: Record<string, string> = {};

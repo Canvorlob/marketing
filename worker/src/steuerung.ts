@@ -21,7 +21,7 @@ import TYP_KAT from "./shopify-typ-kategorie.json";
 import PLAN from "./prelaunch-plan.json";
 import LUECKEN from "./luecken-plan.json";
 const KV_LUECKE_DONE = "steu:luecke:done:v1";
-const VORJAHR_DEZ: Record<string, [number, number]> = {"01":[47498.43,1758.41],"02":[13279.92,631.53],"03":[13880.98,734.52],"04":[13810.46,596.28],"05":[15967.62,641.58],"06":[15955.26,639.63],"07":[24498.74,1106],"08":[18441.25,841.18],"09":[37150.64,1227.08],"10":[25548.83,1113.65],"11":[21910.06,860.94],"12":[21641.19,893.04],"13":[27432.42,1095.51],"14":[34689.98,1169.63],"15":[25480.01,1110.02],"16":[29145.37,1125.09],"17":[23478.01,771.16],"18":[19149.88,750.03],"19":[12221.23,636.89],"20":[14847.31,411.53],"21":[17018.69,563.09],"22":[9850.75,435.05],"23":[10813.39,382.06],"24":[14369.12,366.56],"25":[24665.4,699.41],"26":[23383.88,624.28],"27":[19097.09,524.33],"28":[21183.41,651.77],"29":[22582.41,499.24],"30":[21853.46,350.28],"31":[14542.16,496.65]}; // Dezember 2025 je Tag: [net_sales, shipping] aus Shopify
+const VJ_DEZ: Record<string, number> = {"01":48924.23,"02":17746.82,"03":14899.61,"04":16084.59,"05":16802.85,"06":15955.26,"07":25136.26,"08":21228.46,"09":38351.28,"10":28294.44,"11":24864.53,"12":24947.35,"13":27432.42,"14":34933.9,"15":28629.63,"16":31520.94,"17":24983.92,"18":20836.83,"19":15004.19,"20":15031.33,"21":17018.69,"22":12362.81,"23":13402.05,"24":14794.42,"25":24673.9,"26":23812.48,"27":19458.94,"28":21235.59,"29":25863.59,"30":25349.36,"31":14855.49}; // Dezember 2025 je Tag: Bruttoumsatz − Rabatte (vor Retouren, ohne Versand) aus Shopify – gleiche Grundlage wie Plan und Ist (Can, 11.12.2026)
 import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
 import { googleConfigured, loadGoogle } from "./google-ads.ts";
 
@@ -713,6 +713,29 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   // Wachstumsmodus (Can, 07.12.2026): Kategorie über Plan und Shop unter 25 % → darf über die erlaubte Quote wachsen,
   // solange der zusätzliche Werbe-Euro (letzte 3 Tage gegen die Tage davor) unter 40 % Quote bleibt.
   const planData = sevio ? await planIst(env, sevio, today) : null;
+  // Saisonale Hochrechnung (Can, 11.12.2026): Ist + Vorjahres-Rest (nach Datum) × Tempo der letzten 8 Tage gegen dieselben Wochentage im Vorjahr
+  const saison = (() => {
+    if (!planData || until.slice(5, 7) !== "12") return null;
+    let ty = 0, lyWd = 0; const katL8: Record<string, number> = {};
+    for (let i = 0; i < 8; i++) {
+      const d0 = shift(until, -i), vj = VJ_DEZ[String(Number(d0.slice(8, 10)) + 1).padStart(2, "0")];
+      if (vj == null) continue; lyWd += vj;
+      for (const [kn, t] of Object.entries(katTag)) { const v = t[d0] ?? 0; ty += v; katL8[kn] = (katL8[kn] ?? 0) + v; }
+    }
+    const restTage = Object.keys(VJ_DEZ).filter((x) => x > until.slice(8, 10));
+    const lyRest = restTage.reduce((a, x) => a + VJ_DEZ[x], 0);
+    return lyWd > 0 ? { ty, lyWd, tempo: ty / lyWd, lyRest, M: lyRest / lyWd, katL8, restTage } : null;
+  })();
+  if (saison && planData) {
+    for (const r of planData.kategorien as any[]) {
+      const h = r.ist + (saison.katL8[r.kategorie] ?? 0) * saison.M;
+      r.hochrechnung = r2(h); r.erreichung = r.plan > 0 ? r4(h / r.plan) : null;
+      r.ampel = r.erreichung == null ? null : r.erreichung >= RULES.planGruen ? "gruen" : r.erreichung >= RULES.planGelb ? "gelb" : "rot";
+    }
+    const th = (planData.kategorien as any[]).reduce((a, r) => a + r.hochrechnung, 0);
+    planData.gesamt.hochrechnung = r2(th); planData.gesamt.erreichung = planData.gesamt.plan > 0 ? r4(th / planData.gesamt.plan) : null;
+    planData.hinweis = "Plan = Sevio-Forecast (Stück × Forecast-Preis, netto). Ist = Shopify netto vor Retouren. Hochrechnung nach Vorjahresverlauf: Ist + Rest des Vorjahresmonats × Tempo der letzten 8 Tage (gleiche Wochentage).";
+  }
   const shopSpendMtd = Object.values(monat).reduce((a, m) => a + m.meta + m.google, 0);
   const shopQuoteMtd = planData && planData.gesamt.ist > 0 && shopSpendMtd > 0 ? shopSpendMtd / planData.gesamt.ist : null;
   let recentMeta: Record<string, number> | null = null;
@@ -899,21 +922,18 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     katTag,
     shopGesamt: (() => {
       // Hochrechnung nach Vorjahresverlauf (Can, 11.12.2026): Restmonat = Vorjahres-Rest × Faktor der letzten 8 Tage gegen dieselben Tage im Vorjahr
-      if (!planData || today.slice(5, 7) !== "12") return null;
-      const tag = (d0: string) => Object.values(katTag).reduce((a, t) => a + (t[d0] ?? 0), 0);
-      let ty = 0, lyN = 0; for (let i = 0; i < 8; i++) { const d0 = shift(until, -i); ty += tag(d0); lyN += VORJAHR_DEZ[d0.slice(8, 10)]?.[0] ?? 0; }
-      const faktor = lyN > 0 ? ty / lyN : null;
-      const restTage = Object.keys(VORJAHR_DEZ).filter((dd) => dd > until.slice(8, 10));
-      const lyRest = restTage.reduce((a, dd) => a + VORJAHR_DEZ[dd][0] + VORJAHR_DEZ[dd][1], 0);
+      if (!planData || !saison) return null;
+      const { ty, tempo, lyRest, restTage } = saison;
       const offen = planData.gesamt.plan - planData.gesamt.ist;
       const stark = (phase ?? RULES.phasen[0])?.bis ?? null;
-      const lyStark = restTage.filter((dd) => stark && dd <= stark.slice(8, 10)).reduce((a, dd) => a + VORJAHR_DEZ[dd][0] + VORJAHR_DEZ[dd][1], 0);
-      const tageStark = restTage.filter((dd) => stark && dd <= stark.slice(8, 10)).length;
+      const starkTage = restTage.filter((dd) => stark && dd <= stark.slice(8, 10));
+      const lyStark = starkTage.reduce((a, dd) => a + VJ_DEZ[dd], 0), tageStark = starkTage.length;
       return {
         plan: r2(planData.gesamt.plan), ist: r2(planData.gesamt.ist), bis: until, offen: r2(offen),
-        faktorLetzte8: faktor == null ? null : r4(faktor), noetigFaktor: lyRest > 0 ? r4(offen / lyRest) : null,
-        hochrechnung: faktor == null ? null : r2(planData.gesamt.ist + lyRest * faktor),
+        faktorLetzte8: r4(tempo), noetigFaktor: lyRest > 0 ? r4(offen / lyRest) : null,
+        hochrechnung: r2(planData.gesamt.ist + lyRest * tempo),
         starkBis: stark, noetigProTagStark: tageStark && lyRest ? r2((offen * lyStark / lyRest) / tageStark) : null,
+        erwartetProTagStark: tageStark ? r2(lyStark * tempo / tageStark) : null,
         letzte8ProTag: r2(ty / 8), shopQuoteMtd: shopQuoteMtd == null ? null : r4(shopQuoteMtd),
         freiProTag: shopQuoteMtd == null ? null : r2(Math.max(0, (RULES.shopQuote - shopQuoteMtd)) * (ty / 8)),
       };

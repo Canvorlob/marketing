@@ -21,6 +21,7 @@ import TYP_KAT from "./shopify-typ-kategorie.json";
 import PLAN from "./prelaunch-plan.json";
 import LUECKEN from "./luecken-plan.json";
 const KV_LUECKE_DONE = "steu:luecke:done:v1";
+const VORJAHR_DEZ: Record<string, [number, number]> = {"01":[47498.43,1758.41],"02":[13279.92,631.53],"03":[13880.98,734.52],"04":[13810.46,596.28],"05":[15967.62,641.58],"06":[15955.26,639.63],"07":[24498.74,1106],"08":[18441.25,841.18],"09":[37150.64,1227.08],"10":[25548.83,1113.65],"11":[21910.06,860.94],"12":[21641.19,893.04],"13":[27432.42,1095.51],"14":[34689.98,1169.63],"15":[25480.01,1110.02],"16":[29145.37,1125.09],"17":[23478.01,771.16],"18":[19149.88,750.03],"19":[12221.23,636.89],"20":[14847.31,411.53],"21":[17018.69,563.09],"22":[9850.75,435.05],"23":[10813.39,382.06],"24":[14369.12,366.56],"25":[24665.4,699.41],"26":[23383.88,624.28],"27":[19097.09,524.33],"28":[21183.41,651.77],"29":[22582.41,499.24],"30":[21853.46,350.28],"31":[14542.16,496.65]}; // Dezember 2025 je Tag: [net_sales, shipping] aus Shopify
 import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
 import { googleConfigured, loadGoogle } from "./google-ads.ts";
 
@@ -136,6 +137,9 @@ export const RULES = {
   seitAenderungMinSpend: 40, // ab so viel Spend seit der letzten Budgetänderung wird geprüft, ob die Erhöhung funktioniert
   ohneKaufFaktor: 3, // Startphase: Runter, wenn 0 Käufe bei ≥ 3 × übliche Kosten pro Kauf (Kategorie/Plattform) // Meta: alle 2 Tage anpassen (Can, 07.12.2026)
   anpassungstage: [1, 3, 5], // Mo, Mi, Fr
+  // Starke Phase vor Weihnachten (Can, 11.12.2026): 20-%-Schritte für Kampagnen, die auch seit der letzten Änderung gut laufen,
+  // zusätzlicher Anpassungstag Sonntag 14.12.; danach zurück auf 15 %.
+  phasen: [{ von: "2026-12-11", bis: "2026-12-18", schrittHoch: 0.2, extraTage: ["2026-12-14"] }] as { von: string; bis: string; schrittHoch: number; extraTage: string[] }[],
   notbremseCent: 0.25,
   planGruen: 0.95,          // Ampel Plan/Ist (Hochrechnung): grün ab 95 %
   planGelb: 0.80,           // gelb 80–95 %, rot darunter
@@ -551,7 +555,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const aktionAktiv = !!(aktion?.von && aktion?.bis && aktion.von <= today && today <= aktion.bis);
   let notbremse = false;
   if (!aktionAktiv && dSpend > 0) notbremse = dUmsatz <= 0 || dSpend / dUmsatz > RULES.notbremseCent;
-  const istAnpassungstag = RULES.anpassungstage.includes(weekdayBerlin(today));
+  const phase = RULES.phasen.find((f) => today >= f.von && today <= f.bis) ?? null;
+  const istAnpassungstag = RULES.anpassungstage.includes(weekdayBerlin(today)) || RULES.phasen.some((f) => f.extraTage.includes(today));
 
   const kampagnen: any[] = [];
   let spendAllg = 0, spendGesamt = 0;
@@ -818,7 +823,10 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const changed = lastChange[x.key] ?? null; // Anzeigengruppen nur über ihre eigene Budgetänderung (nicht über Geschwister in derselben Kampagne)
     const gesperrtBis = changed ? shift(changed.slice(0, 10), x.kanal === "Meta" ? RULES.sperreTageMeta : RULES.sperreTage) : null;
     const gesperrt = !!(gesperrtBis && gesperrtBis > today);
-    const schritt = status === "Hoch" ? RULES.schritt : status === "Runter" ? -RULES.schritt : 0;
+    const laeuftSeitAend = !sa || (saQuote != null && isFinite(saQuote) && (platAvg[x.kanal] == null || saQuote <= platAvg[x.kanal]));
+    const schrittHoch = phase && x.kanal === "Meta" && laeuftSeitAend ? phase.schrittHoch : RULES.schritt;
+    const schritt = status === "Hoch" ? schrittHoch : status === "Runter" ? -RULES.schritt : 0;
+    if (status === "Hoch" && schrittHoch > RULES.schritt) grund += ` · Weihnachtsphase: +${Math.round(schrittHoch * 100)} %`;
     kampagnen.push({
       id: x.id, aktiv: x.aktiv, kanal: x.kanal, name: x.name, ebene: x.ebene ?? "Kampagne", kampagne: x.kampagne ?? null, status, grund, kategorie: p.hauptKat,
       kategorien: Object.fromEntries(Object.entries(p.catSpend).map(([n, v]) => [n, r4(v / p.sum)])),
@@ -882,6 +890,27 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     plan: planData,
     monatSpend: { von: monthStart, bis: until, kategorien: monat },
     katTag,
+    shopGesamt: (() => {
+      // Hochrechnung nach Vorjahresverlauf (Can, 11.12.2026): Restmonat = Vorjahres-Rest × Faktor der letzten 8 Tage gegen dieselben Tage im Vorjahr
+      if (!planData || today.slice(5, 7) !== "12") return null;
+      const tag = (d0: string) => Object.values(katTag).reduce((a, t) => a + (t[d0] ?? 0), 0);
+      let ty = 0, lyN = 0; for (let i = 0; i < 8; i++) { const d0 = shift(until, -i); ty += tag(d0); lyN += VORJAHR_DEZ[d0.slice(8, 10)]?.[0] ?? 0; }
+      const faktor = lyN > 0 ? ty / lyN : null;
+      const restTage = Object.keys(VORJAHR_DEZ).filter((dd) => dd > until.slice(8, 10));
+      const lyRest = restTage.reduce((a, dd) => a + VORJAHR_DEZ[dd][0] + VORJAHR_DEZ[dd][1], 0);
+      const offen = planData.gesamt.plan - planData.gesamt.ist;
+      const stark = (phase ?? RULES.phasen[0])?.bis ?? null;
+      const lyStark = restTage.filter((dd) => stark && dd <= stark.slice(8, 10)).reduce((a, dd) => a + VORJAHR_DEZ[dd][0] + VORJAHR_DEZ[dd][1], 0);
+      const tageStark = restTage.filter((dd) => stark && dd <= stark.slice(8, 10)).length;
+      return {
+        plan: r2(planData.gesamt.plan), ist: r2(planData.gesamt.ist), bis: until, offen: r2(offen),
+        faktorLetzte8: faktor == null ? null : r4(faktor), noetigFaktor: lyRest > 0 ? r4(offen / lyRest) : null,
+        hochrechnung: faktor == null ? null : r2(planData.gesamt.ist + lyRest * faktor),
+        starkBis: stark, noetigProTagStark: tageStark && lyRest ? r2((offen * lyStark / lyRest) / tageStark) : null,
+        letzte8ProTag: r2(ty / 8), shopQuoteMtd: shopQuoteMtd == null ? null : r4(shopQuoteMtd),
+        freiProTag: shopQuoteMtd == null ? null : r2(Math.max(0, (RULES.shopQuote - shopQuoteMtd)) * (ty / 8)),
+      };
+    })(),
     luecken: await (async () => {
       const sv: any = sevio ?? {};
       const done: Record<string, string> = JSON.parse((await env.KV.get(KV_LUECKE_DONE)) ?? "{}");
@@ -912,7 +941,7 @@ function sumAdsetBudget(rows: any[], campaignId: string): number | null {
   return b > 0 ? b : null;
 }
 function nextAdjust(today: string): string {
-  for (let i = 1; i <= 7; i++) { const d = shift(today, i); if (RULES.anpassungstage.includes(weekdayBerlin(d))) return d; }
+  for (let i = 1; i <= 7; i++) { const d = shift(today, i); if (RULES.anpassungstage.includes(weekdayBerlin(d)) || RULES.phasen.some((f) => f.extraTage.includes(d))) return d; }
   return today;
 }
 const pct = (x: number) => (x * 100).toFixed(1).replace(".", ",") + " %";

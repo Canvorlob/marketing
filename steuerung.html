@@ -72,6 +72,7 @@ button.fg{margin-left:6px;padding:3px 10px;border-radius:14px;border:1px solid #
 <div class=sub><span id=stand>Lade …</span> <button id=recalc onclick="recalc()" style="margin-left:8px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer">Jetzt neu rechnen</button></div>
 <div id=err class="banner bad"></div>
 <div id=heute></div>
+<div class=sec id=shopSec style="display:none"></div>
 
 
 <div class=sec>
@@ -425,6 +426,19 @@ function render(){
    ?`<div class="banner ok" style="font-size:15px"><b>Heute ist Anpassungstag.</b> ${jetzt.length?`${jetzt.length} Kampagne${jetzt.length===1?"":"n"} jetzt anpassen (Spalte „Budget/Tag“, fett).`:"Heute ist keine Anpassung fällig."}${ges.length?` ${ges.length} mit Empfehlung sind noch gesperrt – nicht anfassen.`:""} Meta: höchstens alle ${d.regeln.sperreTageMeta||2} Tage, Google alle ${d.regeln.sperreTage} Tage.</div>`
    :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – keine Budgets ändern.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>. Angepasst wird Mo, Mi und Fr.</div>`;
   if(warn.length)document.getElementById("heute").innerHTML=warn.map(w=>`<div class="banner bad"><b>Achtung Daten:</b> ${esc(w)}</div>`).join("")+document.getElementById("heute").innerHTML; }
+ // Shop gesamt: Plan gegen Hochrechnung nach Vorjahresverlauf (Can, 11.12.2026)
+ { const g=d.shopGesamt,el=document.getElementById("shopSec");
+  if(g){const er=g.hochrechnung/g.plan,amp=er>=.95?"gruen":er>=.8?"gelb":"rot";
+   el.style.display="";el.innerHTML=`<h2>Shop gesamt · Dezember <span class=pill>Stand bis ${dt(g.bis)}</span></h2>
+   <div class=h2s>Hochrechnung nach dem Verlauf von Dezember 2025 (starke Tage bis 18.12., Einbruch 19.–24.12., Erholung danach), hochgerechnet mit dem Tempo der letzten 8 Tage gegenüber denselben Tagen im Vorjahr.</div>
+   <div class=grid>${[
+    ["Plan Monat",eur(g.plan),"Sevio-Forecast"],
+    ["Ist bisher",eur(g.ist),`noch offen ${eur(g.offen)}`],
+    ["Hochrechnung",`<span class="amp ${amp}"></span> ${eur(g.hochrechnung)}`,`${pct(er)} vom Plan · Lücke ${eur(Math.max(0,g.plan-g.hochrechnung))}`],
+    ["Tempo gegen Vorjahr",`${g.faktorLetzte8>=1?"+":""}${pct(g.faktorLetzte8-1)}`,`nötig für den Plan: ${g.noetigFaktor>=1?"+":""}${pct(g.noetigFaktor-1)}`],
+    [`Nötig pro Tag bis ${dt(g.starkBis)}`,eur(g.noetigProTagStark),`letzte 8 Tage: ${eur(g.letzte8ProTag)} / Tag`],
+    ["Werbebudget frei",`${eur(g.freiProTag)} / Tag`,`Shop-Quote seit dem 1.: ${pct(g.shopQuoteMtd)} von 25 %`]
+   ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div>`}}
  // Kategorie-Ansichten
  renderKat(d);
  renderWeekly(d);

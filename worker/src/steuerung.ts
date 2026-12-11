@@ -21,7 +21,7 @@ import TYP_KAT from "./shopify-typ-kategorie.json";
 import PLAN from "./prelaunch-plan.json";
 import LUECKEN from "./luecken-plan.json";
 const KV_LUECKE_DONE = "steu:luecke:done:v1";
-const VJ_DEZ: Record<string, number> = {"01":48924.23,"02":17746.82,"03":14899.61,"04":16084.59,"05":16802.85,"06":15955.26,"07":25136.26,"08":21228.46,"09":38351.28,"10":28294.44,"11":24864.53,"12":24947.35,"13":27432.42,"14":34933.9,"15":28629.63,"16":31520.94,"17":24983.92,"18":20836.83,"19":15004.19,"20":15031.33,"21":17018.69,"22":12362.81,"23":13402.05,"24":14794.42,"25":24673.9,"26":23812.48,"27":19458.94,"28":21235.59,"29":25863.59,"30":25349.36,"31":14855.49}; // Dezember 2025 je Tag: Bruttoumsatz − Rabatte (vor Retouren, ohne Versand) aus Shopify – gleiche Grundlage wie Plan und Ist (Can, 11.12.2026)
+const VJ_DEZ: Record<string, number> = {"01":49256.84,"02":13911.45,"03":14615.5,"04":14406.74,"05":16609.2,"06":16594.89,"07":25604.74,"08":19282.43,"09":38377.72,"10":26662.48,"11":22771.0,"12":22534.23,"13":28527.93,"14":35859.61,"15":26590.03,"16":30270.46,"17":24249.17,"18":19899.91,"19":12858.12,"20":15258.84,"21":17581.78,"22":10285.8,"23":11195.45,"24":14735.68,"25":25364.81,"26":24008.16,"27":19621.42,"28":21835.18,"29":23081.65,"30":22203.74,"31":15038.81}; // Dezember 2025 je Tag: Umsatz netto + Versand − Retouren aus Shopify (die „Wahrheit“, Can 11.12.2026)
 import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
 import { googleConfigured, loadGoogle } from "./google-ads.ts";
 
@@ -765,27 +765,25 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   // solange der zusätzliche Werbe-Euro (letzte 3 Tage gegen die Tage davor) unter 40 % Quote bleibt.
   const planData = sevio ? await planIst(env, sevio, today) : null;
   // Saisonale Hochrechnung (Can, 11.12.2026): Ist + Vorjahres-Rest (nach Datum) × Tempo der letzten 8 Tage gegen dieselben Wochentage im Vorjahr
-  const saison = (() => {
+  const saison = await (async () => {
     if (!planData || until.slice(5, 7) !== "12") return null;
-    let ty = 0, lyWd = 0; const katL8: Record<string, number> = {};
-    for (let i = 0; i < 8; i++) {
-      const d0 = shift(until, -i), vj = VJ_DEZ[String(Number(d0.slice(8, 10)) + 1).padStart(2, "0")];
-      if (vj == null) continue; lyWd += vj;
-      for (const [kn, t] of Object.entries(katTag)) { const v = t[d0] ?? 0; ty += v; katL8[kn] = (katL8[kn] ?? 0) + v; }
-    }
+    const l8von = shift(until, -7);
+    let lyWd = 0; for (let i = 0; i < 8; i++) { const vj = VJ_DEZ[String(Number(shift(until, -i).slice(8, 10)) + 1).padStart(2, "0")]; if (vj != null) lyWd += vj; }
+    const [mtd, l8] = await Promise.all([wahrerUmsatz(env, until.slice(0, 8) + "01", until), wahrerUmsatz(env, l8von, until)]);
     const restTage = Object.keys(VJ_DEZ).filter((x) => x > until.slice(8, 10));
     const lyRest = restTage.reduce((a, x) => a + VJ_DEZ[x], 0);
-    return lyWd > 0 ? { ty, lyWd, tempo: ty / lyWd, lyRest, M: lyRest / lyWd, katL8, restTage } : null;
-  })();
+    return lyWd > 0 ? { ty: l8.gesamt, lyWd, tempo: l8.gesamt / lyWd, lyRest, M: lyRest / lyWd, katL8: l8.kat, katMtd: mtd.kat, istGesamt: mtd.gesamt, restTage } : null;
+  })().catch(() => null);
   if (saison && planData) {
     for (const r of planData.kategorien as any[]) {
+      r.ist = r2(saison.katMtd[r.kategorie] ?? 0);
       const h = r.ist + (saison.katL8[r.kategorie] ?? 0) * saison.M;
       r.hochrechnung = r2(h); r.erreichung = r.plan > 0 ? r4(h / r.plan) : null;
       r.ampel = r.erreichung == null ? null : r.erreichung >= RULES.planGruen ? "gruen" : r.erreichung >= RULES.planGelb ? "gelb" : "rot";
     }
     const th = (planData.kategorien as any[]).reduce((a, r) => a + r.hochrechnung, 0);
-    planData.gesamt.hochrechnung = r2(th); planData.gesamt.erreichung = planData.gesamt.plan > 0 ? r4(th / planData.gesamt.plan) : null;
-    planData.hinweis = "Plan = Sevio-Forecast (Stück × Forecast-Preis, netto). Ist = Shopify netto vor Retouren. Hochrechnung nach Vorjahresverlauf: Ist + Rest des Vorjahresmonats × Tempo der letzten 8 Tage (gleiche Wochentage).";
+    planData.gesamt.ist = r2(saison.istGesamt); planData.gesamt.hochrechnung = r2(th); planData.gesamt.erreichung = planData.gesamt.plan > 0 ? r4(th / planData.gesamt.plan) : null;
+    planData.hinweis = "Plan = Sevio-Forecast (Stück × Forecast-Preis, netto). Ist = Umsatz netto + Versand − Retouren (Shopify). Hochrechnung nach Vorjahresverlauf: Ist + Rest des Vorjahresmonats × Tempo der letzten 8 Tage (gleiche Wochentage).";
   }
   const shopSpendMtd = Object.values(monat).reduce((a, m) => a + m.meta + m.google, 0);
   const shopQuoteMtd = planData && planData.gesamt.ist > 0 && shopSpendMtd > 0 ? shopSpendMtd / planData.gesamt.ist : null;
@@ -1034,6 +1032,25 @@ const pct = (x: number) => (x * 100).toFixed(1).replace(".", ",") + " %";
 const eur = (x: number) => Math.round(x).toLocaleString("de-DE") + " €";
 
 /** Vorladen der Bestelltage ohne Meta (für den ersten Aufbau des Caches). */
+
+/** Echter Umsatz (Can, 11.12.2026): netto + Versand − Retouren aus ShopifyQL, je Kategorie; Versand nach Umsatzanteil verteilt. */
+async function wahrerUmsatz(env: Env, von: string, bis: string): Promise<{ gesamt: number; kat: Record<string, number> }> {
+  const key = `steu:wahr:v1:${von}:${bis}`;
+  const c = await env.KV.get(key); if (c) return JSON.parse(c);
+  const [prod, ship] = await Promise.all([
+    shopifyQlAll(env as any, `FROM sales SHOW net_sales GROUP BY product_id, product_type SINCE ${von} UNTIL ${bis}`),
+    shopifyQlAll(env as any, `FROM sales SHOW net_sales, shipping_charges SINCE ${von} UNTIL ${bis}`),
+  ]);
+  const net: Record<string, number> = {};
+  for (const r of prod) { const k = katOfProductId(String(r.product_id ?? ""), r.product_type as string) ?? OHNE; net[k] = (net[k] ?? 0) + (Number(r.net_sales) || 0); }
+  const shopNet = Number(ship[0]?.net_sales) || 0, versand = Number(ship[0]?.shipping_charges) || 0;
+  const pos = Object.values(net).reduce((a, v) => a + Math.max(0, v), 0);
+  const kat: Record<string, number> = {};
+  for (const [k, v] of Object.entries(net)) kat[k] = v + (pos > 0 ? versand * Math.max(0, v) / pos : 0);
+  const out = { gesamt: shopNet + versand, kat };
+  await env.KV.put(key, JSON.stringify(out), { expirationTtl: 2 * 3600 });
+  return out;
+}
 // ------------------------------------------------- Plan / Ist je Kategorie (laufender Monat)
 async function planIst(env: Env, sevio: SevioExport, today: string): Promise<any> {
   const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));

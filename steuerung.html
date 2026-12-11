@@ -430,7 +430,7 @@ function render(){
  { const g=d.shopGesamt,el=document.getElementById("shopSec");
   if(g){const er=g.hochrechnung/g.plan,amp=er>=.95?"gruen":er>=.8?"gelb":"rot";
    el.style.display="";el.innerHTML=`<h2>Shop gesamt · Dezember <span class=pill>Stand bis ${dt(g.bis)}</span></h2>
-   <div class=h2s>Hochrechnung nach dem Verlauf von Dezember 2025 (starke Tage bis 18.12., Einbruch 19.–24.12., Erholung danach), hochgerechnet mit dem Tempo der letzten 8 Tage gegenüber denselben Wochentagen im Vorjahr. Umsatz netto vor Retouren, ohne Versand – wie der Sevio-Plan.</div>
+   <div class=h2s>Hochrechnung nach dem Verlauf von Dezember 2025 (starke Tage bis 18.12., Einbruch 19.–24.12., Erholung danach), hochgerechnet mit dem Tempo der letzten 8 Tage gegenüber denselben Wochentagen im Vorjahr. Umsatz = netto + Versand − Retouren.</div>
    <div class=grid>${[
     ["Plan Monat",eur(g.plan),"Sevio-Forecast"],
     ["Ist bisher",eur(g.ist),`noch offen ${eur(g.offen)}`],

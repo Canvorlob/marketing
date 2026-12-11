@@ -349,6 +349,7 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
 const KV_STOCK = "steu:stock:v1";
 const KV_TITLES = "steu:titles:v1";
 let TITLES: Record<string, string> = {};
+let BESTAND_DIAG: any = null;
 const KV_REICH = "steu:reichweite:v1";
 /** Bestand und Absatz pro Tag (letzte 14 Tage) je Produkttitel aus ShopifyQL, 2 Std. zwischengespeichert. */
 async function reichweiteByTitle(env: Env, today: string): Promise<Record<string, { bestand: number; proTag: number }>> {
@@ -540,7 +541,9 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const saisonEnde = RULES.saisonEnden.find((d) => d >= today) ?? null;
   const tageBisSaisonende = saisonEnde ? Math.round((Date.parse(saisonEnde) - Date.parse(today)) / 86400000) : Infinity;
   const knappGrenze = Math.min(RULES.bestandKnappTage, tageBisSaisonende);
-  const reich = await reichweiteByTitle(env, today).catch(() => ({} as Record<string, { bestand: number; proTag: number }>));
+  let reichFehler: string | null = null;
+  const reich = await reichweiteByTitle(env, today).catch((e) => { reichFehler = String(e?.message ?? e).slice(0, 200); return {} as Record<string, { bestand: number; proTag: number }>; });
+  BESTAND_DIAG = { titel: Object.keys(TITLES).length, handles: new Set(Object.values(adHandle)).size, produkte: Object.keys(reich).length, knappGrenze, fehler: reichFehler, knapp: Object.keys(adKnapp).length };
   const adKnapp: Record<string, { produkt: string; tage: number }> = {};
   for (const [id, h] of Object.entries(adHandle)) {
     const t = TITLES[h], r = t ? reich[t] : null;
@@ -548,6 +551,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const tage = r.bestand / r.proTag;
     if (tage < knappGrenze) adKnapp[id] = { produkt: t!, tage };
   }
+  BESTAND_DIAG.knapp = Object.keys(adKnapp).length; BESTAND_DIAG.burgundy = reich["Burgundy Musselin Einzelbettwäsche | Haven"] ?? null; BESTAND_DIAG.tBurg = TITLES["bordeaux-musselin-einzelbettwasche-haven"] ?? null;
   const zielKnapp: Record<string, { produkt: string; tage: number; spend: number }[]> = {};
   const spendJe: Record<string, number> = {};
   for (const a of (ins.levels.ad?.rows ?? []) as any[]) {
@@ -974,6 +978,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     plan: planData,
     monatSpend: { von: monthStart, bis: until, kategorien: monat },
     katTag,
+    bestandDiag: BESTAND_DIAG,
     shopGesamt: (() => {
       // Hochrechnung nach Vorjahresverlauf (Can, 11.12.2026): Restmonat = Vorjahres-Rest × Faktor der letzten 8 Tage gegen dieselben Tage im Vorjahr
       if (!planData || !saison) return null;

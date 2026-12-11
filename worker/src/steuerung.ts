@@ -64,6 +64,7 @@ export async function refreshSevio(env: Env): Promise<{ ok: boolean; info: strin
   } catch (e) { return { ok: false, info: String((e as Error)?.message ?? e).slice(0, 120) }; }
 }
 
+const HANDLE_PID: Record<string, string> = {};
 async function useSevio(env: Env): Promise<SevioExport | null> {
   const raw = await env.KV.get(KV_SEVIO);
   if (!raw) { SEV = { ...SEV_SNAPSHOT, live: false }; return null; }
@@ -72,6 +73,7 @@ async function useSevio(env: Env): Promise<SevioExport | null> {
   for (const k of j.kategorien) {
     if (k.handle) handle[k.handle.toLowerCase()] = k.kategorie;
     if (k.productId) productId[String(k.productId).replace(/\D/g, "")] = k.kategorie;
+    if (k.handle && k.productId) HANDLE_PID[k.handle.toLowerCase()] = String(k.productId).replace(/\D/g, "");
   }
   SEV = { _stand: j.generatedAt.slice(0, 10), handle, productId, live: true };
   return j;
@@ -349,20 +351,19 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
 const KV_STOCK = "steu:stock:v1";
 const KV_TITLES = "steu:titles:v1";
 let TITLES: Record<string, string> = {};
-let BESTAND_DIAG: any = null;
-const KV_REICH = "steu:reichweite:v1";
+const KV_REICH = "steu:reichweite:v2";
 /** Bestand und Absatz pro Tag (letzte 14 Tage) je Produkttitel aus ShopifyQL, 2 Std. zwischengespeichert. */
-async function reichweiteByTitle(env: Env, today: string): Promise<Record<string, { bestand: number; proTag: number }>> {
+async function reichweiteByTitle(env: Env, today: string): Promise<Record<string, { bestand: number; proTag: number; titel: string }>> {
   const c = await env.KV.get(KV_REICH);
   if (c) { const j = JSON.parse(c); if (Date.now() - j.at < 2 * 3600 * 1000) return j.d; }
   const y = shift(today, -1), since = shift(today, -14);
   const [stock, sold] = await Promise.all([
-    shopifyQlAll(env as any, `FROM inventory SHOW ending_inventory_units WHERE inventory_is_tracked = true GROUP BY product_title SINCE ${y} UNTIL ${y}`),
-    shopifyQlAll(env as any, `FROM sales SHOW net_items_sold GROUP BY product_title SINCE ${since} UNTIL ${y}`),
+    shopifyQlAll(env as any, `FROM inventory SHOW ending_inventory_units WHERE inventory_is_tracked = true GROUP BY product_id, product_title SINCE ${y} UNTIL ${y}`),
+    shopifyQlAll(env as any, `FROM sales SHOW net_items_sold GROUP BY product_id SINCE ${since} UNTIL ${y}`),
   ]);
-  const d: Record<string, { bestand: number; proTag: number }> = {};
-  for (const r of stock) { const t = String(r.product_title ?? ""); if (t) (d[t] ??= { bestand: 0, proTag: 0 }).bestand += Number(r.ending_inventory_units) || 0; }
-  for (const r of sold) { const t = String(r.product_title ?? ""); if (t && d[t]) d[t].proTag += (Number(r.net_items_sold) || 0) / 14; }
+  const d: Record<string, { bestand: number; proTag: number; titel: string }> = {};
+  for (const r of stock) { const t = String(r.product_id ?? ""); if (t) (d[t] ??= { bestand: 0, proTag: 0, titel: String(r.product_title ?? "") }).bestand += Number(r.ending_inventory_units) || 0; }
+  for (const r of sold) { const t = String(r.product_id ?? ""); if (t && d[t]) d[t].proTag += (Number(r.net_items_sold) || 0) / 14; }
   await env.KV.put(KV_REICH, JSON.stringify({ at: Date.now(), d }), { expirationTtl: 86400 });
   return d;
 }
@@ -532,26 +533,19 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   // Anzeigen auf ausverkaufte Produkte markieren (nur Hinweis, ändert keine Empfehlung)
   const adHandle: Record<string, string> = {};
   for (const [id, link] of Object.entries(adLink)) { const h = handleFromLink(link as string); if (h.kind === "product" && h.handle) adHandle[id] = h.handle.toLowerCase(); }
-  TITLES = JSON.parse((await env.KV.get(KV_TITLES)) ?? "{}");
-  const missingT = Object.values(adHandle).some((h) => !TITLES[h]);
-  if (missingT) await env.KV.put(KV_STOCK, '{"at":0,"avail":{}}', { expirationTtl: 60 }); // Titel nachladen
   const soldOut = await soldOutHandles(env, Object.values(adHandle)).catch(() => new Set<string>());
-  await env.KV.put(KV_TITLES, JSON.stringify(TITLES), { expirationTtl: 30 * 86400 });
   // Reichweite je beworbenem Produkt (Can, 11.12.2026)
   const saisonEnde = RULES.saisonEnden.find((d) => d >= today) ?? null;
   const tageBisSaisonende = saisonEnde ? Math.round((Date.parse(saisonEnde) - Date.parse(today)) / 86400000) : Infinity;
   const knappGrenze = Math.min(RULES.bestandKnappTage, tageBisSaisonende);
-  let reichFehler: string | null = null;
-  const reich = await reichweiteByTitle(env, today).catch((e) => { reichFehler = String(e?.message ?? e).slice(0, 200); return {} as Record<string, { bestand: number; proTag: number }>; });
-  BESTAND_DIAG = { titel: Object.keys(TITLES).length, handles: new Set(Object.values(adHandle)).size, produkte: Object.keys(reich).length, knappGrenze, fehler: reichFehler, knapp: 0 };
+  const reich = await reichweiteByTitle(env, today).catch((e) => { return {} as Record<string, { bestand: number; proTag: number; titel: string }>; });
   const adKnapp: Record<string, { produkt: string; tage: number }> = {};
   for (const [id, h] of Object.entries(adHandle)) {
-    const t = TITLES[h], r = t ? reich[t] : null;
+    const pid = HANDLE_PID[h], r = pid ? reich[pid] : null;
     if (!r || r.bestand <= 0 || r.proTag <= 0) continue;
     const tage = r.bestand / r.proTag;
-    if (tage < knappGrenze) adKnapp[id] = { produkt: t!, tage };
+    if (tage < knappGrenze) adKnapp[id] = { produkt: r.titel.split(" | ")[0] || h, tage };
   }
-  BESTAND_DIAG.knapp = Object.keys(adKnapp).length; BESTAND_DIAG.burgundy = reich["Burgundy Musselin Einzelbettwäsche | Haven"] ?? null; BESTAND_DIAG.tBurg = TITLES["bordeaux-musselin-einzelbettwasche-haven"] ?? null;
   const zielKnapp: Record<string, { produkt: string; tage: number; spend: number }[]> = {};
   const spendJe: Record<string, number> = {};
   for (const a of (ins.levels.ad?.rows ?? []) as any[]) {
@@ -976,7 +970,6 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     plan: planData,
     monatSpend: { von: monthStart, bis: until, kategorien: monat },
     katTag,
-    bestandDiag: BESTAND_DIAG,
     shopGesamt: (() => {
       // Hochrechnung nach Vorjahresverlauf (Can, 11.12.2026): Restmonat = Vorjahres-Rest × Faktor der letzten 8 Tage gegen dieselben Tage im Vorjahr
       if (!planData || !saison) return null;

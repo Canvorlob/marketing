@@ -787,6 +787,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   for (const p of pending) {
     if (!p.x.aktiv) continue; // ausgeschaltete Kampagnen zählen im Budget mit, bekommen aber keine Empfehlung
     const x = p.x, quote = p.quote, k0 = kat[p.hauptKat] ?? allg, s1 = k0?.stufe1 ?? null;
+    // Stufe 3 vergleicht innerhalb der Kategorie (Can, 11.12.2026): Schnitt der Plattform in dieser Kategorie; „Allgemein“ gegen den ganzen Shop
+    const katPA = platAgg[p.hauptKat]?.[x.kanal], avgK: number | undefined = p.hauptKat !== "Allgemein" && katPA && katPA.umsatz > 0 ? katPA.spend / katPA.umsatz : platAvg[x.kanal];
     let status: "Hoch" | "Halten" | "Runter" | "Lernen", grund: string;
     if (x.kaeufe < RULES.minKaeufeStart) {
       // Kein Kauf, obwohl schon das 3-Fache der üblichen Kosten pro Kauf (Kategorie + Plattform) ausgegeben ist → Runter (Can, 07.12.2026)
@@ -801,18 +803,18 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       const n = peers.length, r = peers.indexOf(p), platz = `Platz ${r + 1} von ${n} in ${p.hauptKat}`;
       const bp = bestPlat[p.hauptKat];
       if (s1 === "mehr") {
-        const ueberSchnitt = platAvg[x.kanal] != null && quote > platAvg[x.kanal];
-        if (x.kanal === bp && !ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} verträgt mehr Budget · ${x.kanal} ist die beste Plattform · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt ${pct(platAvg[x.kanal])}`; }
-        else if (ueberSchnitt && x.kanal === bp) { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber Quote ${pct(quote)} ist schlechter als der ${x.kanal}-Schnitt (${pct(platAvg[x.kanal])}) – erst Creatives/Angebot verbessern`; }
+        const ueberSchnitt = avgK != null && quote > avgK;
+        if (x.kanal === bp && !ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} verträgt mehr Budget · ${x.kanal} ist die beste Plattform · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt in ${p.hauptKat} ${pct(avgK)}`; }
+        else if (ueberSchnitt && x.kanal === bp) { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber Quote ${pct(quote)} ist schlechter als der ${x.kanal}-Schnitt in ${p.hauptKat} (${pct(avgK)}) – erst Creatives/Angebot verbessern`; }
         else { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber zuerst ${x.kanal !== bp && bp ? "auf " + bp : "die besseren Kampagnen"} · ${platz} (Quote ${pct(quote)})`; }
       } else if (s1 === "wachsen") {
-        const drittel = Math.floor(n / 3), ueberSchnitt = platAvg[x.kanal] != null && quote > platAvg[x.kanal];
-        if (!ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} läuft über Plan und darf wachsen · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt ${pct(platAvg[x.kanal])}`; }
+        const drittel = Math.floor(n / 3), ueberSchnitt = avgK != null && quote > avgK;
+        if (!ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} läuft über Plan und darf wachsen · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt in ${p.hauptKat} ${pct(avgK)}`; }
         else if (n >= 3 && r >= n - drittel) { status = "Runter"; grund = `${p.hauptKat} wächst, aber ${platz} – Geld zu den besseren Kampagnen (Quote ${pct(quote)})`; }
         else { status = "Halten"; grund = `${p.hauptKat} wächst · ${platz} (Quote ${pct(quote)} schlechter als ${x.kanal}-Schnitt)`; }
       } else if (s1 === "halten") {
         const drittel = Math.floor(n / 3);
-        if (n >= 3 && r < drittel && !(platAvg[x.kanal] != null && quote > platAvg[x.kanal])) { status = "Hoch"; grund = `${p.hauptKat}: Budget gleich lassen, aber umschichten – ${platz}, bekommt mehr (Quote ${pct(quote)})`; }
+        if (n >= 3 && r < drittel && !(avgK != null && quote > avgK)) { status = "Hoch"; grund = `${p.hauptKat}: Budget gleich lassen, aber umschichten – ${platz}, bekommt mehr (Quote ${pct(quote)})`; }
         else if (n >= 3 && r >= n - drittel) { status = "Runter"; grund = `${p.hauptKat}: Budget gleich lassen, aber umschichten – ${platz}, gibt ab (Quote ${pct(quote)})`; }
         else { status = "Halten"; grund = `${p.hauptKat}: Budget halten · ${platz} (Quote ${pct(quote)})`; }
       } else if (s1 === "weniger") {
@@ -828,7 +830,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const changed = lastChange[x.key] ?? null; // Anzeigengruppen nur über ihre eigene Budgetänderung (nicht über Geschwister in derselben Kampagne)
     const gesperrtBis = changed ? shift(changed.slice(0, 10), x.kanal === "Meta" ? RULES.sperreTageMeta : RULES.sperreTage) : null;
     const gesperrt = !!(gesperrtBis && gesperrtBis > today);
-    const laeuftSeitAend = !sa || (saQuote != null && isFinite(saQuote) && (platAvg[x.kanal] == null || saQuote <= platAvg[x.kanal]));
+    const laeuftSeitAend = !sa || (saQuote != null && isFinite(saQuote) && (avgK == null || saQuote <= avgK));
     const schrittHoch = phase && x.kanal === "Meta" && laeuftSeitAend ? phase.schrittHoch : RULES.schritt;
     const schritt = status === "Hoch" ? schrittHoch : status === "Runter" ? -RULES.schritt : 0;
     if (status === "Hoch" && schrittHoch > RULES.schritt) grund += ` · Weihnachtsphase: +${Math.round(schrittHoch * 100)} %`;

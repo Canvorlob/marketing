@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<style>
+@page{size:A4;margin:11mm 14mm 10mm 14mm}
+body{font-family:Lato,Helvetica,Arial,sans-serif;color:#3d3126;font-size:10.5pt;line-height:1.45;margin:0}
+h1{font-family:Georgia,serif;font-weight:normal;color:#462E09;font-size:19pt;margin:0 0 1.5mm}
+h2{font-family:Georgia,serif;font-weight:normal;color:#462E09;font-size:13.5pt;margin:4mm 0 1.5mm;border-bottom:1px solid #E0D8D0;padding-bottom:1.5mm}
+.eyebrow{font-size:8.5pt;letter-spacing:2px;text-transform:uppercase;color:#C8A96E}
+.sub{color:#7a6a5a;margin-bottom:2mm}
+table.t{width:100%;border-collapse:collapse;font-size:9.8pt}
+table.t td,table.t th{border-bottom:1px solid #EEE7DF;padding:1.1mm 2mm;text-align:left;vertical-align:top}
+table.t th{color:#7a6a5a;font-weight:normal;width:34%}
+code,.code{font-family:Menlo,Consolas,monospace;font-size:9pt;background:#F8F4F0;padding:0.4mm 1.2mm;border-radius:2px;color:#462E09}
+.box{background:#F8F4F0;border-left:3px solid #C8A96E;padding:2.5mm 4mm;margin:2.5mm 0 0}
+.codeblock{font-family:Menlo,Consolas,monospace;font-size:10pt;background:#2b2117;color:#F8F4F0;padding:3mm 4mm;border-radius:3px;margin:2mm 0}
+ol{margin:1mm 0 0 5mm;padding:0} li{margin-bottom:0.6mm}
+.tl{display:flex;justify-content:space-between;text-align:center;margin:2mm 0 1mm}
+.tl div{flex:1;background:#F8F4F0;margin:0 1mm;padding:1.4mm 1mm;border-radius:3px;font-size:9.5pt}
+.tl b{display:block;color:#462E09;font-size:10.5pt}
+.pb{page-break-before:always}
+.small{font-size:8.5pt;color:#8a7a6a}
+</style></head><body>
+
+<div class="eyebrow">Briefing für Alina · Stand 02.12.2026</div>
+<h1>Mavi Travelbecher – Warteliste auf der Produktseite</h1>
+<div class="sub">Die drei Mavi-Seiten gehen jetzt online, aber noch nicht kaufbar. Statt „In den Warenkorb“ steht ein Klaviyo-Formular, über das sich Kunden auf die Warteliste setzen. Umsetzung im Theme entscheidest du, Seite 2 zeigt die Richtung.</div>
+
+
+<h2>Produkte</h2>
+<table class="t">
+<tr><th>Farbe</th><td><b>Handle</b></td><td><b>Preis</b></td></tr>
+<tr><th>Beige</th><td><code>kaffeebecher-to-go-mit-deckel-beige-mavi</code></td><td>24,99 €</td></tr>
+<tr><th>Braun</th><td><code>kaffeebecher-to-go-mit-deckel-braun-mavi</code></td><td>24,99 €</td></tr>
+<tr><th>Rosa</th><td><code>kaffeebecher-to-go-mit-deckel-rosa-mavi</code></td><td>24,99 €</td></tr>
+</table>
+<div class="small">Alle drei sind aktuell Entwurf mit Bestand 0. Farbauswahl verlinkt die drei Produkte untereinander (wie bei Alaska 200/250 ml).</div>
+
+<h2>Was auf die Seite muss</h2>
+<ol>
+<li><b>Kein Kaufen möglich:</b> „In den Warenkorb“ und Zahlungsarten-Logos raus, Seite trotzdem sichtbar.</li>
+<li><b>Klaviyo-Formular</b> an die Stelle des Kaufbuttons (Code unten) – auf allen drei Farbseiten dasselbe.</li>
+<li><b>Hinweis „Vorverkauf ab 27.12.“</b> über dem Titel und <b>Badge „Bald da“</b> auf dem Bild.</li>
+<li><b>Mini-Zeitleiste</b> unter dem Formular: Jetzt Warteliste → 27.12. Vorverkauf → ab Mitte Januar Lieferung.</li>
+<li>Rest der Seite wie gewohnt (Details, Pflege, Versand, Bewertungen, FAQ). Bilder aus dem Mavi-Shooting.</li>
+</ol>
+
+<h2>Klaviyo-Komponente</h2>
+<div>Einbaucode (an der Stelle des Kaufbuttons einfügen):</div>
+<div class="codeblock">&lt;div class="klaviyo-form-Rcwq7C"&gt;&lt;/div&gt;</div>
+<table class="t">
+<tr><th>Formular</th><td>„Warteliste_Mavi“, ID <code>Rcwq7C</code>, Typ Embed (eingebettet)</td></tr>
+<tr><th>Wird angezeigt auf</th><td>URLs mit <code>kaffeebecher-to-go-mit-deckel</code> – also nur auf den drei Mavi-Seiten</td></tr>
+<tr><th>Eintrag landet in</th><td>Klaviyo-Liste „Warteliste – Mavi Travelbecher“, ID <code>XyKSKr</code> (Single-Opt-in, keine Bestätigungs-Klick-Mail nötig)</td></tr>
+<tr><th>Nach dem Eintrag</th><td>Kunde bekommt sofort die Bestätigungsmail „Du bist dabei: Mavi kommt am 27.12.“ (Flow <code>V26rTY</code>).</td></tr>
+<tr><th>Formular-Text</th><td>„Gratis-Versand sichern“ · Wer im Vorverkauf bestellt, zahlt keinen Versand · Button „Benachrichtige mich“. Gestaltung liegt in Klaviyo.</td></tr>
+</table>
+
+<div class="box"><b>Schnittstelle:</b> Formular und Mail sind in Klaviyo fertig, aber noch nicht live – bis dahin bleibt der Div leer. Sobald die drei Seiten online sind, gib Can Bescheid. Klaviyo musst du nicht anfassen.</div>
+
+<div class="pb"></div>
+<div class="eyebrow">Seite 2</div>
+<h2 style="margin-top:2mm">Beispiel: so könnte die Seite aussehen</h2>
+<div class="small" style="margin-bottom:3mm">Grobe Richtung, kein Pixel-Vorgabe. Merkmal-Icons sind Platzhalter – die echten Produktmerkmale trägst du ein. Der gestrichelte Rahmen ist die Klaviyo-Komponente.</div>
+
+<div style="border:1px solid #E0D8D0;border-radius:6px;overflow:hidden;color:#5a4a3a;">
+<div style="background:#462E09;color:#fff;font-size:8pt;text-align:center;padding:1.5mm;">Christmas Deals bis zu 60 % · Jetzt entdecken</div>
+<div style="display:flex;justify-content:space-between;align-items:center;padding:2.5mm 4mm;border-bottom:1px solid #EEE7DF;font-size:8.5pt;">
+<span style="font-family:Georgia,serif;font-size:13pt;color:#462E09;">7 o'clock</span>
+<span>Neuheiten · Bestseller · Spare im Set · Letzte Chance</span><span>Warenkorb</span></div>
+<div style="display:flex;gap:5mm;padding:5mm;">
+<div style="flex:1.05">
+<div style="background:#EDE4DA;border-radius:4px;height:88mm;position:relative;display:flex;align-items:center;justify-content:center;color:#8a7560;font-size:9pt;">
+<span style="position:absolute;top:3mm;left:3mm;background:#C8A96E;color:#fff;font-size:8pt;padding:1mm 3mm;border-radius:10px;">Bald da</span>Shooting-Bild Mavi</div>
+<div style="display:flex;gap:1.5mm;margin-top:1.5mm;"><div style="flex:1;background:#EDE4DA;height:14mm;border-radius:3px"></div><div style="flex:1;background:#E6DCD0;height:14mm;border-radius:3px"></div><div style="flex:1;background:#EDE4DA;height:14mm;border-radius:3px"></div><div style="flex:1;background:#E6DCD0;height:14mm;border-radius:3px"></div></div>
+</div>
+<div style="flex:1;font-size:9.5pt;">
+<div class="eyebrow">Vorverkauf ab 27.12.</div>
+<div style="font-family:Georgia,serif;font-size:15pt;color:#462E09;line-height:1.25;margin:1.5mm 0 1mm;">Kaffeebecher to go mit Deckel, Mavi</div>
+<div style="font-size:8.5pt;margin-bottom:2.5mm;"><span style="color:#C8A96E;">★★★★★</span> 4,9 Shop-Bewertung</div>
+<div style="font-size:8.5pt;margin-bottom:2.5mm;">[Merkmal 1] · [Merkmal 2]</div>
+<div style="font-size:14pt;color:#462E09;">24,99 €</div>
+<div style="font-size:8pt;color:#8a7a6a;margin-bottom:3mm;">inkl. MwSt</div>
+<div style="font-size:8.5pt;margin-bottom:1.5mm;">Farbe: <b style="color:#462E09">Beige</b></div>
+<div style="display:flex;gap:2.5mm;margin-bottom:4mm;">
+<span style="width:6.5mm;height:6.5mm;border-radius:50%;background:#D9C7AE;outline:1.5px solid #462E09;outline-offset:1.5px;"></span>
+<span style="width:6.5mm;height:6.5mm;border-radius:50%;background:#7A5A3E;"></span>
+<span style="width:6.5mm;height:6.5mm;border-radius:50%;background:#E8C3BE;"></span></div>
+<div style="border:1.5px dashed #C8A96E;border-radius:5px;padding:3.5mm;position:relative;background:#FBF8F4;">
+<span style="position:absolute;top:-2.5mm;right:3mm;background:#C8A96E;color:#fff;font-size:7pt;padding:0.5mm 2mm;border-radius:8px;">Klaviyo-Formular Rcwq7C</span>
+<div style="font-family:Georgia,serif;font-size:11.5pt;color:#462E09;margin-bottom:1mm;">Gratis-Versand sichern</div>
+<div style="font-size:8.5pt;line-height:1.45;margin-bottom:2.5mm;">Wer im Vorverkauf bestellt, zahlt keinen Versand. Trag dich ein, dann sagen wir dir zuerst Bescheid.</div>
+<div style="border:1px solid #D8CEC3;border-radius:14px;padding:2mm 3.5mm;font-size:8.5pt;color:#a09080;background:#fff;margin-bottom:2mm;">Deine E-Mail-Adresse</div>
+<div style="background:#462E09;color:#fff;text-align:center;border-radius:14px;padding:2.3mm;font-size:8.5pt;letter-spacing:1px;text-transform:uppercase;">Benachrichtige mich</div></div>
+<div style="display:flex;justify-content:space-between;font-size:8pt;margin-top:3.5mm;text-align:center;">
+<div><b style="color:#462E09">Jetzt</b><br>Warteliste</div><div style="color:#C8A96E">→</div>
+<div><b style="color:#462E09">27.12.</b><br>Vorverkauf</div><div style="color:#C8A96E">→</div>
+<div><b style="color:#462E09">ab Mitte Jan.</b><br>Lieferung</div></div>
+</div></div>
+<div style="display:flex;border-top:1px solid #EEE7DF;padding:3mm 4mm;font-size:8pt;text-align:center;">
+<div style="flex:1">14 Tage Rückgabe</div><div style="flex:1">Versandschutz</div><div style="flex:1">Gratis ab 69 € (DE)</div><div style="flex:1">1–3 Werktage</div></div>
+<div style="background:#F8F4F0;padding:3mm 4mm;font-size:8pt;color:#8a7a6a;text-align:center;">darunter wie gewohnt: Produktdetails · Pflege · Versand &amp; Rücksendung · Bewertungen · FAQ</div>
+</div>
+
+</body></html>

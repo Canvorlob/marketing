@@ -543,7 +543,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const knappGrenze = Math.min(RULES.bestandKnappTage, tageBisSaisonende);
   let reichFehler: string | null = null;
   const reich = await reichweiteByTitle(env, today).catch((e) => { reichFehler = String(e?.message ?? e).slice(0, 200); return {} as Record<string, { bestand: number; proTag: number }>; });
-  BESTAND_DIAG = { titel: Object.keys(TITLES).length, handles: new Set(Object.values(adHandle)).size, produkte: Object.keys(reich).length, knappGrenze, fehler: reichFehler, knapp: Object.keys(adKnapp).length };
+  BESTAND_DIAG = { titel: Object.keys(TITLES).length, handles: new Set(Object.values(adHandle)).size, produkte: Object.keys(reich).length, knappGrenze, fehler: reichFehler, knapp: 0 };
   const adKnapp: Record<string, { produkt: string; tage: number }> = {};
   for (const [id, h] of Object.entries(adHandle)) {
     const t = TITLES[h], r = t ? reich[t] : null;

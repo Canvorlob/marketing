@@ -396,11 +396,13 @@ async function loadShop(a,b,lbl){
   if(ZM&&D&&D.vorschau){ // kommender Monat: Ziel-Zahlen, Vorjahr nur als Vergleich (Can, 14.12.2026)
    const v=D.vorschau,k=v.monate.indexOf(ZM),plan=v.summe.plan[k],Q=(D.regeln||{}).shopQuote||0.25,bud=plan*Q,dim=new Date(Number(ZM.slice(0,4)),Number(ZM.slice(5,7)),0).getDate(),wg=ums>0?plan/ums-1:null,wb=meta+gS+gB+ifm;
    const vj=(x,txt)=>`<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)">Vorjahr ${eur(x)}${txt?" · "+txt:""}</div>`;
-   // Plattform-Budgets: Richtwert nach der echten Verteilung der letzten 30 Tage (Budget folgt der Performance)
-   let sh={meta:null,google:null,ifm:null};try{const y=new Date();y.setDate(y.getDate()-1);const a0=new Date(y);a0.setDate(a0.getDate()-29);
-    const r=await (await fetch("https://rohertrag-worker.can-11b.workers.dev/cockpit.json?since="+iso(a0)+"&until="+iso(y))).json();
-    const g30=(r.google||[]).reduce((x,c)=>x+(c.cost||0),0),m30=r.metaTotal||0,i30=r.ifm||0,s30=m30+g30+i30;if(s30>0)sh={meta:m30/s30,google:g30/s30,ifm:i30/s30};}catch(_){}
-   const pb=(x,name)=>x==null?["–","Verteilung nicht abrufbar"]:[eur(bud*x),`${pct(x)} vom Werbebudget · <b style="font-size:14px;color:var(--dark)">${eur(bud*x/dim)} / Tag</b><div class=g style="font-size:11px">Richtwert nach Verteilung der letzten 30 Tage – verschiebt sich mit der Performance</div>`];
+   // Plattform-Budgets: Richtwert = Verteilung der letzten 6 vollen Monate ohne Aktionsmonate (Nov/Dez) (Can, 14.12.2026)
+   let sh=window._shRW||{meta:null,google:null,ifm:null};
+   if(!window._shRW){try{const now=new Date(),ms=[];for(let k=1;k<=6;k++){const d0=new Date(now.getFullYear(),now.getMonth()-k,1);if(d0.getMonth()===10||d0.getMonth()===11)continue;const d1=new Date(d0.getFullYear(),d0.getMonth()+1,0);ms.push([`${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,"0")}-01`,`${d1.getFullYear()}-${String(d1.getMonth()+1).padStart(2,"0")}-${String(d1.getDate()).padStart(2,"0")}`])}
+    const rs=await Promise.all(ms.map(([a0,b0])=>fetch("https://rohertrag-worker.can-11b.workers.dev/cockpit.json?since="+a0+"&until="+b0).then(r=>r.json())));
+    let m6=0,g6=0,i6=0;for(const r of rs){m6+=r.metaTotal||0;g6+=(r.google||[]).reduce((x,c)=>x+(c.cost||0),0);i6+=r.ifm||0}
+    const s6=m6+g6+i6;if(s6>0){sh={meta:m6/s6,google:g6/s6,ifm:i6/s6,monate:ms.length};window._shRW=sh}}catch(_){}}
+   const pb=(x,name)=>x==null?["–","Verteilung nicht abrufbar"]:[eur(bud*x),`${pct(x)} vom Werbebudget · <b style="font-size:14px;color:var(--dark)">${eur(bud*x/dim)} / Tag</b><div class=g style="font-size:11px">Richtwert nach Verteilung der letzten normalen Monate (ohne Nov/Dez) – Obergrenze, Budget folgt der Performance</div>`];
    const PM=pb(sh.meta),PG=pb(sh.google),PI=pb(sh.ifm);
    t.length=0;t.push(
     ["Umsatz-Ziel",eur(plan),`Sevio-Umsatzplan · ${eur(plan/dim)} / Tag`+vj(ums,wg==null?"":`${wg>=0?"+":""}${pct(wg)} nötig`)],

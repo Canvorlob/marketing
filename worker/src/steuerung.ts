@@ -549,7 +549,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const adKnapp: Record<string, { produkt: string; tage: number }> = {};
   for (const [id, h] of Object.entries(adHandle)) {
     const pid = HANDLE_PID[h], r = pid ? reich[pid] : null;
-    if (!r || r.bestand <= 0 || r.proTag <= 0) continue;
+    if (r && r.bestand <= 0) { soldOut.add(h); continue; } // ausverkauft laut Lager (Shop-Seite aus dem Worker nicht lesbar)
+    if (!r || r.proTag <= 0) continue;
     const tage = r.bestand / r.proTag;
     if (tage < knappGrenze) adKnapp[id] = { produkt: r.titel.split(" | ")[0] || h, tage };
   }

@@ -158,7 +158,7 @@ const num=x=>x==null?"–":x.toLocaleString("de-DE",{maximumFractionDigits:2});
 const dt=s=>s?new Date(s+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"}):"–";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nm=k=>k.ebene==="Anzeigengruppe"?`<span class=g>${esc(k.kampagne||"")} ›</span> ${esc(k.name)} <span class=pill>Anzeigengruppe</span>`:esc(k.name);
-let D=null,F="alle",KF="alle",KAT=decodeURIComponent(location.hash.slice(1))||null;
+let ZM=null,D=null,F="alle",KF="alle",KAT=decodeURIComponent(location.hash.slice(1))||null;
 
 const W="https://rohertrag-worker.can-11b.workers.dev";
 Promise.all([fetch(URL_STEU).then(r=>r.json()),loadFgLog()]).then(([d])=>{
@@ -334,16 +334,16 @@ function renderKat(d){
  const camps=n=>d.kampagnen.filter(k=>k.kategorien&&k.kategorien[n]);
  document.getElementById("katGrid").innerHTML=names.map(n=>{
   const p=pl[n],k=K[n],h=H.kategorien[n],off=h?h.offen.length:0;
-  const lage=n==="Allgemein"?"Startseite, Sale, alle Produkte · gegen den Shop":p?`Hochrechnung ${eur(p.hochrechnung)} von ${eur(p.plan)}`:"kein Plan";
+  const lage=n==="Allgemein"?"Startseite, Sale, alle Produkte · gegen den Shop":p&&d.zukunft?`Plan ${eur(p.plan)} · Vorjahr ${p.vj!=null?eur(p.vj):"–"}${p.vj?` (${p.plan/p.vj>=1?"+":""}${pct(p.plan/p.vj-1)})`:""}`:p?`Hochrechnung ${eur(p.hochrechnung)} von ${eur(p.plan)}`:"kein Plan";
   return `<div class="kcard${KAT===n?" on":""}" onclick="KAT=KAT==='${esc(n)}'?null:'${esc(n)}';history.replaceState(null,'',KAT?'#'+encodeURIComponent(KAT):location.pathname);render()"><div class=kn><span>${esc(n)}</span>${p&&p.ampel?`<span><span class="amp ${p.ampel}"></span> ${pct(p.erreichung)}</span>`:""}</div><div class=kl>${lage}</div><div class=kl>${(()=>{const b=bud(n);return b.budget?`${pct(b.anteilBudget).replace(",0","")} vom Werbebudget · ${eur(b.ist)} von ${eur(b.budget)} weg`:n==="Allgemein"?`Werbung seit 1.: ${eur(b.ist)}`:`Kein eigenes Budget (unter 0,5 % vom Umsatz) · Werbung seit 1.: ${eur(b.ist)}`})()} · ${camps(n).length} Kampagnen</div>${(()=>{const e=einordnung(n,p,k||{},h,bud(n),camps(n),P);return e?`<div class=ku style="font-weight:700;color:var(--dark)">→ ${esc(e.tt)}</div>`:""})()}${n!=="Allgemein"&&h?`<div class=ku style="color:${off?"var(--red)":"var(--green)"}">${off?off+" Hebel ungenutzt":"alle Hebel aktiv"}</div>`:""}</div>`}).join("");
  const el=document.getElementById("katDetail"),lp=document.getElementById("lpSec");
  lp.style.display="none";lp.innerHTML="";
  if(!KAT){el.innerHTML="";return}
- if(KAT!=="Allgemein"){const lh=lueckenBlock(d,KAT,pl[KAT],K[KAT]||{},H.kategorien[KAT],bud(KAT),camps(KAT),P);if(lh){lp.innerHTML=lh;lp.style.display=""}}
+ if(KAT!=="Allgemein"&&!d.zukunft){const lh=lueckenBlock(d,KAT,pl[KAT],K[KAT]||{},H.kategorien[KAT],bud(KAT),camps(KAT),P);if(lh){lp.innerHTML=lh;lp.style.display=""}}
  const n=KAT,p=pl[n],k=K[n]||{},h=H.kategorien[n];
  const budgetMonat=p&&k.erlaubt?p.plan*k.erlaubt:null;
- let o=`<h3>${esc(n)}</h3>`+((einordnung(n,p,k,h,bud(n),camps(n),P)||{}).html||"");
- o+=`<div class=blk><b class=t>Lage</b><div class=grid>${[["Plan Monat",eur(p?.plan),"Sevio-Forecast"],["Ist bisher",eur(p?.ist),"Shopify netto"],["Hochrechnung",eur(p?.hochrechnung),"auf Monatsende"],["Erreichung",(p&&p.ampel?`<span class="amp ${p.ampel}"></span> `:"")+pct(p?.erreichung),"Hochrechnung ÷ Plan"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
+ let o=`<h3>${esc(n)}</h3>`+(d.zukunft?`<div class=h2s>Vorschau ${esc(P.monat)}: Plan ${eur(p?.plan)} · mit Ware möglich ${eur(p?.moeglich)}${p&&p.moeglich<p.plan?" – Lager reicht nicht":""} · Vorjahr ${p?.vj!=null?eur(p.vj):"–"} · davon Neuheiten ${eur(p?.neu)}</div>`:((einordnung(n,p,k,h,bud(n),camps(n),P)||{}).html||""));
+ o+=`<div class=blk><b class=t>Lage</b><div class=grid>${[["Plan Monat",eur(p?.plan),"Sevio-Umsatzplan"],["Ist bisher",eur(p?.ist),"Shopify netto"],["Hochrechnung",eur(p?.hochrechnung),"auf Monatsende"],["Erreichung",(p&&p.ampel?`<span class="amp ${p.ampel}"></span> `:"")+pct(p?.erreichung),"Hochrechnung ÷ Plan"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;
  if(n!=="Allgemein"&&k.quoteShop14!=null){const s1=k.stufe1,a=s1==="mehr"||s1==="wachsen"?"gruen":s1==="halten"?"gelb":"rot";
   o+=`<div class=blk><b class=t>Stufe 1 · Kategorie gesamt · Bewertungszeitraum</b><div class=grid>${[["Shop-Umsatz Kategorie",eur(k.umsatzShop14),"Shopify netto"],["Werbung gesamt",eur(k.spendGesamt14),`direkt ${eur(k.spend14)} + Anteil „Allgemein“ ${eur(k.spendAllgAnteil14)}`],["Quote",`<span class="amp ${a}"></span> ${pct(k.quoteShop14)}`,`erlaubt ${pct(k.erlaubt)} · Gewinnschwelle ${pct(k.gewinnschwelle)}`],["Entscheidung",s1==="mehr"?"Mehr Budget":s1==="wachsen"?"Wachsen":s1==="halten"?"Budget halten":"Budget runter",s1==="mehr"?"Kategorie verträgt mehr Werbung":s1==="wachsen"?esc(k.wachstum.grund):s1==="halten"?"verdient Geld, aber zu teuer zum Hochfahren"+(k.wachstum&&k.wachstum.ueberPlan?` · nicht wachsen: ${esc(k.wachstum.grund)}`:""):"Werbung kostet mehr als sie verdient"]].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div></div>`;}
  const ms=MS[n]||{};let plRow=(name,sp,um,kf,ok)=>{const q=um>0?sp/um:null,a=q==null?null:q<=k.erlaubt?"gruen":q<=k.gewinnschwelle?"gelb":"rot";const tot=(ms.meta||0)+(ms.google||0);
@@ -398,8 +398,18 @@ async function loadShop(a,b,lbl){
 
 function recalc(){const b=document.getElementById("recalc");b.disabled=true;b.textContent="Rechnet … (ca. 1 Min.)";
  fetch(URL_STEU+"?recalc=1").then(r=>r.json()).then(j=>{if(j.ok)location.reload();else{b.textContent=j.info||"Fehler";b.disabled=false}}).catch(e=>{b.textContent="Fehler: "+e.message;b.disabled=false})}
+// Zukunftsansicht eines Monats aus der Vorschau: gleiche Struktur wie der laufende Monat, gefüllt mit Plan-Daten
+function zukunft(D,key){
+ const v=D.vorschau,i=v.monate.indexOf(key),y=Number(key.slice(0,4)),m=Number(key.slice(5,7)),dim=new Date(y,m,0).getDate();
+ const kat=v.zeilen.map(r=>({kategorie:r.kategorie,plan:r.plan[i],moeglich:(r.moeglich||[])[i],neu:r.neu[i],vj:r.vj[i],ist:0,hochrechnung:null,erreichung:null,ampel:null}));
+ return {...D,zukunft:{key,i,dim},plan:{monat:key,tageVergangen:0,tageImMonat:dim,gesamt:{plan:v.summe.plan[i],moeglich:v.moeglich[i],ist:0,hochrechnung:null},kategorien:kat},
+  monatSpend:{kategorien:{}},luecken:{massnahmen:[]},
+  shopGesamt:{zukunft:true,plan:v.summe.plan[i],moeglich:v.moeglich[i],vj:v.summe.vj[i],neu:v.summe.neu[i],gewinnPlan:(v.gewinnPlan||[])[i],dim}};
+}
 function render(){
- const d=D,s=d.shop;
+ const d=ZM?zukunft(D,ZM):D,s=d.shop;
+ for(const id of ["weeklySec","lpSec"]){const e=document.getElementById(id);if(e&&ZM)e.style.display="none";else if(e&&id==="weeklySec")e.style.display="";}
+ { const k=document.getElementById("kamp");if(k)k.closest(".sec").style.display=ZM?"none":""; }
  document.getElementById("stand").innerHTML=`Bewertung (laufender Monat) ${dt(d.zeitraum.since)} – ${dt(d.zeitraum.until)} · berechnet ${new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · Meta + Google · Meta: Zählweise wie im Werbeanzeigenmanager (Klick + Ansicht) <span class=pill style="background:#fbeed6;color:#8a5a12">bis Lift-Test Januar</span> · Google-Faktor ${num(d.regeln.googleFaktor)} <span class="pill ann">Annahme</span>`;
  document.getElementById("src").textContent="Meta (Zählweise wie Werbeanzeigenmanager), Google Ads (Googles Zuordnung), Shopify-Bestellungen, Sevio-Kategorien";
 
@@ -431,7 +441,17 @@ function render(){
   if(warn.length)document.getElementById("heute").innerHTML=warn.map(w=>`<div class="banner bad"><b>Achtung Daten:</b> ${esc(w)}</div>`).join("")+document.getElementById("heute").innerHTML; }
  // Shop gesamt: Plan gegen Hochrechnung nach Vorjahresverlauf (Can, 11.12.2026)
  { const g=d.shopGesamt,el=document.getElementById("shopSec");
-  if(g){const er=g.hochrechnung/g.plan,amp=er>=.95?"gruen":er>=.8?"gelb":"rot";
+  if(g&&g.zukunft){const MN=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],mo=MN[Number(d.zukunft.key.slice(5,7))-1]+" "+d.zukunft.key.slice(0,4),w=g.vj?g.plan/g.vj-1:null,eng=g.moeglich!=null&&g.moeglich<g.plan;
+   el.style.display="";el.innerHTML=`<h2>Shop gesamt · ${mo} <span class=pill>Vorschau · Plan</span></h2><div class=h2s>Kommender Monat: Ziel aus Sevio (Sandy), was die Ware hergibt (Waren-Forecast) und der echte Umsatz im selben Monat des Vorjahres (netto + Versand − Retouren). Ist und Hochrechnung gibt es erst, wenn der Monat läuft.</div>
+   <div class=grid>${[
+    ["Plan Monat",eur(g.plan),`Sevio-Umsatzplan · mit Ware möglich ${eur(g.moeglich)}${eng?" – Lager ist der Engpass":""}`],
+    ["Vorjahr",eur(g.vj),"echter Umsatz im selben Monat des Vorjahres"],
+    ["Nötiges Wachstum",w==null?"–":`${w>=0?"+":""}${pct(w)}`,"Plan gegen Vorjahr"],
+    ["Davon Neuheiten",eur(g.neu),g.plan?`${pct(g.neu/g.plan)} des Plans hängen an Launches`:""],
+    ["Werbebudget Monat",eur(g.plan*d.regeln.shopQuote),`${pct(d.regeln.shopQuote)} vom Plan · ${eur(g.plan*d.regeln.shopQuote/g.dim)} / Tag`],
+    ["Gewinn laut Plan",eur(g.gewinnPlan),"aus Sandys Gewinn-/Verlustplanung"]
+   ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div>`}
+  else if(g){const er=g.hochrechnung/g.plan,amp=er>=.95?"gruen":er>=.8?"gelb":"rot";
    el.style.display="";el.innerHTML=`<h2>Shop gesamt · Dezember <span class=pill>Stand bis ${dt(g.bis)}</span></h2>
    <div class=h2s>Hochrechnung nach dem Verlauf von Dezember 2025 (starke Tage bis 18.12., Einbruch 19.–24.12., Erholung danach), hochgerechnet mit dem Tempo der letzten 8 Tage gegenüber denselben Wochentagen im Vorjahr. Umsatz = netto + Versand − Retouren.</div>
    <div class=grid>${[
@@ -444,7 +464,7 @@ function render(){
     ...(g.gewinn?[["Gewinn Monat",`<span id=gwVal>…</span>`,`<span id=gwSub>Hochrechnung · Plan ${eur(g.gewinn.plan)}</span>`]]:[])
    ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div>`}}
  // Gewinn wie im Marketing-Cockpit (echte Kosten), aber Umsatz nach Vorjahresverlauf hochgerechnet (Can, 14.12.2026)
- if(d.shopGesamt&&d.shopGesamt.gewinn&&!window._gw){window._gw=1;const g=d.shopGesamt,y=new Date(),pad=n=>String(n).padStart(2,"0");
+ if(!ZM&&d.shopGesamt&&d.shopGesamt.gewinn&&!window._gw){window._gw=1;const g=d.shopGesamt,y=new Date(),pad=n=>String(n).padStart(2,"0");
   const u=new Date(y);u.setDate(u.getDate()-1);const s=`${u.getFullYear()}-${pad(u.getMonth()+1)}-${pad(u.getDate())}`;
   Promise.all([fetch("https://rohertrag-worker.can-11b.workers.dev/cockpit.json?since="+s+"&until="+s).then(r=>r.json()),fetch("https://rohertrag-worker.can-11b.workers.dev/config.json").then(r=>r.json()).catch(()=>({}))]).then(([j,c])=>{
    const mm=j.month;if(!mm)return;const net=mm.net,ship=mm.ship,orders=mm.orders||0,cogs=mm.cogs||0,spend=mm.spend,ifm=mm.ifm||0,U=net+ship;
@@ -454,15 +474,15 @@ function render(){
    const el=document.getElementById("gwVal");if(el)el.innerHTML=`<span class="amp ${gw>=g.gewinn.plan?"gruen":gw>=.8*g.gewinn.plan?"gelb":"rot"}"></span> ${eur(gw)}`;
    const sb=document.getElementById("gwSub");if(sb)sb.innerHTML=`Hochrechnung · Plan ${eur(g.gewinn.plan)} · echte Kosten wie im Marketing-Cockpit, Werbung mit heutiger Quote`;
   }).catch(()=>{});}
- // Nächste Monate (Can, 14.12.2026)
- if(!d.vorschau&&!window._vs){window._vs=1;fetch(URL_STEU+"?vorschau=1",{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v){d.vorschau=v;render();}}).catch(()=>{});}
- { const v=d.vorschau,el=document.getElementById("vorschauSec");
-  if(v&&v.zeilen&&v.zeilen.length){const MN=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"],mn=k=>MN[Number(k.slice(5,7))-1]+" "+k.slice(2,4);
-   const k1=x=>x==null?"–":Math.round(x/1000).toLocaleString("de-DE")+" k";
-   const wachs=(p,vj)=>!vj||vj<=0?"":`<div class=g style="font-size:11px;${p/vj-1>.3?"color:#b3261e;font-weight:600":""}">${p/vj>=1?"+":""}${Math.round((p/vj-1)*100)} % ggü. VJ</div>`;
-   const row=(r,sum)=>`<tr${sum?' style="font-weight:600;border-top:2px solid #ddd"':""}><td>${esc(r.kategorie)}</td>${v.monate.map((m,i)=>`<td style="text-align:right">${k1(r.plan[i])}${r.neu[i]>0?`<div class=g style="font-size:11px">davon neu ${k1(r.neu[i])}</div>`:""}${wachs(r.plan[i],r.vj[i])}</td>`).join("")}<td style="text-align:right">${r.erlaubt!=null?pct(r.erlaubt):"25,0 %"}<div class=g style="font-size:11px">${k1(r.plan.reduce((a,b)=>a+b,0)/v.monate.length*(r.erlaubt!=null?r.erlaubt:.25))} / Monat</div></td></tr>`;
-   el.style.display="";el.innerHTML=`<h2>Nächste Monate</h2><div class=h2s>Umsatzplan aus Sevio (Sandy), je Kategorie nach Anteil am Waren-Forecast verteilt; darunter der Anteil aus Neuheiten und der Vergleich mit dem echten Umsatz im selben Monat des Vorjahres (netto + Versand − Retouren). Rot: Plan verlangt mehr als 30 % Wachstum. Rechts: erlaubte Werbequote und Werbebudget pro Monat im Schnitt.</div>
-   <div class=tw><table><thead><tr><th>Kategorie</th>${v.monate.map(m=>`<th style="text-align:right">${mn(m)}</th>`).join("")}<th style="text-align:right">Werbebudget</th></tr></thead><tbody>${v.zeilen.map(r=>row(r)).join("")}${row({kategorie:"Shop gesamt (Plan)",plan:v.summe.plan,neu:v.summe.neu,vj:v.summe.vj,erlaubt:.25},true)}${v.moeglich?`<tr><td class=g>mit Ware möglich</td>${v.monate.map((m,i)=>`<td style="text-align:right" class=g>${k1(v.moeglich[i])}${v.moeglich[i]<v.summe.plan[i]?'<div style="font-size:11px;color:#b3261e;font-weight:600">Lager reicht nicht</div>':""}</td>`).join("")}<td></td></tr>`:""}${v.gewinnPlan?`<tr><td class=g>Gewinn laut Plan</td>${v.monate.map((m,i)=>`<td style="text-align:right" class=g>${k1(v.gewinnPlan[i])}</td>`).join("")}<td></td></tr>`:""}</tbody></table></div>`;}}
+ // Kommende Monate als Zeitraum oben (Can, 14.12.2026): Monat anklicken → dieselben Kacheln mit Plan-Daten
+ { const v=D.vorschau,box=document.getElementById("shopF");
+  if(v&&v.monate&&box&&!box.querySelector("[data-z]")){const MN=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+   const sep=document.createElement("span");sep.style.cssText="font-size:12px;color:var(--mut);margin:0 4px 0 10px";sep.textContent="kommend:";box.insertBefore(sep,box.querySelector("span"));
+   v.monate.forEach(m=>{const b=document.createElement("button");b.dataset.z=m;b.textContent=MN[Number(m.slice(5,7))-1]+" "+m.slice(2,4);box.insertBefore(b,box.querySelector("span[style*='eigener']")||sep.nextSibling);
+    b.onclick=()=>{box.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));ZM=m;const y=Number(m.slice(0,4))-1,mo=m.slice(5,7),dim=new Date(y,Number(mo),0).getDate();loadShop(`${y}-${mo}-01`,`${y}-${mo}-${dim}`,"Vorjahr "+MN[Number(mo)-1]+" "+String(y).slice(2));render()};});
+   box.querySelectorAll("button[data-p]").forEach(b=>{const o=b.onclick;b.onclick=e=>{ZM=null;render();o&&o.call(b,e)}});
+   const sg=document.getElementById("sgo");if(sg){const o=sg.onclick;sg.onclick=e=>{ZM=null;render();o&&o.call(sg,e)}}
+  }}
  // Kategorie-Ansichten
  renderKat(d);
  renderWeekly(d);

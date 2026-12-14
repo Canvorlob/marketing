@@ -1083,6 +1083,7 @@ async function vorschau(env: Env, sevio: SevioExport, today: string, erlaubt: Re
   const moeglichGes: number[] = monate.map(() => 0), planGes: (number | null)[] = monate.map(() => null);
   monate.forEach((mm, i) => { for (const f of sevio.forecast) if (f.jahr === mm.jahr && f.monat === mm.monat) { const r = z(topf(f.kategorie) ?? f.kategorie); r.plan[i] += f.bestand + f.neu; r.neu[i] += f.neu; moeglichGes[i] += f.bestand + f.neu; } });
   // Ziel = Sandys Umsatzplan, nach Forecast-Anteil auf die Kategorien verteilt (Can, 14.12.2026)
+  for (const r of Object.values(zeilen)) (r as any).moeglich = [...r.plan];
   monate.forEach((mm, i) => { const pm = planMonat(sevio, mm.key); if (!pm || moeglichGes[i] <= 0) return; planGes[i] = pm.umsatz; const f = pm.umsatz / moeglichGes[i]; for (const r of Object.values(zeilen)) { r.plan[i] *= f; r.neu[i] *= f; } });
   const vjGes: (number | null)[] = [];
   for (let i = 0; i < monate.length; i++) {
@@ -1090,7 +1091,7 @@ async function vorschau(env: Env, sevio: SevioExport, today: string, erlaubt: Re
     const bis = `${vy}-${String(mm.monat).padStart(2, "0")}-${String(new Date(Date.UTC(vy, mm.monat, 0)).getUTCDate()).padStart(2, "0")}`;
     try { const w = await wahrerUmsatz(env, von, bis); vjGes.push(r2(w.gesamt)); for (const [k, v] of Object.entries(w.kat)) if (k !== OHNE || v > 0) z(k).vj[i] = r2(v); } catch { vjGes.push(null); }
   }
-  const liste = Object.values(zeilen).filter((r) => r.plan.some((v) => v > 0)).map((r) => ({ ...r, plan: r.plan.map(r2), neu: r.neu.map(r2) })).sort((a, b) => b.plan.reduce((x, y) => x + y, 0) - a.plan.reduce((x, y) => x + y, 0));
+  const liste = Object.values(zeilen).filter((r) => r.plan.some((v) => v > 0)).map((r) => ({ ...r, plan: r.plan.map(r2), neu: r.neu.map(r2), moeglich: ((r as any).moeglich ?? []).map(r2) })).sort((a, b) => b.plan.reduce((x, y) => x + y, 0) - a.plan.reduce((x, y) => x + y, 0));
   return { monate: monate.map((m) => m.key), zeilen: liste, moeglich: moeglichGes.map(r2), gewinnPlan: monate.map((mm) => { const pm = planMonat(sevio, mm.key); return pm ? r2(gewinnNachPlan(pm, pm.umsatz, null)) : null; }), summe: { plan: monate.map((_, i) => planGes[i] ?? r2(liste.reduce((a, r) => a + r.plan[i], 0))), neu: monate.map((_, i) => r2(liste.reduce((a, r) => a + r.neu[i], 0))), vj: vjGes } };
 }
 

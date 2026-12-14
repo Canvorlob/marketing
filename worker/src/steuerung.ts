@@ -917,6 +917,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       status = "Halten"; grund = `Bestand knapp: ${z0.produkt} reicht noch ca. ${Math.round(z0.tage)} Tage – mehr Budget verkauft die Ware nur früher. Budget zu Produkten mit Lager verschieben`;
     }
     if (status === "Hoch" && phase?.keinHoch) { status = "Halten"; grund = `Vor Weihnachten (bis ${phase.bis.slice(8, 10)}.12.) keine Erhöhungen – Budget halten · ` + grund; }
+    // Harte Grenze (Can, 14.12.2026): die Shop-Werbequote seit dem 1. darf 25 % nicht überschreiten
+    if (status === "Hoch" && shopQuoteMtd != null && shopQuoteMtd >= RULES.shopQuote * 0.98) { status = "Halten"; grund += ` · Shop-Werbequote seit dem 1. bei ${pct(shopQuoteMtd)} – Grenze ${pct(RULES.shopQuote)}, keine Erhöhungen`; }
     if (status === "Hoch" && shopBremse.aktiv) { status = "Halten"; grund += ` · Shop-Sicherung: zusätzlicher Euro Umsatz kostet ${shopBremse.zusatz === 99 ? "ohne Mehrumsatz" : pct(shopBremse.zusatz!)} Werbung – keine Erhöhungen`; }
     if (status === "Hoch" && notbremse) { status = "Halten"; grund += " · Notbremse aktiv: keine Erhöhungen"; }
     const sa = seitAend[x.key] ?? null, saQuote = sa && sa.umsatz > 0 ? sa.spend / sa.umsatz : sa && sa.spend > 0 ? Infinity : null;

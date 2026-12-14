@@ -20,6 +20,7 @@ import SEVIO from "./sevio-kategorien.json";
 import TYP_KAT from "./shopify-typ-kategorie.json";
 import PLAN from "./prelaunch-plan.json";
 import LUECKEN from "./luecken-plan.json";
+import PNL from "./pnl-plan.json";
 const KV_LUECKE_DONE = "steu:luecke:done:v1";
 const VJ_DEZ: Record<string, number> = {"01":49256.84,"02":13911.45,"03":14615.5,"04":14406.74,"05":16609.2,"06":16594.89,"07":25604.74,"08":19282.43,"09":38377.72,"10":26662.48,"11":22771.0,"12":22534.23,"13":28527.93,"14":35859.61,"15":26590.03,"16":30270.46,"17":24249.17,"18":19899.91,"19":12858.12,"20":15258.84,"21":17581.78,"22":10285.8,"23":11195.45,"24":14735.68,"25":25364.81,"26":24008.16,"27":19621.42,"28":21835.18,"29":23081.65,"30":22203.74,"31":15038.81}; // Dezember 2025 je Tag: Umsatz netto + Versand − Retouren aus Shopify (die „Wahrheit“, Can 11.12.2026)
 import { shopifyQlAll, type ShopifyEnv } from "./shopify.ts";
@@ -785,7 +786,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     }
     const th = (planData.kategorien as any[]).reduce((a, r) => a + r.hochrechnung, 0);
     planData.gesamt.ist = r2(saison.istGesamt); planData.gesamt.hochrechnung = r2(th); planData.gesamt.erreichung = planData.gesamt.plan > 0 ? r4(th / planData.gesamt.plan) : null;
-    planData.hinweis = "Plan = Sevio-Forecast (Stück × Forecast-Preis, netto). Ist = Umsatz netto + Versand − Retouren (Shopify). Hochrechnung nach Vorjahresverlauf: Ist + Rest des Vorjahresmonats × Tempo der letzten 8 Tage (gleiche Wochentage).";
+    planData.hinweis = "Plan = Sevio-Umsatzplan (Sandy), je Kategorie nach Anteil am Waren-Forecast verteilt; „mit Ware möglich“ = Waren-Forecast. Ist = Umsatz netto + Versand − Retouren (Shopify). Hochrechnung nach Vorjahresverlauf: Ist + Rest des Vorjahresmonats × Tempo der letzten 8 Tage (gleiche Wochentage).";
   }
   const shopSpendMtd = Object.values(monat).reduce((a, m) => a + m.meta + m.google, 0);
   const shopQuoteMtd = planData && planData.gesamt.ist > 0 && shopSpendMtd > 0 ? shopSpendMtd / planData.gesamt.ist : null;
@@ -1008,6 +1009,9 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
         hochrechnung: r2(planData.gesamt.ist + lyRest * tempo),
         starkBis: stark, noetigProTagStark: tageStark && lyRest ? r2((offen * lyStark / lyRest) / tageStark) : null,
         erwartetProTagStark: tageStark ? r2(lyStark * tempo / tageStark) : null,
+        moeglich: planData.gesamt.moeglich ?? null,
+        gewinn: (() => { const pm = planMonat(sevio, until.slice(0, 7)); if (!pm) return null; const hoch = planData.gesamt.ist + lyRest * tempo;
+          return { plan: r2(gewinnNachPlan(pm, pm.umsatz, null)), hochrechnung: r2(gewinnNachPlan(pm, hoch, shopQuoteMtd != null ? shopQuoteMtd * hoch : null)) }; })(),
         letzte8ProTag: r2(ty / 8), shopQuoteMtd: shopQuoteMtd == null ? null : r4(shopQuoteMtd),
         freiProTag: shopQuoteMtd == null ? null : r2(Math.max(0, (RULES.shopQuote - shopQuoteMtd)) * (ty / 8)),
       };
@@ -1076,7 +1080,10 @@ async function vorschau(env: Env, sevio: SevioExport, today: string, erlaubt: Re
   for (let i = 1; i <= n; i++) { const t = m0 - 1 + i; const jahr = y0 + Math.floor(t / 12), monat = (t % 12) + 1; monate.push({ jahr, monat, key: `${jahr}-${String(monat).padStart(2, "0")}` }); }
   const zeilen: Record<string, { kategorie: string; plan: number[]; neu: number[]; vj: (number | null)[]; erlaubt: number | null }> = {};
   const z = (k: string) => (zeilen[k] ??= { kategorie: k, plan: monate.map(() => 0), neu: monate.map(() => 0), vj: monate.map(() => null), erlaubt: erlaubt[k] ?? null });
-  monate.forEach((mm, i) => { for (const f of sevio.forecast) if (f.jahr === mm.jahr && f.monat === mm.monat) { const r = z(topf(f.kategorie) ?? f.kategorie); r.plan[i] += f.bestand + f.neu; r.neu[i] += f.neu; } });
+  const moeglichGes: number[] = monate.map(() => 0), planGes: (number | null)[] = monate.map(() => null);
+  monate.forEach((mm, i) => { for (const f of sevio.forecast) if (f.jahr === mm.jahr && f.monat === mm.monat) { const r = z(topf(f.kategorie) ?? f.kategorie); r.plan[i] += f.bestand + f.neu; r.neu[i] += f.neu; moeglichGes[i] += f.bestand + f.neu; } });
+  // Ziel = Sandys Umsatzplan, nach Forecast-Anteil auf die Kategorien verteilt (Can, 14.12.2026)
+  monate.forEach((mm, i) => { const pm = planMonat(sevio, mm.key); if (!pm || moeglichGes[i] <= 0) return; planGes[i] = pm.umsatz; const f = pm.umsatz / moeglichGes[i]; for (const r of Object.values(zeilen)) { r.plan[i] *= f; r.neu[i] *= f; } });
   const vjGes: (number | null)[] = [];
   for (let i = 0; i < monate.length; i++) {
     const mm = monate[i], vy = mm.jahr - 1, von = `${vy}-${String(mm.monat).padStart(2, "0")}-01`;
@@ -1084,7 +1091,24 @@ async function vorschau(env: Env, sevio: SevioExport, today: string, erlaubt: Re
     try { const w = await wahrerUmsatz(env, von, bis); vjGes.push(r2(w.gesamt)); for (const [k, v] of Object.entries(w.kat)) if (k !== OHNE || v > 0) z(k).vj[i] = r2(v); } catch { vjGes.push(null); }
   }
   const liste = Object.values(zeilen).filter((r) => r.plan.some((v) => v > 0)).map((r) => ({ ...r, plan: r.plan.map(r2), neu: r.neu.map(r2) })).sort((a, b) => b.plan.reduce((x, y) => x + y, 0) - a.plan.reduce((x, y) => x + y, 0));
-  return { monate: monate.map((m) => m.key), zeilen: liste, summe: { plan: monate.map((_, i) => r2(liste.reduce((a, r) => a + r.plan[i], 0))), neu: monate.map((_, i) => r2(liste.reduce((a, r) => a + r.neu[i], 0))), vj: vjGes } };
+  return { monate: monate.map((m) => m.key), zeilen: liste, moeglich: moeglichGes.map(r2), gewinnPlan: monate.map((mm) => { const pm = planMonat(sevio, mm.key); return pm ? r2(gewinnNachPlan(pm, pm.umsatz, null)) : null; }), summe: { plan: monate.map((_, i) => planGes[i] ?? r2(liste.reduce((a, r) => a + r.plan[i], 0))), neu: monate.map((_, i) => r2(liste.reduce((a, r) => a + r.neu[i], 0))), vj: vjGes } };
+}
+
+/** Sandys Umsatzplan (Sevio pnl_values) je Monat – das Ziel. Kommt aus dem Export, sobald er „plan“ liefert, sonst aus pnl-plan.json (Can, 14.12.2026). */
+function planMonat(sevio: SevioExport | null, key: string): { umsatz: number; waren: number; prozent: Record<string, number>; fix: Record<string, number> } | null {
+  const [y, m] = key.split("-").map(Number);
+  const ex = (sevio as any)?.plan?.find?.((p: any) => p.jahr === y && p.monat === m && !p.kategorie);
+  const loc = (PNL as any).monate?.[key] ?? null;
+  if (ex && Number(ex.umsatz) > 0) return { ...(loc ?? { waren: 0, prozent: {}, fix: {} }), umsatz: Number(ex.umsatz) };
+  return loc;
+}
+/** Gewinn nach Plan-Kostensätzen: Umsatz − Ware − variable Kosten (ohne Werbung) − Werbung − Fixkosten. */
+function gewinnNachPlan(pm: { umsatz: number; waren: number; prozent: Record<string, number>; fix: Record<string, number> }, umsatz: number, werbung: number | null): number {
+  const pr = pm.prozent ?? {}, werbeKeys = ["meta_ads", "google_ads", "tiktok_ads", "ifm_provision"];
+  const varPct = Object.entries(pr).filter(([k]) => !werbeKeys.includes(k)).reduce((a, [, v]) => a + Number(v), 0) / 100;
+  const werbePct = werbeKeys.reduce((a, k) => a + Number(pr[k] ?? 0), 0) / 100;
+  const ware = pm.umsatz > 0 ? pm.waren / pm.umsatz * umsatz : 0;
+  return umsatz - ware - umsatz * varPct - (werbung ?? umsatz * werbePct) - Object.values(pm.fix ?? {}).reduce((a, v) => a + Number(v), 0);
 }
 // ------------------------------------------------- Plan / Ist je Kategorie (laufender Monat)
 async function planIst(env: Env, sevio: SevioExport, today: string): Promise<any> {
@@ -1106,19 +1130,24 @@ async function planIst(env: Env, sevio: SevioExport, today: string): Promise<any
       ist[k] = (ist[k] ?? 0) + l.net;
     }
   }
+  // plan[] ist bisher der Waren-Forecast (mit Ware möglich); Ziel = Sandys Umsatzplan, verteilt nach Forecast-Anteil
+  const moeglich: Record<string, number> = { ...plan };
+  const fSum = Object.values(moeglich).reduce((a, v) => a + v, 0);
+  const pm = planMonat(sevio, `${y}-${String(m).padStart(2, "0")}`);
+  if (pm && fSum > 0) for (const k of Object.keys(plan)) plan[k] = pm.umsatz * moeglich[k] / fSum;
   const kats = [...new Set([...Object.keys(plan), ...Object.keys(ist)])];
   const rows = kats.map((k) => {
     const p = plan[k] ?? 0, i = ist[k] ?? 0;
     const hoch = elapsed > 0 ? i / elapsed * daysInMonth : 0;
     const quote = p > 0 ? hoch / p : null;
     const ampel = quote == null ? null : quote >= RULES.planGruen ? "gruen" : quote >= RULES.planGelb ? "gelb" : "rot";
-    return { kategorie: k, plan: r2(p), ist: r2(i), hochrechnung: r2(hoch), erreichung: quote == null ? null : r4(quote), ampel };
+    return { kategorie: k, plan: r2(p), moeglich: r2(moeglich[k] ?? 0), ist: r2(i), hochrechnung: r2(hoch), erreichung: quote == null ? null : r4(quote), ampel };
   }).sort((a, b) => b.plan - a.plan);
   const sum = (f: (x: any) => number) => r2(rows.reduce((a, x) => a + f(x), 0));
   const tp = sum((x) => x.plan), th = sum((x) => x.hochrechnung);
   return {
     monat: `${y}-${String(m).padStart(2, "0")}`, tageVergangen: elapsed, tageImMonat: daysInMonth, sevioStand: sevio.generatedAt,
-    gesamt: { plan: tp, ist: sum((x) => x.ist), hochrechnung: th, erreichung: tp > 0 ? r4(th / tp) : null },
+    gesamt: { plan: pm ? r2(pm.umsatz) : tp, moeglich: r2(fSum), ist: sum((x) => x.ist), hochrechnung: th, erreichung: tp > 0 ? r4(th / tp) : null },
     kategorien: rows,
     hinweis: "Plan = Sevio-Forecast (Stück × Forecast-Preis, netto). Ist = Shopify netto. Hochrechnung linear auf Monatsende.",
   };

@@ -1,0 +1,344 @@
+{
+ "_stand": "2026-12-14",
+ "_quelle": "Sevio pnl_values (Steuerung – Gewinn-/Verlustplanung), von Claude übernommen. Wird ersetzt, sobald der Sevio-Export das Feld plan liefert.",
+ "monate": {
+  "2026-12": {
+   "umsatz": 800000,
+   "waren": 160000,
+   "prozent": {
+    "zoll": 4.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1.06,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 3000,
+    "personalkosten": 95162,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 3000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 320
+   }
+  },
+  "2027-01": {
+   "umsatz": 615675,
+   "waren": 116978.25,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  },
+  "2027-02": {
+   "umsatz": 667539,
+   "waren": 126832.41,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  },
+  "2027-03": {
+   "umsatz": 679657,
+   "waren": 129134.83,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  },
+  "2027-04": {
+   "umsatz": 574278,
+   "waren": 109112.82,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  },
+  "2027-05": {
+   "umsatz": 705027,
+   "waren": 133955.13,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  },
+  "2027-06": {
+   "umsatz": 799259,
+   "waren": 151859.21,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  },
+  "2027-07": {
+   "umsatz": 692252,
+   "waren": 131527.88,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  },
+  "2027-08": {
+   "umsatz": 779929,
+   "waren": 148186.51,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  },
+  "2027-09": {
+   "umsatz": 797691,
+   "waren": 151561,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  },
+  "2027-10": {
+   "umsatz": 756731,
+   "waren": 143779,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  },
+  "2027-11": {
+   "umsatz": 1814300,
+   "waren": 353788,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  },
+  "2027-12": {
+   "umsatz": 1120000,
+   "waren": 212800,
+   "prozent": {
+    "zoll": 3.7,
+    "spedition": 4.3,
+    "transaktionskosten": 3.5,
+    "verpackung": 1,
+    "dhl": 9.94,
+    "reparatur": 0.89,
+    "meta_ads": 18,
+    "google_ads": 5,
+    "tiktok_ads": 0,
+    "ifm_provision": 2
+   },
+   "fix": {
+    "fremddienstleistungen": 0,
+    "personalkosten": 110000,
+    "raumkosten": 17500,
+    "versicherungen": 1000,
+    "fahrzeugkosten": 12000,
+    "werbe_reise": 5000,
+    "sonstige_kosten": 23000,
+    "betriebliche_steuern": 300
+   }
+  }
+ }
+}

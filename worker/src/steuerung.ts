@@ -141,7 +141,14 @@ export const RULES = {
   anpassungstage: [1, 3, 5], // Mo, Mi, Fr
   // Starke Phase vor Weihnachten (Can, 11.12.2026): 20-%-Schritte für Kampagnen, die auch seit der letzten Änderung gut laufen,
   // zusätzlicher Anpassungstag Sonntag 14.12.; danach zurück auf 15 %.
-  phasen: [{ von: "2026-12-11", bis: "2026-12-18", schrittHoch: 0.2, extraTage: ["2026-12-14"] }] as { von: string; bis: string; schrittHoch: number; extraTage: string[] }[],
+  // Budgetaufbau Weihnachten (Can, 14.12.2026): bis 18.12. jeden Werktag anpassen, 19.–24.12. keine Erhöhungen, 25.–31.12. zweite Welle
+  phasen: [
+    { von: "2026-12-11", bis: "2026-12-18", schrittHoch: 0.2, extraTage: ["2026-12-15", "2026-12-17"] },
+    { von: "2026-12-19", bis: "2026-12-24", schrittHoch: 0.15, extraTage: [], keinHoch: true },
+    { von: "2026-12-25", bis: "2026-12-31", schrittHoch: 0.2, extraTage: ["2026-12-26", "2026-12-27", "2026-12-29", "2026-12-31"] },
+  ] as { von: string; bis: string; schrittHoch: number; extraTage: string[]; keinHoch?: boolean }[],
+  // Tägliche Shop-Sicherung: kostet der zusätzliche Euro Umsatz (letzte 3 Tage gegen die Tage davor) mehr als 40 Cent Werbung, keine Erhöhungen
+  shopZusatzMax: 0.4,
   notbremseCent: 0.25,
   // Bestand (Can, 11.12.2026): reicht der Bestand eines beworbenen Produkts nicht bis zum Saisonende (höchstens 14 Tage), kein „Hoch“ –
   // mehr Budget verkauft dieselbe Ware nur früher. Absatz = Schnitt der letzten 14 Tage.
@@ -790,6 +797,19 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       if (rows.length) { recentMeta = {}; for (const a of rows) { const c = adCat[a.ad_id] ?? ALLGEMEIN; recentMeta[c] = (recentMeta[c] ?? 0) + a.spend; } }
     } catch { /* ohne Zusatz-Euro-Messung */ }
   }
+  // Tägliche Shop-Sicherung beim Budgetaufbau (Can, 14.12.2026)
+  let shopBremse: { aktiv: boolean; zusatz: number | null; info: string } = { aktiv: false, zusatz: null, info: "Werbung zuletzt nicht gestiegen – noch nicht messbar" };
+  if (recentMeta) {
+    const sR = Object.values(recentMeta).reduce((a, v) => a + v, 0);
+    const sB = Math.max(0, Object.values(kat).reduce((a, x) => a + (x.spendMeta14 ?? 0), 0) - sR);
+    let uR = 0, uB = 0;
+    for (const t of Object.values(katTag)) for (const [d0, v] of Object.entries(t)) { if (d0 >= r0 && d0 <= until) uR += v; else if (d0 >= since && d0 < r0) uB += v; }
+    const sRd = sR / 3, sBd = sB / baseTage, uRd = uR / 3, uBd = uB / baseTage;
+    if (sBd > 0 && sRd > sBd * 1.1) {
+      const z = uRd > uBd ? (sRd - sBd) / (uRd - uBd) : Infinity;
+      shopBremse = { aktiv: z > RULES.shopZusatzMax, zusatz: isFinite(z) ? r4(z) : 99, info: `Meta ${eur(sBd)} → ${eur(sRd)}/Tag, Umsatz ${eur(uBd)} → ${eur(uRd)}/Tag` };
+    }
+  }
   for (const x of Object.values(kat)) {
     if (x.name === ALLGEMEIN || x.stufe1 !== "halten") continue;
     const pk = planData?.kategorien.find((q: any) => q.kategorie === x.name);
@@ -894,6 +914,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       const z0 = [...zk].sort((a, b) => b.spend - a.spend)[0];
       status = "Halten"; grund = `Bestand knapp: ${z0.produkt} reicht noch ca. ${Math.round(z0.tage)} Tage – mehr Budget verkauft die Ware nur früher. Budget zu Produkten mit Lager verschieben`;
     }
+    if (status === "Hoch" && phase?.keinHoch) { status = "Halten"; grund = `Vor Weihnachten (bis ${phase.bis.slice(8, 10)}.12.) keine Erhöhungen – Budget halten · ` + grund; }
+    if (status === "Hoch" && shopBremse.aktiv) { status = "Halten"; grund += ` · Shop-Sicherung: zusätzlicher Euro Umsatz kostet ${shopBremse.zusatz === 99 ? "ohne Mehrumsatz" : pct(shopBremse.zusatz!)} Werbung – keine Erhöhungen`; }
     if (status === "Hoch" && notbremse) { status = "Halten"; grund += " · Notbremse aktiv: keine Erhöhungen"; }
     const sa = seitAend[x.key] ?? null, saQuote = sa && sa.umsatz > 0 ? sa.spend / sa.umsatz : sa && sa.spend > 0 ? Infinity : null;
     if (status === "Hoch" && sa && sa.spend >= RULES.seitAenderungMinSpend && saQuote != null && saQuote > p.schwelle) {
@@ -959,7 +981,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       googleMarkeKampagnen: gBrand.map((c) => ({ name: c.name, spend: r2(c.spend) })), umsatz14: r2(net14), umsatzVor14: r2(netPrev14),
       zusatzCentJeEuro: dUmsatz > 0 ? r4(dSpend / dUmsatz) : null, notbremse, aktion: aktionAktiv ? aktion : null,
       anteilAllgemein: spendGesamt > 0 ? r4(spendAllg / spendGesamt) : null, db: shopDB == null ? null : r4(shopDB),
-      istAnpassungstag, naechsterAnpassungstag: nextAdjust(today),
+      istAnpassungstag, naechsterAnpassungstag: nextAdjust(today), shopBremse,
     },
     kategorien: Object.values(kat).sort((a, b) => (a.name === ALLGEMEIN ? 1 : 0) - (b.name === ALLGEMEIN ? 1 : 0) || b.umsatz - a.umsatz),
     kampagnen,

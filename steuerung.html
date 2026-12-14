@@ -424,7 +424,9 @@ function render(){
  { const jetzt=d.kampagnen.filter(k=>k.jetztUmsetzen),ges=d.kampagnen.filter(k=>k.gesperrtBis&&(k.status==="Hoch"||k.status==="Runter"));
   document.getElementById("heute").innerHTML=s.istAnpassungstag
    ?`<div class="banner ok" style="font-size:15px"><b>Heute ist Anpassungstag.</b> ${jetzt.length?`${jetzt.length} Kampagne${jetzt.length===1?"":"n"} jetzt anpassen (Spalte „Budget/Tag“, fett).`:"Heute ist keine Anpassung fällig."}${ges.length?` ${ges.length} mit Empfehlung sind noch gesperrt – nicht anfassen.`:""} Meta: höchstens alle ${d.regeln.sperreTageMeta||2} Tage, Google alle ${d.regeln.sperreTage} Tage.</div>`
-   :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – keine Budgets ändern.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>. Angepasst wird Mo, Mi und Fr.</div>`;
+   :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – keine Budgets ändern.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>. Angepasst wird Mo, Mi und Fr, bis 18.12. jeden Werktag.</div>`;
+  if(s.shopBremse&&s.shopBremse.aktiv)document.getElementById("heute").innerHTML+=`<div class="banner bad"><b>Shop-Sicherung aktiv – keine Erhöhungen.</b> Der zusätzliche Euro Umsatz kostet ${s.shopBremse.zusatz>=99?"Werbung ohne Mehrumsatz":(s.shopBremse.zusatz*100).toFixed(0)+" Cent Werbung"} (Grenze 40 Cent). ${esc(s.shopBremse.info)}</div>`;
+  else if(s.shopBremse&&s.shopBremse.zusatz!=null)document.getElementById("heute").innerHTML+=`<div class=g style="margin:4px 0 10px;font-size:12.5px">Shop-Sicherung: zusätzlicher Euro Umsatz kostet ${(s.shopBremse.zusatz*100).toFixed(0)} Cent Werbung (Grenze 40) · ${esc(s.shopBremse.info)}</div>`;
   if(warn.length)document.getElementById("heute").innerHTML=warn.map(w=>`<div class="banner bad"><b>Achtung Daten:</b> ${esc(w)}</div>`).join("")+document.getElementById("heute").innerHTML; }
  // Shop gesamt: Plan gegen Hochrechnung nach Vorjahresverlauf (Can, 11.12.2026)
  { const g=d.shopGesamt,el=document.getElementById("shopSec");

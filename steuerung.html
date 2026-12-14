@@ -73,6 +73,7 @@ button.fg{margin-left:6px;padding:3px 10px;border-radius:14px;border:1px solid #
 <div id=err class="banner bad"></div>
 <div id=heute></div>
 <div class=sec id=shopSec style="display:none"></div>
+<div class=sec id=vorschauSec style="display:none"></div>
 
 
 <div class=sec>
@@ -441,6 +442,14 @@ function render(){
     [`Nötig pro Tag bis ${dt(g.starkBis)}`,eur(g.noetigProTagStark),`beim jetzigen Tempo erwartet: ${eur(g.erwartetProTagStark)} / Tag`],
     ["Werbebudget frei",`${eur(g.freiProTag)} / Tag`,`Shop-Quote seit dem 1.: ${pct(g.shopQuoteMtd)} von 25 %`]
    ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div>`}}
+ // Nächste Monate (Can, 14.12.2026)
+ { const v=d.vorschau,el=document.getElementById("vorschauSec");
+  if(v&&v.zeilen&&v.zeilen.length){const MN=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"],mn=k=>MN[Number(k.slice(5,7))-1]+" "+k.slice(2,4);
+   const k1=x=>x==null?"–":Math.round(x/1000).toLocaleString("de-DE")+" k";
+   const wachs=(p,vj)=>!vj||vj<=0?"":`<div class=g style="font-size:11px;${p/vj-1>.3?"color:#b3261e;font-weight:600":""}">${p/vj>=1?"+":""}${Math.round((p/vj-1)*100)} % ggü. VJ</div>`;
+   const row=(r,sum)=>`<tr${sum?' style="font-weight:600;border-top:2px solid #ddd"':""}><td>${esc(r.kategorie)}</td>${v.monate.map((m,i)=>`<td style="text-align:right">${k1(r.plan[i])}${r.neu[i]>0?`<div class=g style="font-size:11px">davon neu ${k1(r.neu[i])}</div>`:""}${wachs(r.plan[i],r.vj[i])}</td>`).join("")}<td style="text-align:right">${r.erlaubt!=null?pct(r.erlaubt):"25,0 %"}<div class=g style="font-size:11px">${k1(r.plan.reduce((a,b)=>a+b,0)/v.monate.length*(r.erlaubt!=null?r.erlaubt:.25))} / Monat</div></td></tr>`;
+   el.style.display="";el.innerHTML=`<h2>Nächste Monate</h2><div class=h2s>Plan aus Sevio je Kategorie, darunter der Anteil aus Neuheiten und der Vergleich mit dem echten Umsatz im selben Monat des Vorjahres (netto + Versand − Retouren). Rot: Plan verlangt mehr als 30 % Wachstum. Rechts: erlaubte Werbequote und Werbebudget pro Monat im Schnitt.</div>
+   <div class=tw><table><thead><tr><th>Kategorie</th>${v.monate.map(m=>`<th style="text-align:right">${mn(m)}</th>`).join("")}<th style="text-align:right">Werbebudget</th></tr></thead><tbody>${v.zeilen.map(r=>row(r)).join("")}${row({kategorie:"Shop gesamt",plan:v.summe.plan,neu:v.summe.neu,vj:v.summe.vj,erlaubt:.25},true)}</tbody></table></div>`;}}
  // Kategorie-Ansichten
  renderKat(d);
  renderWeekly(d);

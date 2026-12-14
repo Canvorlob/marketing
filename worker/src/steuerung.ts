@@ -993,6 +993,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     plan: planData,
     monatSpend: { von: monthStart, bis: until, kategorien: monat },
     katTag,
+    vorschau: sevio ? await vorschau(env, sevio, today, Object.fromEntries(Object.values(kat).map((x) => [x.name, x.erlaubt]))).catch(() => null) : null,
     shopGesamt: (() => {
       // Hochrechnung nach Vorjahresverlauf (Can, 11.12.2026): Restmonat = Vorjahres-Rest × Faktor der letzten 8 Tage gegen dieselben Tage im Vorjahr
       if (!planData || !saison) return null;
@@ -1066,6 +1067,24 @@ async function wahrerUmsatz(env: Env, von: string, bis: string): Promise<{ gesam
   const out = { gesamt: shopNet + versand, kat };
   await env.KV.put(key, JSON.stringify(out), { expirationTtl: 2 * 3600 });
   return out;
+}
+
+/** Vorschau der nächsten Monate (Can, 14.12.2026): Sevio-Plan je Kategorie (Bestand/Neuheiten) gegen echten Umsatz im selben Monat des Vorjahres. */
+async function vorschau(env: Env, sevio: SevioExport, today: string, erlaubt: Record<string, number>, n = 3): Promise<any> {
+  const y0 = Number(today.slice(0, 4)), m0 = Number(today.slice(5, 7));
+  const monate: { jahr: number; monat: number; key: string }[] = [];
+  for (let i = 1; i <= n; i++) { const t = m0 - 1 + i; const jahr = y0 + Math.floor(t / 12), monat = (t % 12) + 1; monate.push({ jahr, monat, key: `${jahr}-${String(monat).padStart(2, "0")}` }); }
+  const zeilen: Record<string, { kategorie: string; plan: number[]; neu: number[]; vj: (number | null)[]; erlaubt: number | null }> = {};
+  const z = (k: string) => (zeilen[k] ??= { kategorie: k, plan: monate.map(() => 0), neu: monate.map(() => 0), vj: monate.map(() => null), erlaubt: erlaubt[k] ?? null });
+  monate.forEach((mm, i) => { for (const f of sevio.forecast) if (f.jahr === mm.jahr && f.monat === mm.monat) { const r = z(topf(f.kategorie) ?? f.kategorie); r.plan[i] += f.bestand + f.neu; r.neu[i] += f.neu; } });
+  const vjGes: (number | null)[] = [];
+  for (let i = 0; i < monate.length; i++) {
+    const mm = monate[i], vy = mm.jahr - 1, von = `${vy}-${String(mm.monat).padStart(2, "0")}-01`;
+    const bis = `${vy}-${String(mm.monat).padStart(2, "0")}-${String(new Date(Date.UTC(vy, mm.monat, 0)).getUTCDate()).padStart(2, "0")}`;
+    try { const w = await wahrerUmsatz(env, von, bis); vjGes.push(r2(w.gesamt)); for (const [k, v] of Object.entries(w.kat)) if (k !== OHNE || v > 0) z(k).vj[i] = r2(v); } catch { vjGes.push(null); }
+  }
+  const liste = Object.values(zeilen).filter((r) => r.plan.some((v) => v > 0)).map((r) => ({ ...r, plan: r.plan.map(r2), neu: r.neu.map(r2) })).sort((a, b) => b.plan.reduce((x, y) => x + y, 0) - a.plan.reduce((x, y) => x + y, 0));
+  return { monate: monate.map((m) => m.key), zeilen: liste, summe: { plan: monate.map((_, i) => r2(liste.reduce((a, r) => a + r.plan[i], 0))), neu: monate.map((_, i) => r2(liste.reduce((a, r) => a + r.neu[i], 0))), vj: vjGes } };
 }
 // ------------------------------------------------- Plan / Ist je Kategorie (laufender Monat)
 async function planIst(env: Env, sevio: SevioExport, today: string): Promise<any> {

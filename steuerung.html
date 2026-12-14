@@ -395,12 +395,18 @@ async function loadShop(a,b,lbl){
   if(ZM&&D&&D.vorschau){ // kommender Monat: Ziel-Zahlen, Vorjahr nur als Vergleich (Can, 14.12.2026)
    const v=D.vorschau,k=v.monate.indexOf(ZM),plan=v.summe.plan[k],Q=(D.regeln||{}).shopQuote||0.25,bud=plan*Q,dim=new Date(Number(ZM.slice(0,4)),Number(ZM.slice(5,7)),0).getDate(),wg=ums>0?plan/ums-1:null,wb=meta+gS+gB+ifm;
    const vj=(x,txt)=>`<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)">Vorjahr ${eur(x)}${txt?" · "+txt:""}</div>`;
+   // Plattform-Budgets: Richtwert nach der echten Verteilung der letzten 30 Tage (Budget folgt der Performance)
+   let sh={meta:null,google:null,ifm:null};try{const y=new Date();y.setDate(y.getDate()-1);const a0=new Date(y);a0.setDate(a0.getDate()-29);
+    const r=await (await fetch("https://rohertrag-worker.can-11b.workers.dev/cockpit.json?since="+iso(a0)+"&until="+iso(y))).json();
+    const g30=(r.google||[]).reduce((x,c)=>x+(c.cost||0),0),m30=r.metaTotal||0,i30=r.ifm||0,s30=m30+g30+i30;if(s30>0)sh={meta:m30/s30,google:g30/s30,ifm:i30/s30};}catch(_){}
+   const pb=(x,name)=>x==null?["–","Verteilung nicht abrufbar"]:[eur(bud*x),`${pct(x)} vom Werbebudget · <b style="font-size:14px;color:var(--dark)">${eur(bud*x/dim)} / Tag</b><div class=g style="font-size:11px">Richtwert nach Verteilung der letzten 30 Tage – verschiebt sich mit der Performance</div>`];
+   const PM=pb(sh.meta),PG=pb(sh.google),PI=pb(sh.ifm);
    t.length=0;t.push(
     ["Umsatz-Ziel",eur(plan),`Sevio-Umsatzplan · ${eur(plan/dim)} / Tag`+vj(ums,wg==null?"":`${wg>=0?"+":""}${pct(wg)} nötig`)],
     ["Werbung gesamt",eur(bud),`Budget ${pct(Q)} vom Ziel · <b style="font-size:14px;color:var(--dark)">${eur(bud/dim)} / Tag</b>`+vj(wb,ums?pct(wb/ums)+" vom Umsatz":"")],
-    ["Meta-Spend","–",`kein fester Plan je Plattform – Budget folgt der Performance`+vj(meta,wb?pct(meta/wb)+" der Werbung":"")],
-    ["Google-Spend","–",`kein fester Plan je Plattform – Budget folgt der Performance`+vj(gS+gB,`davon Markensuche ${eur(gB)}`)],
-    ["Influencer","–",`Provision nach echten Verkäufen (GoAffPro)`+vj(ifm,"")],
+    ["Meta-Budget",PM[0],PM[1]+vj(meta,wb?pct(meta/wb)+" der Werbung":"")],
+    ["Google-Budget",PG[0],PG[1]+vj(gS+gB,`davon Markensuche ${eur(gB)}`)],
+    ["Influencer-Budget (IFM)",PI[0],PI[1]+vj(ifm,"")],
     ["Werbequote Ziel",`<span class="amp gruen"></span> ${pct(Q)}`,`höchstens ${pct(Q)} vom Umsatz<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)">Vorjahr ${pct(q)}${q>Q?" – über Ziel":""}</div>`]);
    sub.textContent=`Ziel ${lbl.replace("Vorjahr ","")} · darunter zum Vergleich der echte Vorjahresmonat`;
   }

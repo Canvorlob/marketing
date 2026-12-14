@@ -381,13 +381,14 @@ function initShop(){
  document.getElementById("sgo").onclick=()=>{const a=document.getElementById("sd1").value,b=document.getElementById("sd2").value;if(a&&b){btns.forEach(x=>x.classList.remove("on"));loadShop(a,b,"eigener Zeitraum")}};
  const r=shopRange("monat")||shopRange("7");loadShop(r[0],r[1],"Monat bisher");
 }
+let SHOP_REQ=0;
 async function loadShop(a,b,lbl){
- const sub=document.getElementById("shopSub"),el=document.getElementById("shop");sub.textContent="Lade "+lbl+" …";
+ const my=++SHOP_REQ,sub=document.getElementById("shopSub"),el=document.getElementById("shop");sub.textContent="Lade "+lbl+" …";
  try{const j=await (await fetch("https://rohertrag-worker.can-11b.workers.dev/cockpit.json?since="+a+"&until="+b)).json();
   const isB=n=>/brand/i.test(n||""),g=(j.google||[]),gS=g.filter(c=>!isB(c.name)).reduce((x,c)=>x+(c.cost||0),0),gB=g.filter(c=>isB(c.name)).reduce((x,c)=>x+(c.cost||0),0);
   const meta=j.metaTotal||0,ifm=j.ifm||0,ums=(j.scal?.net||0)+(j.scal?.ship||0),q=ums>0?(meta+gS+gB+ifm)/ums:null,amp=q==null?null:q<=0.25?"gruen":q<=0.275?"gelb":"rot";
   const f=x=>new Date(x+"T00:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
-  sub.textContent=`${lbl}: ${f(a)} – ${f(b)} · Umsatz netto inkl. Versand · Shopify, Meta, Google live`;
+  if(my!==SHOP_REQ)return;sub.textContent=`${lbl}: ${f(a)} – ${f(b)} · Umsatz netto inkl. Versand · Shopify, Meta, Google live`;
   // Budget laufender Monat je Plattform – gleiche Quelle wie der Forecast im Hub
   let fc=null;if(!ZM)try{const F=await (await fetch("https://rohertrag-worker.can-11b.workers.dev/forecast.json")).json();const now=new Date();fc=F.months.find(m=>m.mi===now.getMonth());if(fc){const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();fc.left=dim-now.getDate()+1}}catch(e){}
   const rest=(pl,ist)=>fc?`<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)">${esc(fc.name)}: Plan ${eur(pl)} · ${eur(ist)} weg<br><b style="font-size:14px;color:var(--dark)">noch ${eur(Math.max(0,pl-ist))} = ${eur(Math.max(0,pl-ist)/fc.left)} / Tag</b> <span style="color:var(--mut)">für ${fc.left} Tage</span></div>`:"";
@@ -410,6 +411,7 @@ async function loadShop(a,b,lbl){
     ["Werbequote Ziel",`<span class="amp gruen"></span> ${pct(Q)}`,`höchstens ${pct(Q)} vom Umsatz<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)">Vorjahr ${pct(q)}${q>Q?" – über Ziel":""}</div>`]);
    sub.textContent=`Ziel ${lbl.replace("Vorjahr ","")} · darunter zum Vergleich der echte Vorjahresmonat`;
   }
+  if(my!==SHOP_REQ)return;
   el.innerHTML=t.map(x=>`<div class=tile><div class=nm>${x[0]}</div><div class=val>${x[1]}</div><div class=d>${x[2]}</div></div>`).join("");
  }catch(e){sub.textContent="Fehler beim Laden: "+e.message}
 }

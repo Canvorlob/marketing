@@ -1132,6 +1132,13 @@ export async function fillOrders(env: Env, now = Date.now()): Promise<{ missingD
 }
 
 // ---------------------------------------------------------------- Route
+/** Vorschau eigenständig (ohne Meta), damit sie auch bei Meta-Störungen sichtbar ist. */
+export async function vorschauEndpoint(env: Env): Promise<any> {
+  const sevio = await useSevio(env); if (!sevio) return null;
+  const steu = JSON.parse((await env.KV.get(KV_RESULT)) ?? "null");
+  const erlaubt: Record<string, number> = {}; for (const k of steu?.kategorien ?? []) erlaubt[k.name] = k.erlaubt;
+  return vorschau(env, sevio, berlinToday(Date.now()), erlaubt);
+}
 export async function readSteuerung(env: Env): Promise<string | null> {
   return env.KV.get(KV_RESULT);
 }

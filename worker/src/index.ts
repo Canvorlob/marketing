@@ -5,7 +5,7 @@ import { ACTIVITIES_PATH, ADS_PATH, handleActivities, handleAds } from "./meta-c
 import { META_PATH, handleMetaInsights, type MetaEnv } from "./meta-insights.ts";
 import { ORDERS_PATH, handleOrderLines } from "./orders-lines.ts";
 import { berechtigung, budgetLog, freigeben } from "./budget.ts";
-import { STEUERUNG_PATH, anteile, fillOrders, readSteuerung, refreshAdLinks, refreshSevio, storeSteuerung } from "./steuerung.ts";
+import { STEUERUNG_PATH, vorschauEndpoint, anteile, fillOrders, readSteuerung, refreshAdLinks, refreshSevio, storeSteuerung } from "./steuerung.ts";
 import { refreshHebelQuellen } from "./hebel.ts";
 import type { ShopifyEnv } from "./shopify.ts";
 import { authorizeRead, configuredReadKey, isProtectedRead, markAuthDisabled, preflight, unauthorized } from "./upstream-auth.ts";
@@ -44,6 +44,7 @@ async function handleSteuerung(request: Request, env: Env, ctx: ExecutionContext
     return freigeben(env as any, steu, body, heute);
   }
   if (url.searchParams.get("budgetlog") === "1") return new Response(JSON.stringify(await budgetLog(env as any)), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
+  if (url.searchParams.get("vorschau") === "1") return new Response(JSON.stringify(await vorschauEndpoint(env as any)), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
   if (url.searchParams.get("perm") === "1") return new Response(JSON.stringify(await berechtigung(env as any)), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
   if (url.searchParams.get("hebel") === "1") {
     const r = await refreshHebelQuellen(env as any);

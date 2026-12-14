@@ -443,6 +443,7 @@ function render(){
     ["Werbebudget frei",`${eur(g.freiProTag)} / Tag`,`Shop-Quote seit dem 1.: ${pct(g.shopQuoteMtd)} von 25 %`]
    ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div>`}}
  // Nächste Monate (Can, 14.12.2026)
+ if(!d.vorschau&&!window._vs){window._vs=1;fetch(URL_STEU+"?vorschau=1",{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v){d.vorschau=v;render();}}).catch(()=>{});}
  { const v=d.vorschau,el=document.getElementById("vorschauSec");
   if(v&&v.zeilen&&v.zeilen.length){const MN=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"],mn=k=>MN[Number(k.slice(5,7))-1]+" "+k.slice(2,4);
    const k1=x=>x==null?"–":Math.round(x/1000).toLocaleString("de-DE")+" k";

@@ -937,7 +937,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       kategorien: Object.fromEntries(Object.entries(p.catSpend).map(([n, v]) => [n, r4(v / p.sum)])),
       spend: r2(x.spend), kaeufe: Math.round(x.kaeufe * 10) / 10, umsatzMeta: r2(x.umsatz), quote: quote == null ? null : r4(quote),
       erlaubt: r4(p.erlaubt), gewinnschwelle: r4(p.schwelle), alterTage: x.alter,
-      budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu: x.budget && schritt ? Math.round(x.budget * (1 + schritt)) : null,
+      budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu: x.budget && schritt ? (schritt > 0 ? Math.floor(x.budget * (1 + schritt)) : Math.ceil(x.budget * (1 + schritt))) : null,
       haltenTage: null, letzteAenderung: changed, gesperrtBis: gesperrt ? gesperrtBis : null,
       basis: (p as any).basis ?? "fenster", quoteFenster: (p as any).quoteFenster == null ? null : r4((p as any).quoteFenster),
       seitAenderung: sa ? { ab: sa.ab, spend: r2(sa.spend), umsatz: r2(sa.umsatz), kaeufe: sa.kaeufe, quote: saQuote == null || !isFinite(saQuote) ? null : r4(saQuote) } : null,

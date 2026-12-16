@@ -51,14 +51,21 @@ export async function berechtigung(env: Env): Promise<any> {
 export async function freigeben(env: Env, steu: any, body: any, heute: string): Promise<Response> {
   const person = await wer(String(body?.code ?? ""));
   if (!person) return out({ ok: false, fehler: "Freigabe-Code falsch." }, 403);
-  const id = String(body?.id ?? ""), alt = Number(body?.alt), neu = Number(body?.neu);
+  const id = String(body?.id ?? ""), alt = Number(body?.alt);
+  let neu = Number(body?.neu);
   const k = (steu?.kampagnen ?? []).find((x: any) => x.id === id);
   if (!k) return out({ ok: false, fehler: "Kampagne nicht in der Steuerung gefunden." }, 400);
   if ((k.kanal ?? "Meta") !== "Meta") return out({ ok: false, fehler: "Nur Meta-Budgets können freigegeben werden." }, 400);
   if (!steu?.shop?.istAnpassungstag) return out({ ok: false, fehler: "Heute ist kein Anpassungstag." }, 400);
   if (!k.jetztUmsetzen || k.budgetNeu == null) return out({ ok: false, fehler: "Für diese Kampagne steht heute keine Anpassung an." }, 400);
   if (Math.round(k.budgetNeu) !== Math.round(neu) || Math.round(k.budgetTag) !== Math.round(alt)) return out({ ok: false, fehler: "Die Empfehlung hat sich geändert – Seite neu laden." }, 409);
-  if (Math.abs(neu / alt - 1) > MAX_SCHRITT + 0.005) return out({ ok: false, fehler: "Schritt größer als 20 %." }, 400);
+  // Rundung kann knapp über 20 % liegen: dann auf genau 20 % begrenzen statt abzulehnen
+  let begrenzt = false;
+  if (Math.abs(neu / alt - 1) > MAX_SCHRITT + 0.0001) {
+    const grenze = Math.round(alt * (neu > alt ? 1 + MAX_SCHRITT : 1 - MAX_SCHRITT) * 100) / 100;
+    if (Math.abs(neu - grenze) > Math.max(2, alt * 0.05)) return out({ ok: false, fehler: "Schritt deutlich größer als 20 %." }, 400);
+    neu = grenze; begrenzt = true;
+  }
   const log = await budgetLog(env);
   if (log.some((e) => e.id === id && e.ok && e.at.slice(0, 10) === heute)) return out({ ok: false, fehler: "Heute schon angepasst." }, 409);
 
@@ -79,6 +86,7 @@ export async function freigeben(env: Env, steu: any, body: any, heute: string): 
     eintrag.ok = Math.abs(eintrag.bestaetigt - neu) < 1;
     if (!eintrag.ok) eintrag.fehler = `Meta zeigt ${eintrag.bestaetigt} €`;
   } catch (e) { eintrag.fehler = String((e as Error).message).slice(0, 200); }
+  if (begrenzt) eintrag.hinweis = `Auf genau 20 % begrenzt: ${neu.toLocaleString("de-DE")} €`;
   log.unshift(eintrag);
   await env.KV.put(KV_LOG, JSON.stringify(log.slice(0, 500)));
   return out(eintrag, eintrag.ok ? 200 : 502);

@@ -1,674 +1,879 @@
 {
-  "_hinweis": "Prelaunch-Plan je Produktfamilie: Entscheidungen mit Can, Produkt für Produkt geklärt. Phasen und Daten rechnet Sevio, alles was Sevio nicht kennt, steht hier.",
-  "familien": [
+ "_hinweis": "Prelaunch-Plan je Produktfamilie: Entscheidungen mit Can, Produkt für Produkt geklärt. Phasen und Daten rechnet Sevio, alles was Sevio nicht kennt, steht hier.",
+ "familien": [
+  {
+   "id": "mavi",
+   "name": "Mavi Travelbecher",
+   "kategorie": "Trinkflasche/Outdoor",
+   "geklaert_am": "2026-12-01",
+   "gruppe": "Ankunft 08.01. · Flugware schon da",
+   "produkte": [
     {
-      "id": "mavi",
-      "name": "Mavi Travelbecher",
-      "kategorie": "Trinkflasche/Outdoor",
-      "geklaert_am": "2026-12-01",
-      "gruppe": "Ankunft 08.01. · Flugware schon da",
-      "produkte": [
-        {
-          "sevio_id": "51e3135a-a406-4771-a5d7-3521d6ba8e03",
-          "name": "Travelbecher Braun",
-          "preis": 24.99,
-          "menge_container": 500,
-          "flugware": 25
-        },
-        {
-          "sevio_id": "f7a36d4f-7228-453b-9aee-c9dff3087db7",
-          "name": "Travelbecher Beige",
-          "preis": 24.99,
-          "menge_container": 1000,
-          "flugware": 25
-        },
-        {
-          "sevio_id": "2004e314-59a9-4b59-84fc-bf634a719b49",
-          "name": "Travelbecher Rosa",
-          "preis": 24.99,
-          "menge_container": 500,
-          "flugware": 25
-        }
-      ],
-      "phase": 3,
-      "phase_datum": {
-        "sample_da": null,
-        "bestellt": null,
-        "flugware_da": "2026-12-01",
-        "vorverkauf": "2026-12-27",
-        "schiff_da": "2027-01-08"
-      },
-      "phase_hinweis": "Phase von Hand gesetzt: Flugware (25 je Farbe) ist da, in Sevio fehlt dafür noch der Transport.",
-      "termine": [
-        {
-          "datum": "2026-12-01",
-          "schritt": "Flugware da",
-          "kanal": "Lager",
-          "stand": "erledigt"
-        },
-        {
-          "datum": "2026-12-02",
-          "schritt": "Warteliste offen",
-          "kanal": "Shop",
-          "aufgabe_id": "043515aa-f200-4cc2-97f3-944d9930cc36"
-        },
-        {
-          "datum": "2026-12-02",
-          "schritt": "Warteliste offen",
-          "kanal": "Social Media",
-          "aufgabe_id": "22985a3a-dbe2-4154-9c7f-d126239be128"
-        },
-        {
-          "datum": "2026-12-02",
-          "schritt": "Warteliste offen",
-          "kanal": "E-Mail",
-          "aufgabe_id": "a7833b6b-ce21-4d99-bde4-8171059dd562"
-        },
-        {
-          "datum": "2026-12-08",
-          "schritt": "Warteliste",
-          "kanal": "Social Media",
-          "aufgabe_id": "e065975d-72e1-4222-bcbc-7550043cca3c"
-        },
-        {
-          "datum": "2026-12-11",
-          "schritt": "Influencer-Versand",
-          "kanal": "Influencer",
-          "aufgabe_id": "08a6432a-db34-4605-b5fe-31da50e5aba5"
-        },
-        {
-          "datum": "2026-12-13",
-          "schritt": "Warteliste",
-          "kanal": "E-Mail",
-          "aufgabe_id": "0dcfe0d2-a1f2-406a-9105-41b0e577e033"
-        },
-        {
-          "datum": "2026-12-15",
-          "schritt": "Warteliste",
-          "kanal": "Social Media",
-          "aufgabe_id": "b04b004e-f518-4b88-939c-09c987131eac"
-        },
-        {
-          "datum": "2026-12-22",
-          "schritt": "Warteliste",
-          "kanal": "Social Media",
-          "aufgabe_id": "f67d1c45-816d-41e8-9d27-423081c12bbe"
-        },
-        {
-          "datum": "2026-12-25",
-          "schritt": "Warteliste",
-          "kanal": "E-Mail",
-          "aufgabe_id": "668f23d5-8bad-42a8-8952-4e6d3e55e29d"
-        },
-        {
-          "datum": "2026-12-26",
-          "schritt": "Vorverkauf",
-          "kanal": "Shop",
-          "aufgabe_id": "e2fb2898-d2e5-4044-b30a-5f0c74b8628d"
-        },
-        {
-          "datum": "2026-12-26",
-          "schritt": "Vorverkauf (nur Warteliste)",
-          "kanal": "E-Mail",
-          "aufgabe_id": "2ca55e04-f262-4cfe-b6be-9a4b8e1b9e0b"
-        },
-        {
-          "datum": "2026-12-27",
-          "schritt": "Vorverkauf",
-          "kanal": "E-Mail",
-          "aufgabe_id": "2ca55e04-f262-4cfe-b6be-9a4b8e1b9e0b"
-        },
-        {
-          "datum": "2026-12-27",
-          "schritt": "Vorverkauf",
-          "kanal": "Social Media",
-          "aufgabe_id": "874cd8a3-cebb-458f-91e8-87416e7d4da5"
-        },
-        {
-          "datum": "2026-12-27",
-          "schritt": "Vorverkauf",
-          "kanal": "Influencer",
-          "aufgabe_id": "08a6432a-db34-4605-b5fe-31da50e5aba5"
-        },
-        {
-          "datum": "2027-01-08",
-          "schritt": "Container da",
-          "kanal": "Lager"
-        },
-        {
-          "datum": "2027-01-14",
-          "schritt": "Normalverkauf",
-          "kanal": "Shop",
-          "aufgabe_id": "325a379a-70ea-40e6-8c98-4d840cd741d8"
-        }
-      ],
-      "offen": [
-        {
-          "was": "Transport für die Flugware (75 St.) in Sevio anlegen, sonst erkennt Sevio Phase 3 nicht",
-          "wer": "Genti"
-        },
-        {
-          "was": "Sample-Status der drei Farben in Sevio pflegen",
-          "wer": "Genti"
-        }
-      ],
-      "kacheln": [
-        {
-          "titel": "Vorverkaufs-Vorteil",
-          "wert": "Gratis-Versand",
-          "sub": "nur bis Normalverkauf · Warteliste erfährt es zuerst",
-          "farbe": "green"
-        },
-        {
-          "titel": "Warteliste",
-          "wert": "ab 02.12.26",
-          "sub": "Anmeldung auf der Produktseite",
-          "farbe": "blue"
-        },
-        {
-          "titel": "Vorverkauf",
-          "wert": "ab 27.12.26",
-          "sub": "Warteliste 24–48 h früher",
-          "farbe": "gold"
-        },
-        {
-          "titel": "Normalverkauf",
-          "wert": "ca. 14.01.27",
-          "sub": "Container im Lager 08.01. + Puffer",
-          "farbe": "blue"
-        }
-      ],
-      "klaviyo": {
-        "liste": "XyKSKr",
-        "formular": "Rcwq7C"
-      }
+     "sevio_id": "51e3135a-a406-4771-a5d7-3521d6ba8e03",
+     "name": "Travelbecher Braun",
+     "preis": 24.99,
+     "menge_container": 500,
+     "flugware": 25
     },
     {
-      "id": "siena-lucca",
-      "name": "Siena/Lucca Marmor-Collection",
-      "kategorie": "Marmor · Küche & Bad",
-      "geklaert_am": "2026-12-03",
-      "gruppe": "Ankunft 14.12. · Marmor LCL Indien",
-      "ablauf": "individuell",
-      "produkte": [
-        {
-          "sevio_id": "27a0117d-0d3d-4eab-ae54-7f9397f3e543",
-          "name": "Servierbrett organisch groß",
-          "preis": null,
-          "menge_container": 100,
-          "flugware": null
-        },
-        {
-          "sevio_id": "9d38c1fe-18b4-44b8-a3de-470c41671018",
-          "name": "Servierbrett organisch mittel",
-          "preis": null,
-          "menge_container": 200,
-          "flugware": null
-        },
-        {
-          "sevio_id": "06f27f02-6cf4-4a0c-9d1f-412e4ac33934",
-          "name": "Servierbrett organisch klein",
-          "preis": null,
-          "menge_container": 150,
-          "flugware": null
-        },
-        {
-          "sevio_id": "41981dd5-ac6a-4b3a-90b3-e721418fbbe3",
-          "name": "Servierbrett organisch mini",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "9ea0aa4f-18d5-425e-90cf-8ee451ff53bc",
-          "name": "Runde Marmoruntersetzer 4er Set (Siena)",
-          "preis": null,
-          "menge_container": 500,
-          "flugware": null
-        },
-        {
-          "sevio_id": "9fe27f30-fa42-4cd8-b477-0fd93077e5a3",
-          "name": "Eckige Marmoruntersetzer 4er Set (Lucca)",
-          "preis": null,
-          "menge_container": 500,
-          "flugware": null
-        },
-        {
-          "sevio_id": "b0511d7f-0e27-4498-a147-f554f90adcb0",
-          "name": "Seifenspender, schwarzer Pumpkopf",
-          "preis": null,
-          "menge_container": 500,
-          "flugware": null
-        },
-        {
-          "sevio_id": "af712fdd-cfb1-4260-b56e-096918ffd097",
-          "name": "Seifenspender, Edelstahl-Pumpkopf",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "61bc596f-624e-433d-a864-6360d8a4b7a9",
-          "name": "Zahnputzbecher",
-          "preis": null,
-          "menge_container": 500,
-          "flugware": null
-        },
-        {
-          "sevio_id": "a6c417a7-9138-4e02-bb4c-d480b83c97cd",
-          "name": "Küchenrollenhalter",
-          "preis": null,
-          "menge_container": 250,
-          "flugware": null
-        }
-      ],
-      "phase": 2,
-      "phase_datum": {
-        "sample_da": null,
-        "bestellt": null,
-        "flugware_da": null,
-        "vorverkauf": null,
-        "schiff_da": "2026-12-14"
-      },
-      "offen": [
-        {
-          "was": "Muster vollständig?",
-          "wer": "Genti"
-        },
-        {
-          "was": "Vorverkaufsstart – frühestens Di 08.12. (Produktseiten)",
-          "wer": "Alina"
-        },
-        {
-          "was": "Kalender: LAUNCH 20.12. + M011 vs. Sammel-Launch 15.01. klären",
-          "wer": "Can"
-        },
-        {
-          "was": "Mini-Servierbrett und Seifenspender Edelstahl stehen auf keinem Transport",
-          "wer": "Genti"
-        }
-      ],
-      "kacheln": [
-        {
-          "titel": "Idee",
-          "wert": "Community-Story",
-          "sub": "Antwort auf DMs zum Marmor aus der Mavi-Story",
-          "farbe": "gold"
-        },
-        {
-          "titel": "Ware da",
-          "wert": "14.12.26",
-          "sub": "Lieferung vor Weihnachten möglich",
-          "farbe": "blue"
-        }
-      ]
+     "sevio_id": "f7a36d4f-7228-453b-9aee-c9dff3087db7",
+     "name": "Travelbecher Beige",
+     "preis": 24.99,
+     "menge_container": 1000,
+     "flugware": 25
     },
     {
-      "id": "glaeser-januar",
-      "name": "Neue Gläser: Taya, Sumi, Celie, Martini Paris",
-      "kategorie": "Glas",
-      "geklaert_am": "2026-12-03",
-      "gruppe": "Ankunft 08.01. · 54. Container",
-      "ablauf": "offen",
-      "produkte": [
-        {
-          "sevio_id": "5ff28e4b-2b08-4a7f-98bb-c4431b93e032",
-          "name": "Taya großes Trinkglas",
-          "preis": null,
-          "menge_container": 336,
-          "flugware": null
-        },
-        {
-          "sevio_id": "3b68548b-bc1c-4221-bf30-d26cf3a2b11b",
-          "name": "Taya kleines Glas",
-          "preis": null,
-          "menge_container": 336,
-          "flugware": null
-        },
-        {
-          "sevio_id": "db595b9b-9413-46a5-b575-de86a7a54a90",
-          "name": "Taya Karaffe",
-          "preis": null,
-          "menge_container": 120,
-          "flugware": null
-        },
-        {
-          "sevio_id": "0d23be47-c3d2-4b91-a8ca-afd55bccf3ed",
-          "name": "Sumi großes Trinkglas",
-          "preis": null,
-          "menge_container": 252,
-          "flugware": null
-        },
-        {
-          "sevio_id": "918c0fa0-35ac-4d2a-8157-fb6b0d93027d",
-          "name": "Sumi kleines Glas",
-          "preis": null,
-          "menge_container": 288,
-          "flugware": null
-        },
-        {
-          "sevio_id": "1ddda68e-edca-4630-a479-3d046857d22c",
-          "name": "Celie Weinglas Kristall",
-          "preis": null,
-          "menge_container": 252,
-          "flugware": null
-        },
-        {
-          "sevio_id": "41d3f3b5-7a2b-4f63-948c-c5363fb53cff",
-          "name": "Paris Martiniglas",
-          "preis": null,
-          "menge_container": 504,
-          "flugware": null
-        }
-      ],
-      "phase": 2,
-      "phase_datum": {
-        "sample_da": null,
-        "bestellt": null,
-        "flugware_da": null,
-        "vorverkauf": null,
-        "schiff_da": "2027-01-08"
-      },
-      "offen": [
-        {
-          "was": "Ablauf festlegen",
-          "wer": "Can"
-        },
-        {
-          "was": "Sets? (Paris-Linie erweitert)",
-          "wer": "Can"
-        }
-      ],
-      "kacheln": [
-        {
-          "titel": "Launch",
-          "wert": "15.01.27",
-          "sub": "laut Launch-Übersicht",
-          "farbe": "blue"
-        }
-      ]
-    },
-    {
-      "id": "alaska-servierplatte",
-      "name": "Keramik Servierplatte | Alaska",
-      "kategorie": "Geschirracc",
-      "geklaert_am": "2026-12-03",
-      "gruppe": "In Produktion bei Tom · Ankunft offen",
-      "ablauf": "offen",
-      "produkte": [
-        {
-          "sevio_id": "22752238-581a-4cac-8a40-b160e0b4132c",
-          "name": "Keramik Servierplatte Alaska",
-          "preis": null,
-          "menge_container": 500,
-          "flugware": null
-        }
-      ],
-      "phase": 2,
-      "phase_datum": {},
-      "offen": [
-        {
-          "was": "Transport zuordnen, Ankunft eintragen",
-          "wer": "Genti"
-        },
-        {
-          "was": "Sets mit bestehender Alaska-Familie?",
-          "wer": "Can"
-        }
-      ],
-      "kacheln": []
-    },
-    {
-      "id": "juna",
-      "name": "Juna Aufbewahrung",
-      "kategorie": "Vorratsgläser/Aufbewahrung",
-      "geklaert_am": "2026-12-03",
-      "gruppe": "Ankunft 20.01. · Juna Container",
-      "ablauf": "offen",
-      "produkte": [
-        {
-          "sevio_id": "934c27ee-02ca-4201-a63e-df6fa8c51a81",
-          "name": "Aufbewahrungsglas klein",
-          "preis": null,
-          "menge_container": 792,
-          "flugware": null
-        },
-        {
-          "sevio_id": "f1c4ef0b-4e25-4afc-a0e4-8dcc80bfac80",
-          "name": "Aufbewahrungsglas mittel",
-          "preis": null,
-          "menge_container": 792,
-          "flugware": null
-        },
-        {
-          "sevio_id": "b4940f32-bb0b-409b-99a1-f59f98d4d056",
-          "name": "Aufbewahrungsglas groß",
-          "preis": null,
-          "menge_container": 792,
-          "flugware": null
-        },
-        {
-          "sevio_id": "5b9b48fd-5717-4448-aba3-67623ea290d3",
-          "name": "Aufbewahrungsglas extra groß",
-          "preis": null,
-          "menge_container": 792,
-          "flugware": null
-        },
-        {
-          "sevio_id": "5f570c7d-9c24-4fe6-a564-2a2dd5701a42",
-          "name": "Frischhaltebehälter klein",
-          "preis": null,
-          "menge_container": 1600,
-          "flugware": null
-        },
-        {
-          "sevio_id": "b9ab2006-9740-4913-8cba-2d1ac973b3e7",
-          "name": "Frischhaltebehälter mittel",
-          "preis": null,
-          "menge_container": 1584,
-          "flugware": null
-        },
-        {
-          "sevio_id": "d628a35b-afcc-4399-b11b-9aa8ee8aeadf",
-          "name": "Frischhaltebehälter groß",
-          "preis": null,
-          "menge_container": 1584,
-          "flugware": null
-        }
-      ],
-      "phase": 2,
-      "phase_datum": {
-        "schiff_da": "2027-01-20"
-      },
-      "offen": [
-        {
-          "was": "Launchdatum",
-          "wer": "Can"
-        }
-      ],
-      "kacheln": []
-    },
-    {
-      "id": "limited-burgundy",
-      "name": "Limited Burgundy Launch",
-      "kategorie": "Farb-Launch · mehrere Kategorien",
-      "geklaert_am": "2026-12-03",
-      "gruppe": "Launch 24.01. · mehrere Produkte in einer Farbe",
-      "ablauf": "individuell",
-      "produkte": [
-        {
-          "sevio_id": "aec866e0-a094-4c83-a6d3-c735233a7fbe",
-          "name": "Eden gestreift Burgund/Creme Einzel",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "da478dce-85e9-4587-8325-ddcee4e94410",
-          "name": "Eden gestreift Burgund/Creme Doppel",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "91d9a9b6-1d37-4f81-8f5f-d3afa5c11f5e",
-          "name": "Eden Kissenbezug 40×80 Burgund/Creme",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "cc8acbc8-8400-480e-b199-ca4853560042",
-          "name": "Eden Spannbettlaken 90×200 Burgund",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "0b31142e-3498-4141-8428-16204517a20f",
-          "name": "Eden Spannbettlaken 180×200 Burgund",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "4e2a9c93-2d3c-4c54-8082-7a8eaf14f723",
-          "name": "Alaska Keramikbecher Burgund",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "509f4602-fd06-4b94-a68f-8d7165915d09",
-          "name": "Nuru Glasvase groß",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "f4ba08bd-b493-42b3-815b-7213ff88ef77",
-          "name": "Nuru Glasvase klein",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "31087158-1060-4724-9910-a5e122bcd3ef",
-          "name": "Flora Vase länglich Burgund",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "76fb23d2-f48c-4f43-8e7a-52cdd37c1241",
-          "name": "Jade Glasuntersetzer",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "e4139e1e-096e-4cb2-ab31-36073dd4fb9b",
-          "name": "Jade Telleruntersetzer",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "680fe083-675b-48e0-9b17-69e18643cd0c",
-          "name": "Elou Silikon-Untersetzer Burgund",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "6954c6ef-aaff-4285-a61e-aaf4fb01243c",
-          "name": "Gästetuch Burgund 30×50",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "b6ba5445-184b-4d03-92ad-e7dce541c696",
-          "name": "Handtuch Burgund 50×100",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        },
-        {
-          "sevio_id": "46a7b1f9-8976-4511-9c71-8b0895bf40a4",
-          "name": "Duschtuch Burgund 70×140",
-          "preis": null,
-          "menge_container": null,
-          "flugware": null
-        }
-      ],
-      "phase": 2,
-      "phase_datum": {},
-      "offen": [
-        {
-          "was": "Ankunft je Produkt",
-          "wer": "Genti"
-        },
-        {
-          "was": "Haven Musselin Burgundy (schon aktiv) mitbewerben?",
-          "wer": "Can"
-        }
-      ],
-      "kacheln": [
-        {
-          "titel": "Launch",
-          "wert": "24.01.27",
-          "sub": "Terra nicht im Launch",
-          "farbe": "blue"
-        }
-      ]
-    },
-    {
-      "id": "kunstblumen-valentinstag",
-      "name": "Kunstblumen Valentinstag",
-      "kategorie": "Kunstblumen",
-      "geklaert_am": "2026-12-03",
-      "gruppe": "Launch 25.01.",
-      "ablauf": "offen",
-      "produkte": [],
-      "phase": 0,
-      "phase_datum": {},
-      "offen": [
-        {
-          "was": "Welche Produkte gehören dazu? (in Sevio nicht verknüpft)",
-          "wer": "Genti"
-        },
-        {
-          "was": "Ankunft",
-          "wer": "Genti"
-        }
-      ],
-      "kacheln": [
-        {
-          "titel": "Launch",
-          "wert": "25.01.27",
-          "sub": "laut Launch-Übersicht",
-          "farbe": "blue"
-        }
-      ]
+     "sevio_id": "2004e314-59a9-4b59-84fc-bf634a719b49",
+     "name": "Travelbecher Rosa",
+     "preis": 24.99,
+     "menge_container": 500,
+     "flugware": 25
     }
-  ],
-  "regeln": [
+   ],
+   "phase": 3,
+   "phase_datum": {
+    "sample_da": null,
+    "bestellt": null,
+    "flugware_da": "2026-12-01",
+    "vorverkauf": "2026-12-27",
+    "schiff_da": "2027-01-08"
+   },
+   "phase_hinweis": "Phase von Hand gesetzt: Flugware (25 je Farbe) ist da, in Sevio fehlt dafür noch der Transport.",
+   "termine": [
     {
-      "seit": "2026-12-01",
-      "regel": "Warteliste öffnet überall gleichzeitig: Produktseite im Shop, Social-Post und Mail-Block in der nächsten Mail – alles am selben Tag bzw. mit der nächsten Sendung."
+     "datum": "2026-12-01",
+     "schritt": "Flugware da",
+     "kanal": "Lager",
+     "stand": "erledigt"
     },
     {
-      "seit": "2026-12-01",
-      "regel": "In der Wartelistenphase mindestens ein Social-Kontakt pro Woche, der letzte kurz vor Vorverkaufsstart."
+     "datum": "2026-12-02",
+     "schritt": "Warteliste offen",
+     "kanal": "Shop",
+     "aufgabe_id": "043515aa-f200-4cc2-97f3-944d9930cc36"
     },
     {
-      "seit": "2026-12-02",
-      "regel": "Warteliste je Produkt: eigene Klaviyo-Liste (immer Single-Opt-in) + Kopie des Wartelisten-Formulars (Vorlage: Klaviyo-Formular Rcwq7C), Einbau auf der Produktseite durch Alina."
+     "datum": "2026-12-02",
+     "schritt": "Warteliste offen",
+     "kanal": "Social Media",
+     "aufgabe_id": "22985a3a-dbe2-4154-9c7f-d126239be128"
     },
     {
-      "seit": "2026-12-03",
-      "regel": "Influencer posten ab Erhalt des Produkts (Teaser + Verweis auf die Warteliste) und ab Vorverkaufsstart mit eigenem Code – mehrfach einbinden, nicht nur ein Post. Produkt direkt nach jeder Zusage versenden."
+     "datum": "2026-12-02",
+     "schritt": "Warteliste offen",
+     "kanal": "E-Mail",
+     "aufgabe_id": "a7833b6b-ce21-4d99-bde4-8171059dd562"
+    },
+    {
+     "datum": "2026-12-08",
+     "schritt": "Warteliste",
+     "kanal": "Social Media",
+     "aufgabe_id": "e065975d-72e1-4222-bcbc-7550043cca3c"
+    },
+    {
+     "datum": "2026-12-11",
+     "schritt": "Influencer-Versand",
+     "kanal": "Influencer",
+     "aufgabe_id": "08a6432a-db34-4605-b5fe-31da50e5aba5"
+    },
+    {
+     "datum": "2026-12-13",
+     "schritt": "Warteliste",
+     "kanal": "E-Mail",
+     "aufgabe_id": "0dcfe0d2-a1f2-406a-9105-41b0e577e033"
+    },
+    {
+     "datum": "2026-12-15",
+     "schritt": "Warteliste",
+     "kanal": "Social Media",
+     "aufgabe_id": "b04b004e-f518-4b88-939c-09c987131eac"
+    },
+    {
+     "datum": "2026-12-22",
+     "schritt": "Warteliste",
+     "kanal": "Social Media",
+     "aufgabe_id": "f67d1c45-816d-41e8-9d27-423081c12bbe"
+    },
+    {
+     "datum": "2026-12-25",
+     "schritt": "Warteliste",
+     "kanal": "E-Mail",
+     "aufgabe_id": "668f23d5-8bad-42a8-8952-4e6d3e55e29d"
+    },
+    {
+     "datum": "2026-12-26",
+     "schritt": "Vorverkauf",
+     "kanal": "Shop",
+     "aufgabe_id": "e2fb2898-d2e5-4044-b30a-5f0c74b8628d"
+    },
+    {
+     "datum": "2026-12-26",
+     "schritt": "Vorverkauf (nur Warteliste)",
+     "kanal": "E-Mail",
+     "aufgabe_id": "2ca55e04-f262-4cfe-b6be-9a4b8e1b9e0b"
+    },
+    {
+     "datum": "2026-12-27",
+     "schritt": "Vorverkauf",
+     "kanal": "E-Mail",
+     "aufgabe_id": "2ca55e04-f262-4cfe-b6be-9a4b8e1b9e0b"
+    },
+    {
+     "datum": "2026-12-27",
+     "schritt": "Vorverkauf",
+     "kanal": "Social Media",
+     "aufgabe_id": "874cd8a3-cebb-458f-91e8-87416e7d4da5"
+    },
+    {
+     "datum": "2026-12-27",
+     "schritt": "Vorverkauf",
+     "kanal": "Influencer",
+     "aufgabe_id": "08a6432a-db34-4605-b5fe-31da50e5aba5"
+    },
+    {
+     "datum": "2027-01-08",
+     "schritt": "Container da",
+     "kanal": "Lager"
+    },
+    {
+     "datum": "2027-01-14",
+     "schritt": "Normalverkauf",
+     "kanal": "Shop",
+     "aufgabe_id": "325a379a-70ea-40e6-8c98-4d840cd741d8"
     }
-  ]
+   ],
+   "offen": [
+    {
+     "was": "Transport für die Flugware (75 St.) in Sevio anlegen, sonst erkennt Sevio Phase 3 nicht",
+     "wer": "Genti"
+    },
+    {
+     "was": "Sample-Status der drei Farben in Sevio pflegen",
+     "wer": "Genti"
+    }
+   ],
+   "kacheln": [
+    {
+     "titel": "Vorverkaufs-Vorteil",
+     "wert": "Gratis-Versand",
+     "sub": "nur bis Normalverkauf · Warteliste erfährt es zuerst",
+     "farbe": "green"
+    },
+    {
+     "titel": "Warteliste",
+     "wert": "ab 02.12.26",
+     "sub": "Anmeldung auf der Produktseite",
+     "farbe": "blue"
+    },
+    {
+     "titel": "Vorverkauf",
+     "wert": "ab 27.12.26",
+     "sub": "Warteliste 24–48 h früher",
+     "farbe": "gold"
+    },
+    {
+     "titel": "Normalverkauf",
+     "wert": "ca. 14.01.27",
+     "sub": "Container im Lager 08.01. + Puffer",
+     "farbe": "blue"
+    }
+   ],
+   "klaviyo": {
+    "liste": "XyKSKr",
+    "formular": "Rcwq7C"
+   }
+  },
+  {
+   "id": "siena-lucca",
+   "name": "Siena/Lucca Marmor-Collection",
+   "kategorie": "Marmor · Küche & Bad",
+   "geklaert_am": "2026-12-03",
+   "gruppe": "Ankunft 14.12. · Marmor LCL Indien",
+   "ablauf": "individuell",
+   "produkte": [
+    {
+     "sevio_id": "27a0117d-0d3d-4eab-ae54-7f9397f3e543",
+     "name": "Servierbrett organisch groß",
+     "preis": null,
+     "menge_container": 100,
+     "flugware": null
+    },
+    {
+     "sevio_id": "9d38c1fe-18b4-44b8-a3de-470c41671018",
+     "name": "Servierbrett organisch mittel",
+     "preis": null,
+     "menge_container": 200,
+     "flugware": null
+    },
+    {
+     "sevio_id": "06f27f02-6cf4-4a0c-9d1f-412e4ac33934",
+     "name": "Servierbrett organisch klein",
+     "preis": null,
+     "menge_container": 150,
+     "flugware": null
+    },
+    {
+     "sevio_id": "41981dd5-ac6a-4b3a-90b3-e721418fbbe3",
+     "name": "Servierbrett organisch mini",
+     "preis": null,
+     "menge_container": null,
+     "flugware": null
+    },
+    {
+     "sevio_id": "9ea0aa4f-18d5-425e-90cf-8ee451ff53bc",
+     "name": "Runde Marmoruntersetzer 4er Set (Siena)",
+     "preis": null,
+     "menge_container": 500,
+     "flugware": null
+    },
+    {
+     "sevio_id": "9fe27f30-fa42-4cd8-b477-0fd93077e5a3",
+     "name": "Eckige Marmoruntersetzer 4er Set (Lucca)",
+     "preis": null,
+     "menge_container": 500,
+     "flugware": null
+    },
+    {
+     "sevio_id": "b0511d7f-0e27-4498-a147-f554f90adcb0",
+     "name": "Seifenspender, schwarzer Pumpkopf",
+     "preis": null,
+     "menge_container": 500,
+     "flugware": null
+    },
+    {
+     "sevio_id": "af712fdd-cfb1-4260-b56e-096918ffd097",
+     "name": "Seifenspender, Edelstahl-Pumpkopf",
+     "preis": null,
+     "menge_container": null,
+     "flugware": null
+    },
+    {
+     "sevio_id": "61bc596f-624e-433d-a864-6360d8a4b7a9",
+     "name": "Zahnputzbecher",
+     "preis": null,
+     "menge_container": 500,
+     "flugware": null
+    },
+    {
+     "sevio_id": "a6c417a7-9138-4e02-bb4c-d480b83c97cd",
+     "name": "Küchenrollenhalter",
+     "preis": null,
+     "menge_container": 250,
+     "flugware": null
+    }
+   ],
+   "phase": 2,
+   "phase_datum": {
+    "sample_da": null,
+    "bestellt": null,
+    "flugware_da": null,
+    "vorverkauf": null,
+    "schiff_da": "2026-12-14"
+   },
+   "offen": [
+    {
+     "was": "Muster vollständig?",
+     "wer": "Genti"
+    },
+    {
+     "was": "Vorverkaufsstart – frühestens Di 08.12. (Produktseiten)",
+     "wer": "Alina"
+    },
+    {
+     "was": "Kalender: LAUNCH 20.12. + M011 vs. Sammel-Launch 15.01. klären",
+     "wer": "Can"
+    },
+    {
+     "was": "Mini-Servierbrett und Seifenspender Edelstahl stehen auf keinem Transport",
+     "wer": "Genti"
+    }
+   ],
+   "kacheln": [
+    {
+     "titel": "Idee",
+     "wert": "Community-Story",
+     "sub": "Antwort auf DMs zum Marmor aus der Mavi-Story",
+     "farbe": "gold"
+    },
+    {
+     "titel": "Ware da",
+     "wert": "14.12.26",
+     "sub": "Lieferung vor Weihnachten möglich",
+     "farbe": "blue"
+    }
+   ]
+  },
+  {
+   "id": "glaeser-januar",
+   "name": "Neue Gläser: Taya, Sumi, Celie, Martini Paris",
+   "kategorie": "Glas",
+   "geklaert_am": "2026-12-03",
+   "gruppe": "Ankunft 08.01. · 54. Container",
+   "ablauf": "offen",
+   "produkte": [
+    {
+     "sevio_id": "5ff28e4b-2b08-4a7f-98bb-c4431b93e032",
+     "name": "Taya großes Trinkglas",
+     "preis": null,
+     "menge_container": 336,
+     "flugware": null
+    },
+    {
+     "sevio_id": "3b68548b-bc1c-4221-bf30-d26cf3a2b11b",
+     "name": "Taya kleines Glas",
+     "preis": null,
+     "menge_container": 336,
+     "flugware": null
+    },
+    {
+     "sevio_id": "db595b9b-9413-46a5-b575-de86a7a54a90",
+     "name": "Taya Karaffe",
+     "preis": null,
+     "menge_container": 120,
+     "flugware": null
+    },
+    {
+     "sevio_id": "0d23be47-c3d2-4b91-a8ca-afd55bccf3ed",
+     "name": "Sumi großes Trinkglas",
+     "preis": null,
+     "menge_container": 252,
+     "flugware": null
+    },
+    {
+     "sevio_id": "918c0fa0-35ac-4d2a-8157-fb6b0d93027d",
+     "name": "Sumi kleines Glas",
+     "preis": null,
+     "menge_container": 288,
+     "flugware": null
+    },
+    {
+     "sevio_id": "1ddda68e-edca-4630-a479-3d046857d22c",
+     "name": "Celie Weinglas Kristall",
+     "preis": null,
+     "menge_container": 252,
+     "flugware": null
+    },
+    {
+     "sevio_id": "41d3f3b5-7a2b-4f63-948c-c5363fb53cff",
+     "name": "Paris Martiniglas",
+     "preis": null,
+     "menge_container": 504,
+     "flugware": null
+    }
+   ],
+   "phase": 2,
+   "phase_datum": {
+    "sample_da": null,
+    "bestellt": null,
+    "flugware_da": null,
+    "vorverkauf": null,
+    "schiff_da": "2027-01-08"
+   },
+   "offen": [
+    {
+     "was": "Ablauf festlegen",
+     "wer": "Can"
+    },
+    {
+     "was": "Sets? (Paris-Linie erweitert)",
+     "wer": "Can"
+    }
+   ],
+   "kacheln": [
+    {
+     "titel": "Launch",
+     "wert": "15.01.27",
+     "sub": "laut Launch-Übersicht",
+     "farbe": "blue"
+    }
+   ]
+  },
+  {
+   "id": "alaska-servierplatte",
+   "name": "Keramik Servierplatte | Alaska",
+   "kategorie": "Geschirracc",
+   "geklaert_am": "2026-12-03",
+   "gruppe": "In Produktion bei Tom · Ankunft offen",
+   "ablauf": "offen",
+   "produkte": [
+    {
+     "sevio_id": "22752238-581a-4cac-8a40-b160e0b4132c",
+     "name": "Keramik Servierplatte Alaska",
+     "preis": null,
+     "menge_container": 500,
+     "flugware": null
+    }
+   ],
+   "phase": 2,
+   "phase_datum": {},
+   "offen": [
+    {
+     "was": "Transport zuordnen, Ankunft eintragen",
+     "wer": "Genti"
+    },
+    {
+     "was": "Sets mit bestehender Alaska-Familie?",
+     "wer": "Can"
+    }
+   ],
+   "kacheln": []
+  },
+  {
+   "id": "juna",
+   "name": "Juna Aufbewahrung",
+   "kategorie": "Vorratsgläser/Aufbewahrung",
+   "geklaert_am": "2026-12-03",
+   "gruppe": "Ankunft 20.01. · Juna Container",
+   "ablauf": "offen",
+   "produkte": [
+    {
+     "sevio_id": "934c27ee-02ca-4201-a63e-df6fa8c51a81",
+     "name": "Aufbewahrungsglas klein",
+     "preis": null,
+     "menge_container": 792,
+     "flugware": null
+    },
+    {
+     "sevio_id": "f1c4ef0b-4e25-4afc-a0e4-8dcc80bfac80",
+     "name": "Aufbewahrungsglas mittel",
+     "preis": null,
+     "menge_container": 792,
+     "flugware": null
+    },
+    {
+     "sevio_id": "b4940f32-bb0b-409b-99a1-f59f98d4d056",
+     "name": "Aufbewahrungsglas groß",
+     "preis": null,
+     "menge_container": 792,
+     "flugware": null
+    },
+    {
+     "sevio_id": "5b9b48fd-5717-4448-aba3-67623ea290d3",
+     "name": "Aufbewahrungsglas extra groß",
+     "preis": null,
+     "menge_container": 792,
+     "flugware": null
+    },
+    {
+     "sevio_id": "5f570c7d-9c24-4fe6-a564-2a2dd5701a42",
+     "name": "Frischhaltebehälter klein",
+     "preis": null,
+     "menge_container": 1600,
+     "flugware": null
+    },
+    {
+     "sevio_id": "b9ab2006-9740-4913-8cba-2d1ac973b3e7",
+     "name": "Frischhaltebehälter mittel",
+     "preis": null,
+     "menge_container": 1584,
+     "flugware": null
+    },
+    {
+     "sevio_id": "d628a35b-afcc-4399-b11b-9aa8ee8aeadf",
+     "name": "Frischhaltebehälter groß",
+     "preis": null,
+     "menge_container": 1584,
+     "flugware": null
+    }
+   ],
+   "phase": 2,
+   "phase_datum": {
+    "schiff_da": "2027-01-20"
+   },
+   "offen": [
+    {
+     "was": "Launchdatum",
+     "wer": "Can"
+    }
+   ],
+   "kacheln": []
+  },
+  {
+   "id": "limited-burgundy",
+   "name": "Limited Burgundy Launch",
+   "kategorie": "Farb-Launch · mehrere Kategorien",
+   "geklaert_am": "2026-12-15",
+   "gruppe": "Hauptverkauf 29.01. · 20 Produkte in einer Farbe · Flugware ab 17.12.",
+   "produkte": [
+    {
+     "sevio_id": "aec866e0-a094-4c83-a6d3-c735233a7fbe",
+     "name": "Eden Einzelbettwäsche Burgund/Creme",
+     "preis": 69.99,
+     "menge_container": 350,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "da478dce-85e9-4587-8325-ddcee4e94410",
+     "name": "Eden Doppelbettwäsche Burgund/Creme",
+     "preis": 94.99,
+     "menge_container": 350,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "91d9a9b6-1d37-4f81-8f5f-d3afa5c11f5e",
+     "name": "Eden Kissenbezug 40×80 Burgund/Creme",
+     "preis": 13.99,
+     "menge_container": 400,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "cc8acbc8-8400-480e-b199-ca4853560042",
+     "name": "Eden Spannbettlaken 90×200 Burgund",
+     "preis": 34.99,
+     "menge_container": 300,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "0b31142e-3498-4141-8428-16204517a20f",
+     "name": "Eden Spannbettlaken 180×200 Burgund",
+     "preis": 54.99,
+     "menge_container": 300,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "4e2a9c93-2d3c-4c54-8082-7a8eaf14f723",
+     "name": "Alaska Keramikbecher Burgund",
+     "preis": 27.99,
+     "menge_container": 500,
+     "flugware": 10
+    },
+    {
+     "sevio_id": "76fb23d2-f48c-4f43-8e7a-52cdd37c1241",
+     "name": "Jade Glasuntersetzer Burgund/Dunkelbraun",
+     "preis": 8.99,
+     "menge_container": 750,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "e4139e1e-096e-4cb2-ab31-36073dd4fb9b",
+     "name": "Jade Telleruntersetzer Burgund/Dunkelbraun",
+     "preis": 18.99,
+     "menge_container": 750,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "680fe083-675b-48e0-9b17-69e18643cd0c",
+     "name": "Elou Silikon-Untersetzer Burgund",
+     "preis": 9.99,
+     "menge_container": 500,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "31087158-1060-4724-9910-a5e122bcd3ef",
+     "name": "Flora Vase länglich Burgund",
+     "preis": 79.99,
+     "menge_container": 100,
+     "flugware": 3
+    },
+    {
+     "sevio_id": "f4ba08bd-b493-42b3-815b-7213ff88ef77",
+     "name": "Nuru Glasvase klein Burgund",
+     "preis": 24.99,
+     "menge_container": 100,
+     "flugware": null
+    },
+    {
+     "sevio_id": "509f4602-fd06-4b94-a68f-8d7165915d09",
+     "name": "Nuru Glasvase groß Burgund",
+     "preis": 34.99,
+     "menge_container": 100,
+     "flugware": null
+    },
+    {
+     "sevio_id": "65297bd6-39f6-4e5b-ba89-ca4c0c77420a",
+     "name": "Riga Gästetuch Burgund/Creme",
+     "preis": 7.99,
+     "menge_container": null,
+     "flugware": null
+    },
+    {
+     "sevio_id": "09eb8fb0-129f-49aa-b725-d83a1e9c00fd",
+     "name": "Riga Handtuch Burgund/Creme",
+     "preis": 16.99,
+     "menge_container": null,
+     "flugware": null
+    },
+    {
+     "sevio_id": "d9d88748-f9cd-45b6-9785-0544a71672ec",
+     "name": "Riga Duschtuch Burgund/Creme",
+     "preis": 24.99,
+     "menge_container": null,
+     "flugware": null
+    },
+    {
+     "sevio_id": "c4fe0fe1-869e-4110-9278-b63658e13597",
+     "name": "Nodo Velours-Gästetuch Burgund",
+     "preis": 7.99,
+     "menge_container": null,
+     "flugware": null
+    },
+    {
+     "sevio_id": "f1e61b51-b4cf-4524-8638-dd3388039426",
+     "name": "Nodo Velours-Handtuch Burgund",
+     "preis": 16.99,
+     "menge_container": null,
+     "flugware": null
+    },
+    {
+     "sevio_id": "373d8fa2-f812-42e1-bd9b-879fe636fa13",
+     "name": "Nodo Velours-Duschtuch Burgund",
+     "preis": 24.99,
+     "menge_container": null,
+     "flugware": null
+    },
+    {
+     "sevio_id": "3f4cdc11-352c-4e80-a79c-5d95170bc772",
+     "name": "Seta Gästetuch Burgund",
+     "preis": 6.99,
+     "menge_container": null,
+     "flugware": null
+    },
+    {
+     "sevio_id": "e7f0574e-eee9-48d9-88d9-a566ed91bbc9",
+     "name": "Seta Handtuch Burgund",
+     "preis": 14.99,
+     "menge_container": null,
+     "flugware": null
+    },
+    {
+     "sevio_id": "7b0d9885-34c5-49a7-a302-205f758edf22",
+     "name": "Seta Duschtuch Burgund",
+     "preis": 22.99,
+     "menge_container": null,
+     "flugware": null
+    }
+   ],
+   "phase": 2,
+   "phase_datum": {
+    "sample_da": null,
+    "bestellt": null,
+    "flugware_da": "2026-12-27",
+    "vorverkauf": "2027-01-17",
+    "schiff_da": "2027-01-22"
+   },
+   "phase_hinweis": "Flugware kommt 17.–27.12. (Nuru geplant 27.12.). Haven und Terra nicht im Launch. Handtücher ohne Sample, aber vorbestellbar.",
+   "termine": [
+    {
+     "datum": "2026-12-17",
+     "schritt": "Flugware da (Jade, Elou)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2026-12-18",
+     "schritt": "Karte für das Unboxing",
+     "kanal": "Grafik",
+     "aufgabe_id": "f6bd7fb8-f8ff-44e0-b747-ca2755d66535"
+    },
+    {
+     "datum": "2026-12-18",
+     "schritt": "Flugware da (Alaska)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2026-12-21",
+     "schritt": "Influencer-Versand Welle 1",
+     "kanal": "Influencer",
+     "aufgabe_id": "6bdb8b01-1130-4e46-a46e-1534cda0e6ea"
+    },
+    {
+     "datum": "2026-12-23",
+     "schritt": "Flugware da (Eden, Flora)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2026-12-27",
+     "schritt": "Flugware da (Nuru)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2026-12-28",
+     "schritt": "Influencer-Versand Welle 2",
+     "kanal": "Influencer",
+     "aufgabe_id": "6bdb8b01-1130-4e46-a46e-1534cda0e6ea"
+    },
+    {
+     "datum": "2027-01-02",
+     "schritt": "Warteliste offen",
+     "kanal": "Shop",
+     "aufgabe_id": "e304db7c-6209-4fb4-a75e-c22e1abd2be2"
+    },
+    {
+     "datum": "2027-01-03",
+     "schritt": "Warteliste offen",
+     "kanal": "Social Media",
+     "aufgabe_id": "e7e39abe-1d06-4f1d-b925-6c9143b3841d"
+    },
+    {
+     "datum": "2027-01-03",
+     "schritt": "Warteliste offen (Banner Sonntagsmail)",
+     "kanal": "E-Mail",
+     "aufgabe_id": "df9118b2-7343-4c81-a150-7103a766a6f5"
+    },
+    {
+     "datum": "2027-01-03",
+     "schritt": "Unboxings bis 16.01.",
+     "kanal": "Influencer",
+     "aufgabe_id": "6bdb8b01-1130-4e46-a46e-1534cda0e6ea"
+    },
+    {
+     "datum": "2027-01-10",
+     "schritt": "Warteliste",
+     "kanal": "Social Media",
+     "aufgabe_id": "7d294f66-ce3b-4818-a809-49f1a8fcdcaa"
+    },
+    {
+     "datum": "2027-01-14",
+     "schritt": "Vorverkauf vorbereiten",
+     "kanal": "Shop",
+     "aufgabe_id": "fa0b5ab0-87d0-46dd-84e4-b36f766bd0a3"
+    },
+    {
+     "datum": "2027-01-16",
+     "schritt": "Warteliste",
+     "kanal": "Social Media",
+     "aufgabe_id": "ed2dca4e-bc12-456a-8e39-cdcc52c9a153"
+    },
+    {
+     "datum": "2027-01-17",
+     "schritt": "Vorverkauf (nur Warteliste)",
+     "kanal": "E-Mail",
+     "aufgabe_id": "df9118b2-7343-4c81-a150-7103a766a6f5"
+    },
+    {
+     "datum": "2027-01-17",
+     "schritt": "Vorverkauf (nur Warteliste)",
+     "kanal": "Shop",
+     "aufgabe_id": "fa0b5ab0-87d0-46dd-84e4-b36f766bd0a3"
+    },
+    {
+     "datum": "2027-01-18",
+     "schritt": "Vorverkauf",
+     "kanal": "E-Mail",
+     "aufgabe_id": "df9118b2-7343-4c81-a150-7103a766a6f5"
+    },
+    {
+     "datum": "2027-01-18",
+     "schritt": "Vorverkauf",
+     "kanal": "Social Media",
+     "aufgabe_id": "f6ff4703-5ea9-46c5-93ee-cdeb420fcdcf"
+    },
+    {
+     "datum": "2027-01-18",
+     "schritt": "Vorverkauf",
+     "kanal": "Influencer",
+     "aufgabe_id": "6bdb8b01-1130-4e46-a46e-1534cda0e6ea"
+    },
+    {
+     "datum": "2027-01-22",
+     "schritt": "Container da (55.)",
+     "kanal": "Lager"
+    },
+    {
+     "datum": "2027-01-25",
+     "schritt": "Ads-Creatives",
+     "kanal": "Ads",
+     "aufgabe_id": "bb6b2129-bb01-4a5c-9c95-382f0d493d7f"
+    },
+    {
+     "datum": "2027-01-29",
+     "schritt": "Normalverkauf",
+     "kanal": "Shop",
+     "aufgabe_id": "f422c2fd-b2ed-4a77-941b-f2a289fd461e"
+    },
+    {
+     "datum": "2027-01-29",
+     "schritt": "Ads live",
+     "kanal": "Ads",
+     "aufgabe_id": "ddcd921c-7b16-43bd-9c7b-09cf59952c4b"
+    }
+   ],
+   "offen": [
+    {
+     "was": "Flora-Sample: prüfen, ob die 3 Burgund-Vasen im Paket sind (Ankunft 23.12.)",
+     "wer": "Genti"
+    },
+    {
+     "was": "Handtücher Riga/Nodo/Seta: Bestellung und Ankunft fehlen in Sevio",
+     "wer": "Genti"
+    }
+   ],
+   "kacheln": [
+    {
+     "titel": "Vorverkaufs-Vorteil",
+     "wert": "10 %",
+     "sub": "Code BURGUND10 · 17.–28.01. · Influencer-Codes 15 %",
+     "farbe": "green"
+    },
+    {
+     "titel": "Warteliste",
+     "wert": "ab 03.01.27",
+     "sub": "17.01. einen Tag früher + Alaska-Glas 2er-Set ab 79 €",
+     "farbe": "blue"
+    },
+    {
+     "titel": "Vorverkauf",
+     "wert": "ab 17.01.27",
+     "sub": "Warteliste 17.01., alle 18.01. · Versand ab ca. 26.01.",
+     "farbe": "gold"
+    },
+    {
+     "titel": "Normalverkauf",
+     "wert": "29.01.27",
+     "sub": "55. Container 22.01. + Puffer · Ads starten",
+     "farbe": "blue"
+    }
+   ]
+  },
+  {
+   "id": "kunstblumen-valentinstag",
+   "name": "Kunstblumen Valentinstag",
+   "kategorie": "Kunstblumen",
+   "geklaert_am": "2026-12-03",
+   "gruppe": "Launch 25.01.",
+   "ablauf": "offen",
+   "produkte": [],
+   "phase": 0,
+   "phase_datum": {},
+   "offen": [
+    {
+     "was": "Welche Produkte gehören dazu? (in Sevio nicht verknüpft)",
+     "wer": "Genti"
+    },
+    {
+     "was": "Ankunft",
+     "wer": "Genti"
+    }
+   ],
+   "kacheln": [
+    {
+     "titel": "Launch",
+     "wert": "25.01.27",
+     "sub": "laut Launch-Übersicht",
+     "farbe": "blue"
+    }
+   ]
+  }
+ ],
+ "regeln": [
+  {
+   "seit": "2026-12-01",
+   "regel": "Warteliste öffnet überall gleichzeitig: Produktseite im Shop, Social-Post und Mail-Block in der nächsten Mail – alles am selben Tag bzw. mit der nächsten Sendung."
+  },
+  {
+   "seit": "2026-12-01",
+   "regel": "In der Wartelistenphase mindestens ein Social-Kontakt pro Woche, der letzte kurz vor Vorverkaufsstart."
+  },
+  {
+   "seit": "2026-12-02",
+   "regel": "Warteliste je Produkt: eigene Klaviyo-Liste (immer Single-Opt-in) + Kopie des Wartelisten-Formulars (Vorlage: Klaviyo-Formular Rcwq7C), Einbau auf der Produktseite durch Alina."
+  },
+  {
+   "seit": "2026-12-03",
+   "regel": "Influencer posten ab Erhalt des Produkts (Teaser + Verweis auf die Warteliste) und ab Vorverkaufsstart mit eigenem Code – mehrfach einbinden, nicht nur ein Post. Produkt direkt nach jeder Zusage versenden."
+  }
+ ]
 }

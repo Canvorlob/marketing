@@ -368,9 +368,9 @@
    "id": "glaeser-januar",
    "name": "Neue Gläser: Taya, Sumi, Celie, Martini Paris",
    "kategorie": "Glas",
-   "geklaert_am": "2026-12-03",
-   "gruppe": "Ankunft 08.01. · 54. Container",
-   "ablauf": "offen",
+   "geklaert_am": "2026-12-16",
+   "gruppe": "Lager 12.01. · 54. Container",
+   "ablauf": "individuell",
    "produkte": [
     {
      "sevio_id": "5ff28e4b-2b08-4a7f-98bb-c4431b93e032",
@@ -428,24 +428,72 @@
     "bestellt": null,
     "flugware_da": null,
     "vorverkauf": null,
-    "schiff_da": "2027-01-08"
+    "schiff_da": "2027-01-12",
+    "normalverkauf": "2027-01-15"
    },
-   "offen": [
-    {
-     "was": "Ablauf festlegen",
-     "wer": "Can"
-    },
-    {
-     "was": "Sets? (Paris-Linie erweitert)",
-     "wer": "Can"
-    }
-   ],
+   "offen": [],
    "kacheln": [
     {
+     "titel": "Ablauf",
+     "wert": "Direkter Launch",
+     "sub": "keine Warteliste (Can, 16.12.)",
+     "farbe": "gold"
+    },
+    {
+     "titel": "Taya",
+     "wert": "nur Set 79,99 €",
+     "sub": "6 klein + 6 groß + Karaffe, Kristallglas, kein Streichpreis",
+     "farbe": "gold"
+    },
+    {
      "titel": "Launch",
-     "wert": "15.01.27",
-     "sub": "laut Launch-Übersicht",
+     "wert": "Fr 15.01.",
+     "sub": "eigene Mail 18:00 – Wertigkeit statt Preis",
+     "farbe": "green"
+    },
+    {
+     "titel": "Einzeln",
+     "wert": "4",
+     "sub": "Sumi klein/groß, Celie, Martini Paris",
      "farbe": "blue"
+    }
+   ],
+   "termine": [
+    {
+     "datum": "2027-01-05",
+     "schritt": "Briefing Gläser-Mail",
+     "kanal": "Mail",
+     "aufgabe_id": "11c8acc2-46cf-4849-8fca-447c64a34367"
+    },
+    {
+     "datum": "2027-01-12",
+     "schritt": "Ware da (54. Container)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2027-01-13",
+     "schritt": "Shooting neue Gläser",
+     "kanal": "Shop",
+     "aufgabe_id": "851f7be9-d48d-45ff-b29c-12f439a5e323"
+    },
+    {
+     "datum": "2027-01-14",
+     "schritt": "Gläser-Launch anlegen (Taya-Set)",
+     "kanal": "Shop",
+     "aufgabe_id": "6e91491e-a01b-48d3-b50c-c1847c1cd582"
+    },
+    {
+     "datum": "2027-01-15",
+     "schritt": "Launch-Mail 18:00",
+     "kanal": "Mail",
+     "aufgabe_id": "e93a889d-208e-477f-b92f-2fb2b1220b18"
+    },
+    {
+     "datum": "2027-01-15",
+     "schritt": "Reel + Story",
+     "kanal": "Social",
+     "aufgabe_id": "059983ae-3edf-41b0-96e1-56e2bcafb42d"
     }
    ]
   },

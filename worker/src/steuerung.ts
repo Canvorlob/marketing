@@ -17,6 +17,7 @@ import { adFormat } from "./meta-catalog.ts";
 import { buildHebel } from "./hebel.ts";
 import { GRAPH_VERSION } from "./meta-insights.ts";
 import SEVIO from "./sevio-kategorien.json";
+import TOPF_MARMOR from "./topf-marmor.json";
 import TYP_KAT from "./shopify-typ-kategorie.json";
 import PLAN from "./prelaunch-plan.json";
 import LUECKEN from "./luecken-plan.json";
@@ -66,6 +67,46 @@ export async function refreshSevio(env: Env): Promise<{ ok: boolean; info: strin
 }
 
 const HANDLE_PID: Record<string, string> = {};
+// ------------------------------------------------- Kollektions-Topf Marmor
+const MARMOR_CFG = TOPF_MARMOR as unknown as { name: string; kollektionen: string[]; handleEnthaelt: string; forecast: Record<string, Record<string, number>> };
+export const MARMOR = MARMOR_CFG.name;
+const KV_MARMOR = "steu:marmor:v1";
+/** Produkte der Shop-Kollektion(en) Marmor – aus dem Storefront, 6 h zwischengespeichert. */
+async function marmorProdukte(env: Env): Promise<{ handles: string[]; ids: string[] }> {
+  const c = await env.KV.get(KV_MARMOR);
+  if (c) return JSON.parse(c);
+  const handles: string[] = [], ids: string[] = [];
+  for (const k of MARMOR_CFG.kollektionen) {
+    try {
+      const r = await fetch(`${SHOP}/collections/${k}/products.json?limit=250`, { headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (compatible; 7oclock-steuerung/1.0)" } });
+      if (!r.ok) continue;
+      const j: any = await r.json();
+      for (const p of j?.products ?? []) { if (p?.handle) handles.push(String(p.handle).toLowerCase()); if (p?.id) ids.push(String(p.id)); }
+    } catch { /* Kollektion noch nicht da */ }
+  }
+  const out = { handles: [...new Set(handles)], ids: [...new Set(ids)] };
+  await env.KV.put(KV_MARMOR, JSON.stringify(out), { expirationTtl: 6 * 3600 });
+  return out;
+}
+/** Gentis Marmor-Forecast aus den Herkunftskategorien herausnehmen und als eigenen Topf führen. */
+function marmorForecast(fc: SevioExport["forecast"]): SevioExport["forecast"] {
+  const out = fc.map((f) => ({ ...f }));
+  for (const [ym, perKat] of Object.entries(MARMOR_CFG.forecast)) {
+    const jahr = Number(ym.slice(0, 4)), monat = Number(ym.slice(5, 7));
+    let summe = 0;
+    for (const [kat, wert] of Object.entries(perKat)) {
+      if (!(wert > 0)) continue;
+      summe += wert;
+      let rest = wert;
+      for (const f of out) if (f.jahr === jahr && f.monat === monat && f.kategorie === kat && rest > 0) {
+        const n = Math.min(f.neu, rest); f.neu -= n; rest -= n;
+        const b = Math.min(f.bestand, rest); f.bestand -= b; rest -= b;
+      }
+    }
+    if (summe > 0) out.push({ jahr, monat, kategorie: MARMOR, bestand: 0, neu: summe, ist: 0 });
+  }
+  return out;
+}
 async function useSevio(env: Env): Promise<SevioExport | null> {
   const raw = await env.KV.get(KV_SEVIO);
   if (!raw) { SEV = { ...SEV_SNAPSHOT, live: false }; return null; }
@@ -76,8 +117,13 @@ async function useSevio(env: Env): Promise<SevioExport | null> {
     if (k.productId) productId[String(k.productId).replace(/\D/g, "")] = k.kategorie;
     if (k.handle && k.productId) HANDLE_PID[k.handle.toLowerCase()] = String(k.productId).replace(/\D/g, "");
   }
+  // Kollektions-Topf Marmor (Can, 16.12.2026): Produkte der Shop-Kollektion Marmor zählen zu „Marmor"
+  const mm = await marmorProdukte(env);
+  for (const h of mm.handles) handle[h] = MARMOR;
+  for (const id of mm.ids) productId[id] = MARMOR;
+  for (const h of Object.keys(handle)) if (h.includes(MARMOR_CFG.handleEnthaelt)) { handle[h] = MARMOR; const pid = HANDLE_PID[h]; if (pid) productId[pid] = MARMOR; }
   SEV = { _stand: j.generatedAt.slice(0, 10), handle, productId, live: true };
-  return j;
+  return { ...j, forecast: marmorForecast(j.forecast) };
 }
 export const OHNE = "Ohne Sevio-Kategorie";
 /**
@@ -107,7 +153,7 @@ const katOfProductId = (id: string | null | undefined, typ?: string | null): str
 };
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v27:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v28:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v8:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";

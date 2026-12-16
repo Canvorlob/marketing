@@ -1,0 +1,71 @@
+{
+ "_hinweis": "Marketing-Topf Marmor (Can, 16.12.2026): Produkte der Shop-Kollektion Marmor bzw. mit 'marmor' im Handle zählen in der Steuerung zu 'Marmor'. forecast = Gentis Monats-Forecast (Sevio monthly_forecasts, Stand 16.12.) × Shop-Preis brutto, je Sevio-Herkunftskategorie – wird dort abgezogen und dem Topf zugeschlagen.",
+ "name": "Marmor",
+ "kollektionen": [
+  "marmor-kollektion",
+  "marmor"
+ ],
+ "handleEnthaelt": "marmor",
+ "forecast": {
+  "2027-01": {
+   "Servierbretter/Schneidebretter": 8398.0,
+   "Acc's": 4897.8,
+   "Baddeko": 4648.5
+  },
+  "2027-02": {
+   "Servierbretter/Schneidebretter": 5898.7,
+   "Acc's": 4897.8,
+   "Baddeko": 4648.5
+  },
+  "2027-03": {
+   "Servierbretter/Schneidebretter": 0.0,
+   "Acc's": 4897.8,
+   "Baddeko": 4648.5
+  },
+  "2027-04": {
+   "Servierbretter/Schneidebretter": 0.0,
+   "Acc's": 4298.1,
+   "Baddeko": 4648.5
+  },
+  "2027-05": {
+   "Servierbretter/Schneidebretter": 7757.6,
+   "Acc's": 2499.0,
+   "Baddeko": 4648.5
+  },
+  "2027-06": {
+   "Servierbretter/Schneidebretter": 10157.2,
+   "Acc's": 1899.2,
+   "Baddeko": 4648.5
+  },
+  "2027-07": {
+   "Servierbretter/Schneidebretter": 10157.2,
+   "Acc's": 4298.0,
+   "Baddeko": 4648.5
+  },
+  "2027-08": {
+   "Servierbretter/Schneidebretter": 10157.2,
+   "Acc's": 4298.0,
+   "Baddeko": 4648.5
+  },
+  "2027-09": {
+   "Servierbretter/Schneidebretter": 10157.2,
+   "Acc's": 4298.0,
+   "Baddeko": 4648.5
+  },
+  "2027-10": {
+   "Servierbretter/Schneidebretter": 10157.2,
+   "Acc's": 3698.3,
+   "Baddeko": 4648.5
+  },
+  "2027-11": {
+   "Servierbretter/Schneidebretter": 10157.2,
+   "Acc's": 5497.4,
+   "Baddeko": 4648.5
+  },
+  "2027-12": {
+   "Servierbretter/Schneidebretter": 10157.2,
+   "Acc's": 4897.7,
+   "Baddeko": 4648.5
+  }
+ }
+}

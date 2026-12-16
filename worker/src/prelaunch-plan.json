@@ -195,7 +195,7 @@
   },
   {
    "id": "siena-lucca",
-   "name": "Siena/Lucca Marmor-Collection",
+   "name": "Marmor Kollektion (Siena/Lucca)",
    "kategorie": "Marmor · Küche & Bad",
    "geklaert_am": "2026-12-03",
    "gruppe": "Ankunft 29.12. · Marmor LCL Indien",
@@ -278,30 +278,39 @@
     "bestellt": null,
     "flugware_da": null,
     "vorverkauf": null,
-    "schiff_da": "2026-12-29"
+    "schiff_da": "2026-12-29",
+    "normalverkauf": "2027-01-07"
    },
    "offen": [
     {
      "was": "Muster vollständig?",
      "wer": "Genti"
-    },
-    {
-     "was": "Launch-Strategie und Termin festlegen",
-     "wer": "Can"
     }
    ],
    "kacheln": [
     {
-     "titel": "Idee",
-     "wert": "Community-Story",
-     "sub": "Antwort auf DMs zum Marmor aus der Mavi-Story",
+     "titel": "Ablauf",
+     "wert": "Direkter Launch",
+     "sub": "kein Prelaunch, keine Warteliste (Can, 16.12.)",
      "farbe": "gold"
     },
     {
      "titel": "Ware da",
      "wert": "29.12.26",
-     "sub": "kein Sample – Lieferung erst nach Weihnachten",
+     "sub": "Muster vorhanden",
      "farbe": "blue"
+    },
+    {
+     "titel": "Launch",
+     "wert": "Do 07.01.",
+     "sub": "Kollektionsseite „Marmor Kollektion“",
+     "farbe": "green"
+    },
+    {
+     "titel": "Sets",
+     "wert": "2",
+     "sub": "Bad-Set 69,99 € · Servierbrett-Set 109,99 €",
+     "farbe": "gold"
     }
    ]
   },

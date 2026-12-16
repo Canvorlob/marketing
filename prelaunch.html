@@ -32,7 +32,7 @@ th{color:var(--mut);font-weight:600;font-size:10.5px;text-transform:uppercase;le
 .tm{display:grid;grid-template-columns:70px 1fr auto;gap:4px 10px;font-size:13px;padding:4px 0;border-bottom:1px dashed var(--line)}
 .tm.done{color:var(--mut);text-decoration:line-through}.tm.heute{background:#fffdf8}.tm .w{color:var(--mut);font-size:12px}
 .off{background:#fdf3ef;border:1px solid #f1d5ca;border-radius:9px;padding:8px 12px;font-size:13px;margin-top:10px}
-.kt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 4px}
+.kt{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:12px 0 4px}
 .kk{background:#fff;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:14px 16px}
 .kk.green{border-left-color:var(--green)}.kk.blue{border-left-color:#2f5d7c}.kk.gold{border-left-color:var(--gold)}
 .kn{font-size:13px;font-weight:700;color:#1c1c1c}.kw{font-size:24px;white-space:nowrap;font-weight:800;color:#1c1c1c;margin-top:6px;line-height:1.15}.ks{font-size:12.5px;color:var(--mut);margin-top:6px}
@@ -44,6 +44,7 @@ details.fam>summary{list-style:none;cursor:pointer}details.fam>summary::-webkit-
 details.fam>summary .lh{align-items:center}details.fam>summary .lh>div{flex:1}
 .hint{font-size:12px;color:var(--mut);margin-top:6px}.grp{font-size:11px;color:var(--blue);font-weight:700;letter-spacing:.04em}
 
+.kk.wl{border-left:6px solid #561a22;background:#fbf4f3}.kk.wl .kw{color:#561a22}.wlc{color:#561a22}
 </style></head><body><div class=wrap>
 <div class=brand><a href="index.html">7 O'CLOCK · CONTROLLING</a></div>
 <h1>Prelaunch</h1>
@@ -79,11 +80,14 @@ function famCard(f,d0){d0=d0||{};
  const ST={open:["Noch nicht begonnen","s-open"],in_progress:["In Bearbeitung","s-prog"],feedback:["Rückmeldung","s-fb"],done:["Erledigt","s-done"],cancelled:["Vorerst gestoppt","s-stop"]};
  const tm=[...(f.termine||[])].sort((a,b)=>a.datum.localeCompare(b.datum)).map(t=>{const a=t.aufgabe_id?((d0.aufgaben||{})[t.aufgabe_id]||{}):null,st=a&&ST[a.status];
   return `<div class="tz ${t.stand==="erledigt"||t.datum<today?"done":""}"><span class=d>${t.ca?"ca. ":""}${dt(t.datum)}</span><span class=ar>→</span><span>${esc(t.schritt||t.was||"")}</span><span class=ar>→</span><span class=k>${esc(t.kanal||"")}</span><span>${t.kanal==="Lager"?`<span class=na></span>`:t.aufgabe_id?`<a class=al href="https://sev-io.lovable.app/aufgaben?task=${encodeURIComponent(t.aufgabe_id)}" target=_blank>Aufgabe öffnen ↗</a>`:`<span class=na>–</span>`}</span><span>${t.kanal==="Lager"?(t.stand==="erledigt"?`<span class=lg>Angekommen ${dt(t.datum)}</span>`:`<span class=lo>${dt(t.datum)}</span>`):st?`<span class="sp ${st[1]}">${st[0]}</span>`:t.aufgabe_id?`<span class="sp s-open">Noch nicht begonnen</span>`:`<span class=na>nicht angelegt</span>`}</span></div>`}).join("");
+ const wl=(d0.warteliste||{})[f.id];
+ const wlK=wl?`<div class="kk wl"><div class=kn>Auf der Warteliste</div><div class=kw>${wl.anzahl.toLocaleString("de-DE")}</div><div class=ks>${wl.seitGestern!=null?(wl.seitGestern>=0?"+":"")+wl.seitGestern.toLocaleString("de-DE")+" seit gestern":"Zählt live aus Klaviyo"}</div></div>`:"";
+ const wlChip=wl?` · <b class=wlc>${wl.anzahl.toLocaleString("de-DE")} auf der Warteliste</b>`:"";
  const off=(f.offen||[]).length?`<div class=off><b>Offen:</b> ${(f.offen||[]).map(o=>`${esc(o.was)}${o.wer?` <b>(${esc(o.wer)})</b>`:""}`).join(" · ")}</div>`:"";
- return `<details class=fam><summary><div class=lh><span class=chev>›</span><div><div class=grp>${esc(f.gruppe||"")}</div><div class=ln>${esc(f.name)}</div><div class=lk>${esc(f.kategorie||"")} · ${(f.produkte||[]).length} Produkte · geklärt am ${dt(f.geklaert_am)}</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div></summary>
+ return `<details class=fam><summary><div class=lh><span class=chev>›</span><div><div class=grp>${esc(f.gruppe||"")}</div><div class=ln>${esc(f.name)}</div><div class=lk>${esc(f.kategorie||"")} · ${(f.produkte||[]).length} Produkte · geklärt am ${dt(f.geklaert_am)}${wlChip}</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div></summary>
   <div class=tl>${[1,2,3,4,5].map(i=>`<div class="st ${i<ph?"done":i===ph?"cur":""}"><b>${PH[i]}</b><span>${ds[i-1]?dt(ds[i-1])+(ds[i-1]>today?" (geplant)":""):"–"}</span></div>`).join("")}</div>
   ${f.phase_hinweis?`<div class=hint>${esc(f.phase_hinweis)}</div>`:""}
-  <div class=kt>${(f.kacheln||[]).map(k=>`<div class="kk ${esc(k.farbe||"")}"><div class=kn>${esc(k.titel)}</div><div class=kw>${esc(k.wert)}</div>${k.sub?`<div class=ks>${esc(k.sub)}</div>`:""}</div>`).join("")}</div>
+  <div class=kt>${wlK}${(f.kacheln||[]).map(k=>`<div class="kk ${esc(k.farbe||"")}"><div class=kn>${esc(k.titel)}</div><div class=kw>${esc(k.wert)}</div>${k.sub?`<div class=ks>${esc(k.sub)}</div>`:""}</div>`).join("")}</div>
   <div class=cols style="grid-template-columns:1fr">
    <div class=box><h3>Termine</h3>${tm||'<div class=empty>–</div>'}
     <h3 style="margin-top:14px">Produkte</h3><table><tr><th>Produkt</th><th>Preis</th><th>Container</th><th>Flugware</th></tr>${prod}</table></div>

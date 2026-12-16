@@ -106,6 +106,42 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   return legacy.fetch(request, env, ctx);
 }
 
+
+// Wartelisten-Stand je Prelaunch-Familie (Klaviyo-Liste), 10 Min. gecacht, Tageswerte für „seit gestern“
+async function wartelistenStand(env: any): Promise<Record<string, { anzahl: number; seitGestern: number | null; stand: string }>> {
+  const fams = ((PRELAUNCH_PLAN as any).familien ?? []).filter((f: any) => f?.klaviyo?.liste);
+  if (!fams.length || !env.KLAVIYO_KEY) return {};
+  const KEY = "pl:wl:v1";
+  const st: any = JSON.parse((await env.KV.get(KEY)) ?? '{"updatedAt":null,"listen":{}}');
+  const heute = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
+  if (!st.updatedAt || Date.now() - Date.parse(st.updatedAt) > 10 * 60 * 1000) {
+    for (const f of fams) {
+      const id = String(f.klaviyo.liste);
+      try {
+        const r = await fetch(`https://a.klaviyo.com/api/lists/${encodeURIComponent(id)}?additional-fields[list]=profile_count`, {
+          headers: { authorization: `Klaviyo-API-Key ${String(env.KLAVIYO_KEY)}`, revision: "2025-10-15", accept: "application/vnd.api+json" },
+        });
+        if (!r.ok) continue;
+        const j: any = await r.json();
+        const n = Number(j?.data?.attributes?.profile_count);
+        if (!Number.isFinite(n)) continue;
+        const l = (st.listen[id] ??= { anzahl: 0, tage: {} });
+        l.anzahl = n; l.tage[heute] = n;
+        const keys = Object.keys(l.tage).sort(); while (keys.length > 60) delete l.tage[keys.shift()!];
+      } catch { /* Klaviyo nicht erreichbar: letzter Stand bleibt */ }
+    }
+    st.updatedAt = new Date().toISOString();
+    await env.KV.put(KEY, JSON.stringify(st), { expirationTtl: 90 * 86400 });
+  }
+  const out: Record<string, { anzahl: number; seitGestern: number | null; stand: string }> = {};
+  for (const f of fams) {
+    const l = st.listen[String(f.klaviyo.liste)]; if (!l) continue;
+    const frueher = Object.keys(l.tage).filter((d) => d < heute).sort().pop();
+    out[f.id] = { anzahl: l.anzahl, seitGestern: frueher ? l.anzahl - l.tage[frueher] : null, stand: st.updatedAt };
+  }
+  return out;
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -119,7 +155,8 @@ export default {
         const r = await refreshSevio(env as any);
         if (r.ok) { raw = await env.KV.get("steu:sevio:v1"); j = raw ? JSON.parse(raw) : j; }
       }
-      return new Response(JSON.stringify({ generatedAt: j?.generatedAt ?? null, prelaunch: j?.prelaunch ?? null, aufgaben: j?.aufgaben ?? {}, plan: PRELAUNCH_PLAN }), { headers: STEU_HEADERS });
+      const warteliste = await wartelistenStand(env).catch(() => ({}));
+      return new Response(JSON.stringify({ generatedAt: j?.generatedAt ?? null, prelaunch: j?.prelaunch ?? null, aufgaben: j?.aufgaben ?? {}, warteliste, plan: PRELAUNCH_PLAN }), { headers: STEU_HEADERS });
     }
     if (!isProtectedRead(url.pathname)) return legacy.fetch(request, env, ctx);
     if (request.method === "OPTIONS") return preflight(configuredReadKey(env) == null);

@@ -129,6 +129,7 @@ export const RULES = {
   aktionsEnden: ["2026-11-30"],
   nachlaufTage: 2,
   runterAbSpend: 300,
+  minBudget: 30, // darunter wird nicht gekürzt, sondern ausgeschaltet (Can, 16.12.2026)
   runterUnterKaeufe: 5,
   minAlterTage: 7,
   haltenMaxTage: 7,
@@ -932,12 +933,16 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const schrittHoch = phase && x.kanal === "Meta" && laeuftSeitAend ? phase.schrittHoch : RULES.schritt;
     const schritt = status === "Hoch" ? schrittHoch : status === "Runter" ? -RULES.schritt : 0;
     if (status === "Hoch" && schrittHoch > RULES.schritt) grund += ` · Weihnachtsphase: +${Math.round(schrittHoch * 100)} %`;
+    const budgetNeu = x.budget && schritt ? (schritt > 0 ? Math.floor(x.budget * (1 + schritt)) : Math.ceil(x.budget * (1 + schritt))) : null;
+    // Unter 30 € Tagesbudget lohnt sich eine Anzeigengruppe/Kampagne nicht mehr → statt kürzen ausschalten (Can, 16.12.2026)
+    const aus = status === "Runter" && budgetNeu != null && budgetNeu < RULES.minBudget;
+    if (aus) grund += ` · würde unter ${RULES.minBudget} € fallen – ausschalten`;
     kampagnen.push({
       id: x.id, aktiv: x.aktiv, kanal: x.kanal, name: x.name, ebene: x.ebene ?? "Kampagne", kampagne: x.kampagne ?? null, status, grund, kategorie: p.hauptKat,
       kategorien: Object.fromEntries(Object.entries(p.catSpend).map(([n, v]) => [n, r4(v / p.sum)])),
       spend: r2(x.spend), kaeufe: Math.round(x.kaeufe * 10) / 10, umsatzMeta: r2(x.umsatz), quote: quote == null ? null : r4(quote),
       erlaubt: r4(p.erlaubt), gewinnschwelle: r4(p.schwelle), alterTage: x.alter,
-      budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu: x.budget && schritt ? (schritt > 0 ? Math.floor(x.budget * (1 + schritt)) : Math.ceil(x.budget * (1 + schritt))) : null,
+      budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu, aus,
       haltenTage: null, letzteAenderung: changed, gesperrtBis: gesperrt ? gesperrtBis : null,
       basis: (p as any).basis ?? "fenster", quoteFenster: (p as any).quoteFenster == null ? null : r4((p as any).quoteFenster),
       seitAenderung: sa ? { ab: sa.ab, spend: r2(sa.spend), umsatz: r2(sa.umsatz), kaeufe: sa.kaeufe, quote: saQuote == null || !isFinite(saQuote) ? null : r4(saQuote) } : null,

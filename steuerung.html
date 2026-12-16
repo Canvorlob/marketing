@@ -197,36 +197,37 @@ function roasTxt(k){const r=roasOf(k.spend,k.umsatzMeta),sa=k.seitAenderung,z=D.
 
 // ---------------------------------------------------------------- Budget-Freigabe (Can, 09.12.2026)
 let FG_LOG=[];
+const neuTxt=k=>k.aus?"aus":eur(k.budgetNeu);
 const fgDone=k=>FG_LOG.find(e=>e.id===k.id&&e.ok&&e.at.slice(0,10)===(D&&D.heute));
 function fgBtn(k){
  if((k.kanal||"Meta")!=="Meta")return "";
- const e=fgDone(k);if(e)return ` <span class="sp s-done">✓ ${eur(e.bestaetigt??e.neu)} · ${esc(e.wer)}</span>`;
- return ` <button class=fg data-id="${esc(k.id)}" onclick="freigeben(this)">Freigeben</button>`;
+ const e=fgDone(k);if(e)return ` <span class="sp s-done">✓ ${e.aus?"aus":eur(e.bestaetigt??e.neu)} · ${esc(e.wer)}</span>`;
+ return ` <button class=fg data-id="${esc(k.id)}" onclick="freigeben(this)">${k.aus?"Ausschalten":"Freigeben"}</button>`;
 }
 function fgCode(neu){let c=null;try{c=localStorage.getItem("fgCode")}catch(_){}
  if(!c||neu){c=prompt("Freigabe-Code eingeben (einmal pro Gerät):");if(!c)return null;try{localStorage.setItem("fgCode",c.trim())}catch(_){} }return c.trim()}
 async function freigeben(btn,still){
  const k=D.kampagnen.find(x=>x.id===btn.dataset.id);if(!k)return false;
- if(!still&&!confirm(`${k.name}\nTagesbudget ${eur(k.budgetTag)} → ${eur(k.budgetNeu)} in Meta setzen?`))return false;
+ if(!still&&!confirm(k.aus?`${k.name}\nIn Meta ausschalten (pausieren)?`:`${k.name}\nTagesbudget ${eur(k.budgetTag)} → ${eur(k.budgetNeu)} in Meta setzen?`))return false;
  const code=fgCode();if(!code)return false;
  btn.disabled=true;btn.textContent="…";
  try{const r=await fetch(W+"/steuerung.json?freigabe=1",{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify({code,id:k.id,alt:k.budgetTag,neu:k.budgetNeu})});
   const j=await r.json();
-  if(j.ok){FG_LOG.unshift(j);btn.outerHTML=`<span class="sp s-done">✓ ${eur(j.bestaetigt??j.neu)} · ${esc(j.wer)}</span>`;renderFgLog();return true}
+  if(j.ok){FG_LOG.unshift(j);btn.outerHTML=`<span class="sp s-done">✓ ${j.aus?"aus":eur(j.bestaetigt??j.neu)} · ${esc(j.wer)}</span>`;renderFgLog();return true}
   if(r.status===403){try{localStorage.removeItem("fgCode")}catch(_){} }
-  btn.disabled=false;btn.textContent="Freigeben";if(!still)alert("Nicht umgesetzt: "+(j.fehler||"Fehler"));return j.fehler||"Fehler";
+  btn.disabled=false;btn.textContent=k.aus?"Ausschalten":"Freigeben";if(!still)alert("Nicht umgesetzt: "+(j.fehler||"Fehler"));return j.fehler||"Fehler";
  }catch(e){btn.disabled=false;btn.textContent="Freigeben";if(!still)alert("Nicht umgesetzt: "+e.message);return e.message}
 }
 async function alleFreigeben(){
  const btns=[...document.querySelectorAll("#kamp button.fg")];if(!btns.length){alert("In dieser Ansicht steht nichts zur Freigabe an.");return}
  const ks=btns.map(b=>D.kampagnen.find(x=>x.id===b.dataset.id)).filter(Boolean);
- if(!confirm(`${ks.length} Budgets in Meta setzen?\n\n`+ks.map(k=>`${k.status==="Hoch"?"⬆":"⬇"} ${k.name}: ${eur(k.budgetTag)} → ${eur(k.budgetNeu)}`).join("\n")))return;
+ if(!confirm(`${ks.length} Budgets in Meta setzen?\n\n`+ks.map(k=>`${k.aus?"⏸":k.status==="Hoch"?"⬆":"⬇"} ${k.name}: ${eur(k.budgetTag)} → ${neuTxt(k)}`).join("\n")))return;
  if(!fgCode())return;
  const fehler=[];for(const b of btns){const r=await freigeben(b,true);if(r!==true)fehler.push(`${D.kampagnen.find(x=>x.id===b.dataset.id)?.name}: ${r}`)}
  alert(fehler.length?`Fertig, ${fehler.length} nicht umgesetzt:\n\n`+fehler.join("\n"):"Alle umgesetzt.");
 }
 function renderFgLog(){const el=document.getElementById("fglog");if(!el)return;
- el.innerHTML=FG_LOG.length?`<tr><th class=l>Wann</th><th class=l>Wer</th><th class=l>Kampagne</th><th class=l>Kategorie</th><th>Alt</th><th>Neu</th><th class=l>Ergebnis</th></tr>`+FG_LOG.slice(0,40).map(e=>`<tr><td class=l>${new Date(e.at).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</td><td class=l>${esc(e.wer)}</td><td class=l>${esc(e.name)}</td><td class=l>${esc(e.kategorie||"")}</td><td>${eur(e.alt)}</td><td><b>${eur(e.neu)}</b></td><td class=l>${e.ok?'<span class="sp s-done">✓ in Meta bestätigt</span>':`<span class="sp s-late">${esc(e.fehler||"Fehler")}</span>`}</td></tr>`).join(""):`<tr><td class=l style="color:var(--mut)">Noch keine Freigaben.</td></tr>`}
+ el.innerHTML=FG_LOG.length?`<tr><th class=l>Wann</th><th class=l>Wer</th><th class=l>Kampagne</th><th class=l>Kategorie</th><th>Alt</th><th>Neu</th><th class=l>Ergebnis</th></tr>`+FG_LOG.slice(0,40).map(e=>`<tr><td class=l>${new Date(e.at).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</td><td class=l>${esc(e.wer)}</td><td class=l>${esc(e.name)}</td><td class=l>${esc(e.kategorie||"")}</td><td>${eur(e.alt)}</td><td><b>${e.aus?"aus":eur(e.neu)}</b></td><td class=l>${e.ok?'<span class="sp s-done">✓ in Meta bestätigt</span>':`<span class="sp s-late">${esc(e.fehler||"Fehler")}</span>`}</td></tr>`).join(""):`<tr><td class=l style="color:var(--mut)">Noch keine Freigaben.</td></tr>`}
 async function loadFgLog(){try{FG_LOG=await (await fetch(W+"/steuerung.json?budgetlog=1",{cache:"no-store"})).json()}catch(_){FG_LOG=[]}}
 // ---------------------------------------------------------------- Lücken-Plan
 const alleTage=d=>(d.regeln||{}).sperreTageMeta||2;
@@ -521,10 +522,10 @@ function render(){
    if(k.zielAusverkauft&&k.zielAusverkauft.length)why+=` · <b style="color:var(--red)">Anzeige führt auf ausverkauftes Produkt:</b> ${k.zielAusverkauft.map(z=>`${esc(z.produkt)} (${eur(z.spend)})`).join(", ")}`;
    if(k.haltenTage!=null)why+=` · Warnung seit ${k.haltenTage} Tag${k.haltenTage===1?"":"en"} (max. ${d.regeln.haltenMaxTage})`;
    const qc=k.quote==null?"":k.quote<k.erlaubt?"color:var(--green)":k.quote<=k.gewinnschwelle?"color:var(--amber)":"color:var(--red)";
-   const heute=k.jetztUmsetzen&&k.budgetNeu&&(k.kanal||"Meta")==="Meta"?`<div style="margin-top:6px;white-space:nowrap;font-size:12px">${eur(k.budgetTag)} → <b>${eur(k.budgetNeu)}</b>${fgBtn(k)}</div>`
+   const heute=k.jetztUmsetzen&&k.budgetNeu&&(k.kanal||"Meta")==="Meta"?`<div style="margin-top:6px;white-space:nowrap;font-size:12px">${eur(k.budgetTag)} → <b>${neuTxt(k)}</b>${fgBtn(k)}</div>`
     :k.budgetNeu&&k.gesperrtBis?`<div class=g style="margin-top:6px;font-size:11.5px">${(k.letzteAenderung||"").slice(0,10)===D.heute?"heute schon geändert<br>":""}gesperrt bis ${dt(k.gesperrtBis)}</div>`
     :k.budgetNeu&&(k.kanal||"Meta")!=="Meta"?`<div class=g style="margin-top:6px;font-size:11.5px">Google – Agentur</div>`
-    :k.budgetNeu&&!d.shop.istAnpassungstag?`<div class=g style="margin-top:6px;font-size:11.5px">→ ${eur(k.budgetNeu)} am ${dt(d.shop.naechsterAnpassungstag)}</div>`:"";
+    :k.budgetNeu&&!d.shop.istAnpassungstag?`<div class=g style="margin-top:6px;font-size:11.5px">→ ${neuTxt(k)} am ${dt(d.shop.naechsterAnpassungstag)}</div>`:"";
    return `<tr><td class=l><span class="st ${k.status}">${k.status}</span>${heute}</td>
     <td class=l style="word-break:break-word">${nm(k)}<div class=g style="font-size:11.5px;margin-top:3px">${esc(k.kanal||"Meta")} · ${esc(k.kategorie)}${mix}</div></td>
     <td style="white-space:nowrap">${eur(k.spend)}<div class=g style="font-size:11.5px">${k.kaeufe} Käufe</div></td>

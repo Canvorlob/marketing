@@ -61,7 +61,7 @@ export async function freigeben(env: Env, steu: any, body: any, heute: string): 
   if (Math.round(k.budgetNeu) !== Math.round(neu) || Math.round(k.budgetTag) !== Math.round(alt)) return out({ ok: false, fehler: "Die Empfehlung hat sich geändert – Seite neu laden." }, 409);
   // Rundung kann knapp über 20 % liegen: dann auf genau 20 % begrenzen statt abzulehnen
   let begrenzt = false;
-  if (Math.abs(neu / alt - 1) > MAX_SCHRITT + 0.0001) {
+  if (!k.aus && Math.abs(neu / alt - 1) > MAX_SCHRITT + 0.0001) {
     const grenze = Math.round(alt * (neu > alt ? 1 + MAX_SCHRITT : 1 - MAX_SCHRITT) * 100) / 100;
     if (Math.abs(neu - grenze) > Math.max(2, alt * 0.05)) return out({ ok: false, fehler: "Schritt deutlich größer als 20 %." }, 400);
     neu = grenze; begrenzt = true;
@@ -80,11 +80,21 @@ export async function freigeben(env: Env, steu: any, body: any, heute: string): 
 
   const eintrag: any = { at: new Date().toISOString(), wer: person, id, name: k.name, kategorie: k.kategorie, status: k.status, alt: ist, neu, ok: false };
   try {
+    if (k.aus) {
+      // Unter 30 €: nicht kürzen, sondern pausieren (Can, 16.12.2026). Budget bleibt stehen.
+      eintrag.neu = 0; eintrag.aus = true;
+      await graph(env, id, { method: "POST", body: new URLSearchParams({ status: "PAUSED" }).toString() });
+      const chk = await graph(env, `${id}?fields=status`);
+      eintrag.bestaetigt = 0;
+      eintrag.ok = chk.status === "PAUSED";
+      if (!eintrag.ok) eintrag.fehler = `Meta zeigt Status ${chk.status}`;
+    } else {
     await graph(env, id, { method: "POST", body: new URLSearchParams({ daily_budget: String(Math.round(neu * 100)) }).toString() });
     const chk = await graph(env, `${id}?fields=daily_budget`);
     eintrag.bestaetigt = Number(chk.daily_budget) / 100;
     eintrag.ok = Math.abs(eintrag.bestaetigt - neu) < 1;
     if (!eintrag.ok) eintrag.fehler = `Meta zeigt ${eintrag.bestaetigt} €`;
+    }
   } catch (e) { eintrag.fehler = String((e as Error).message).slice(0, 200); }
   if (begrenzt) eintrag.hinweis = `Auf genau 20 % begrenzt: ${neu.toLocaleString("de-DE")} €`;
   log.unshift(eintrag);

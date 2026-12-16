@@ -931,6 +931,144 @@
      "farbe": "blue"
     }
    ]
+  },
+  {
+   "id": "alaska-bowls",
+   "name": "Alaska Bowls (klein + Schale Ø21)",
+   "kategorie": "Geschirr-Accessoires · Alaska",
+   "geklaert_am": "2026-12-16",
+   "gruppe": "Ankunft 12.01. / 22.01.",
+   "ablauf": "individuell",
+   "produkte": [
+    {
+     "sevio_id": "3f2da8b6-a70b-46ea-ae4f-ccc16cb7e08e",
+     "name": "Kleine organische Keramik Bowl (2er)",
+     "preis": 34.99,
+     "menge_container": null,
+     "flugware": 10
+    },
+    {
+     "sevio_id": "806f2e5e-ea9d-4e2d-9219-37d8a59d8307",
+     "name": "Organische Schale Ø21cm Cremeweiß",
+     "preis": 24.99,
+     "menge_container": null,
+     "flugware": 10
+    }
+   ],
+   "phase": 1,
+   "phase_datum": {
+    "sample_da": null,
+    "bestellt": null,
+    "flugware_da": "2026-12-17",
+    "vorverkauf": "2027-01-14",
+    "schiff_da": "2027-01-12",
+    "normalverkauf": "2027-01-15"
+   },
+   "offen": [],
+   "klaviyo": {
+    "liste": "SzvUtn",
+    "formular": "TdHtaH"
+   },
+   "kacheln": [
+    {
+     "titel": "Ablauf",
+     "wert": "Schlanke Warteliste",
+     "sub": "ab So 03.01., Wartelisten-Tag 14.01.",
+     "farbe": "gold"
+    },
+    {
+     "titel": "Vorteil",
+     "wert": "Gratisversand",
+     "sub": "Code ALASKAVERSAND am 14.01. + Influencer-Code 10 %",
+     "farbe": "blue"
+    },
+    {
+     "titel": "Launch",
+     "wert": "Fr 15.01.",
+     "sub": "große Schale Nachzug 23.01.",
+     "farbe": "green"
+    },
+    {
+     "titel": "Influencer",
+     "wert": "6",
+     "sub": "Pakete aus Flugware, Posts ab 03.01.",
+     "farbe": "gold"
+    }
+   ],
+   "termine": [
+    {
+     "datum": "2026-12-17",
+     "schritt": "Flugware da (je 10 Stück)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2026-12-22",
+     "schritt": "Shooting",
+     "kanal": "Shop",
+     "aufgabe_id": "3f20abb0-724f-49d3-9505-12eb8d36fcab"
+    },
+    {
+     "datum": "2026-12-28",
+     "schritt": "6 Influencer-Pakete raus",
+     "kanal": "Influencer",
+     "aufgabe_id": "1d950205-e806-4f20-870c-cd82c82dac29"
+    },
+    {
+     "datum": "2026-12-30",
+     "schritt": "Briefing Alaska-Mails",
+     "kanal": "Mail",
+     "aufgabe_id": "34a2efe1-fb51-43c7-b591-306730dcc2f4"
+    },
+    {
+     "datum": "2027-01-03",
+     "schritt": "Bowl live als Warteliste",
+     "kanal": "Shop",
+     "aufgabe_id": "b2717918-9384-472f-a159-b56f99eb7212"
+    },
+    {
+     "datum": "2027-01-03",
+     "schritt": "Mail an Alaska-Käufer",
+     "kanal": "Mail",
+     "aufgabe_id": "ae33d4c3-eab0-4cad-8619-055cb6e38234"
+    },
+    {
+     "datum": "2027-01-12",
+     "schritt": "Ware da (kleine Bowl)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2027-01-13",
+     "schritt": "Verkauf + Code ALASKAVERSAND vorbereiten",
+     "kanal": "Shop",
+     "aufgabe_id": "262b215d-0abf-486b-a057-30257e551309"
+    },
+    {
+     "datum": "2027-01-14",
+     "schritt": "Wartelisten-Tag: Mail mit Gratisversand",
+     "kanal": "Mail",
+     "aufgabe_id": "a7122a32-170b-450d-92fb-5ed7249364d1"
+    },
+    {
+     "datum": "2027-01-15",
+     "schritt": "Launch-Mail an alle",
+     "kanal": "Mail",
+     "aufgabe_id": "75882f0f-c875-4bc5-95b4-f177c68b4c57"
+    },
+    {
+     "datum": "2027-01-22",
+     "schritt": "Ware da (große Schale)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2027-01-23",
+     "schritt": "Große Schale live",
+     "kanal": "Shop",
+     "aufgabe_id": "95908f1e-28d4-479f-8130-b97d00e32d4b"
+    }
+   ]
   }
  ],
  "regeln": [

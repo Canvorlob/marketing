@@ -1,6 +1,6 @@
 {
- "_stand": "2026-12-14",
- "_quelle": "Sevio pnl_values (Steuerung – Gewinn-/Verlustplanung), von Claude übernommen. Wird ersetzt, sobald der Sevio-Export das Feld plan liefert.",
+ "_stand": "2026-12-16",
+ "_quelle": "Sevio pnl_values (Steuerung – Gewinn-/Verlustplanung), Umsätze 2027 von Sandy am 16.12.2026 aktualisiert, von Claude übernommen.",
  "monate": {
   "2026-12": {
    "umsatz": 800000,
@@ -29,7 +29,7 @@
    }
   },
   "2027-01": {
-   "umsatz": 615675,
+   "umsatz": 645000,
    "waren": 116978.25,
    "prozent": {
     "zoll": 3.7,
@@ -55,7 +55,7 @@
    }
   },
   "2027-02": {
-   "umsatz": 667539,
+   "umsatz": 647000,
    "waren": 126832.41,
    "prozent": {
     "zoll": 3.7,
@@ -81,7 +81,7 @@
    }
   },
   "2027-03": {
-   "umsatz": 679657,
+   "umsatz": 708000,
    "waren": 129134.83,
    "prozent": {
     "zoll": 3.7,
@@ -107,7 +107,7 @@
    }
   },
   "2027-04": {
-   "umsatz": 574278,
+   "umsatz": 552000,
    "waren": 109112.82,
    "prozent": {
     "zoll": 3.7,
@@ -133,7 +133,7 @@
    }
   },
   "2027-05": {
-   "umsatz": 705027,
+   "umsatz": 641000,
    "waren": 133955.13,
    "prozent": {
     "zoll": 3.7,
@@ -159,7 +159,7 @@
    }
   },
   "2027-06": {
-   "umsatz": 799259,
+   "umsatz": 630000,
    "waren": 151859.21,
    "prozent": {
     "zoll": 3.7,
@@ -185,7 +185,7 @@
    }
   },
   "2027-07": {
-   "umsatz": 692252,
+   "umsatz": 709000,
    "waren": 131527.88,
    "prozent": {
     "zoll": 3.7,
@@ -211,7 +211,7 @@
    }
   },
   "2027-08": {
-   "umsatz": 779929,
+   "umsatz": 814000,
    "waren": 148186.51,
    "prozent": {
     "zoll": 3.7,
@@ -237,7 +237,7 @@
    }
   },
   "2027-09": {
-   "umsatz": 797691,
+   "umsatz": 738000,
    "waren": 151561,
    "prozent": {
     "zoll": 3.7,
@@ -263,7 +263,7 @@
    }
   },
   "2027-10": {
-   "umsatz": 756731,
+   "umsatz": 714000,
    "waren": 143779,
    "prozent": {
     "zoll": 3.7,
@@ -289,7 +289,7 @@
    }
   },
   "2027-11": {
-   "umsatz": 1814300,
+   "umsatz": 1922000,
    "waren": 353788,
    "prozent": {
     "zoll": 3.7,
@@ -315,7 +315,7 @@
    }
   },
   "2027-12": {
-   "umsatz": 1120000,
+   "umsatz": 1280000,
    "waren": 212800,
    "prozent": {
     "zoll": 3.7,

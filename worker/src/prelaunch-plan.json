@@ -480,76 +480,6 @@
    "kacheln": []
   },
   {
-   "id": "juna",
-   "name": "Juna Aufbewahrung",
-   "kategorie": "Vorratsgläser/Aufbewahrung",
-   "geklaert_am": "2026-12-03",
-   "gruppe": "Ankunft 20.01. · Juna Container",
-   "ablauf": "offen",
-   "produkte": [
-    {
-     "sevio_id": "934c27ee-02ca-4201-a63e-df6fa8c51a81",
-     "name": "Aufbewahrungsglas klein",
-     "preis": null,
-     "menge_container": 792,
-     "flugware": null
-    },
-    {
-     "sevio_id": "f1c4ef0b-4e25-4afc-a0e4-8dcc80bfac80",
-     "name": "Aufbewahrungsglas mittel",
-     "preis": null,
-     "menge_container": 792,
-     "flugware": null
-    },
-    {
-     "sevio_id": "b4940f32-bb0b-409b-99a1-f59f98d4d056",
-     "name": "Aufbewahrungsglas groß",
-     "preis": null,
-     "menge_container": 792,
-     "flugware": null
-    },
-    {
-     "sevio_id": "5b9b48fd-5717-4448-aba3-67623ea290d3",
-     "name": "Aufbewahrungsglas extra groß",
-     "preis": null,
-     "menge_container": 792,
-     "flugware": null
-    },
-    {
-     "sevio_id": "5f570c7d-9c24-4fe6-a564-2a2dd5701a42",
-     "name": "Frischhaltebehälter klein",
-     "preis": null,
-     "menge_container": 1600,
-     "flugware": null
-    },
-    {
-     "sevio_id": "b9ab2006-9740-4913-8cba-2d1ac973b3e7",
-     "name": "Frischhaltebehälter mittel",
-     "preis": null,
-     "menge_container": 1584,
-     "flugware": null
-    },
-    {
-     "sevio_id": "d628a35b-afcc-4399-b11b-9aa8ee8aeadf",
-     "name": "Frischhaltebehälter groß",
-     "preis": null,
-     "menge_container": 1584,
-     "flugware": null
-    }
-   ],
-   "phase": 2,
-   "phase_datum": {
-    "schiff_da": "2027-01-20"
-   },
-   "offen": [
-    {
-     "was": "Launchdatum",
-     "wer": "Can"
-    }
-   ],
-   "kacheln": []
-  },
-  {
    "id": "limited-burgundy",
    "name": "Limited Burgundy Launch",
    "kategorie": "Farb-Launch · mehrere Kategorien",
@@ -1033,6 +963,12 @@
      "aufgabe_id": "ae33d4c3-eab0-4cad-8619-055cb6e38234"
     },
     {
+     "datum": "2027-01-04",
+     "schritt": "Story 1: Alaska bekommt Zuwachs",
+     "kanal": "Social",
+     "aufgabe_id": "9355a529-315d-40ef-9174-426f17b441d9"
+    },
+    {
      "datum": "2027-01-12",
      "schritt": "Ware da (kleine Bowl)",
      "kanal": "Lager",
@@ -1043,6 +979,12 @@
      "schritt": "Verkauf + Code ALASKAVERSAND vorbereiten",
      "kanal": "Shop",
      "aufgabe_id": "262b215d-0abf-486b-a057-30257e551309"
+    },
+    {
+     "datum": "2027-01-13",
+     "schritt": "Story 2: Countdown",
+     "kanal": "Social",
+     "aufgabe_id": "241d3789-7939-4799-8037-bb189bd6af21"
     },
     {
      "datum": "2027-01-14",
@@ -1057,6 +999,12 @@
      "aufgabe_id": "75882f0f-c875-4bc5-95b4-f177c68b4c57"
     },
     {
+     "datum": "2027-01-16",
+     "schritt": "Story: live für alle",
+     "kanal": "Social",
+     "aufgabe_id": "6466c51f-6cfe-4fc8-89d3-cf1cea545929"
+    },
+    {
      "datum": "2027-01-22",
      "schritt": "Ware da (große Schale)",
      "kanal": "Lager",
@@ -1067,6 +1015,185 @@
      "schritt": "Große Schale live",
      "kanal": "Shop",
      "aufgabe_id": "95908f1e-28d4-479f-8130-b97d00e32d4b"
+    }
+   ]
+  },
+  {
+   "id": "juna",
+   "name": "Juna Aufbewahrung (nur Sets)",
+   "kategorie": "Vorratsgläser",
+   "geklaert_am": "2026-12-16",
+   "gruppe": "Ankunft 20.01. · Juna Container",
+   "ablauf": "individuell",
+   "produkte": [
+    {
+     "sevio_id": "934c27ee-02ca-4201-a63e-df6fa8c51a81",
+     "name": "Aufbewahrungsglas klein",
+     "preis": 7.99,
+     "menge_container": 792,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "f1c4ef0b-4e25-4afc-a0e4-8dcc80bfac80",
+     "name": "Aufbewahrungsglas mittel",
+     "preis": 9.99,
+     "menge_container": 792,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "b4940f32-bb0b-409b-99a1-f59f98d4d056",
+     "name": "Aufbewahrungsglas groß",
+     "preis": 10.99,
+     "menge_container": 792,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "5b9b48fd-5717-4448-aba3-67623ea290d3",
+     "name": "Aufbewahrungsglas XL",
+     "preis": 12.99,
+     "menge_container": 792,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "5f570c7d-9c24-4fe6-a564-2a2dd5701a42",
+     "name": "Frischhaltebehälter klein",
+     "preis": 11.99,
+     "menge_container": 1600,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "b9ab2006-9740-4913-8cba-2d1ac973b3e7",
+     "name": "Frischhaltebehälter mittel",
+     "preis": 15.99,
+     "menge_container": 1584,
+     "flugware": 5
+    },
+    {
+     "sevio_id": "d628a35b-afcc-4399-b11b-9aa8ee8aeadf",
+     "name": "Frischhaltebehälter groß",
+     "preis": 21.99,
+     "menge_container": 1584,
+     "flugware": 5
+    }
+   ],
+   "phase": 1,
+   "phase_datum": {
+    "sample_da": null,
+    "bestellt": null,
+    "flugware_da": null,
+    "vorverkauf": "2027-01-11",
+    "schiff_da": "2027-01-20",
+    "normalverkauf": "2027-01-26"
+   },
+   "offen": [],
+   "klaviyo": {
+    "liste": "SdRSmQ",
+    "formular": "SukTsn"
+   },
+   "kacheln": [
+    {
+     "titel": "Sets",
+     "wert": "3",
+     "sub": "39,99 € · 49,99 € · Komplett 84,99 € – nur Sets",
+     "farbe": "gold"
+    },
+    {
+     "titel": "Warteliste",
+     "wert": "10 % + Gratisversand",
+     "sub": "Mo 11.01. mit JUNAWARTELISTE",
+     "farbe": "blue"
+    },
+    {
+     "titel": "Vorverkauf",
+     "wert": "12.–25.01.",
+     "sub": "JUNA10 = 10 % · Versand ab ca. 25.01.",
+     "farbe": "blue"
+    },
+    {
+     "titel": "Normalverkauf",
+     "wert": "Di 26.01.",
+     "sub": "ohne Influencer",
+     "farbe": "green"
+    }
+   ],
+   "termine": [
+    {
+     "datum": "2026-12-30",
+     "schritt": "Briefing Juna-Mails",
+     "kanal": "Mail",
+     "aufgabe_id": "167f416c-8e81-44a0-82da-84dae2de7781"
+    },
+    {
+     "datum": "2027-01-03",
+     "schritt": "Juna live als Warteliste",
+     "kanal": "Shop",
+     "aufgabe_id": "2ba26034-d904-4011-8d2b-36887d94bb35"
+    },
+    {
+     "datum": "2027-01-05",
+     "schritt": "Mail: Warteliste ankündigen",
+     "kanal": "Mail",
+     "aufgabe_id": "cc99c10d-437a-4e77-8b4c-a2d983ad65bf"
+    },
+    {
+     "datum": "2027-01-05",
+     "schritt": "Story 1: Juna vorstellen",
+     "kanal": "Social",
+     "aufgabe_id": "c01d1189-302c-44fb-9258-bafc2d37e275"
+    },
+    {
+     "datum": "2027-01-08",
+     "schritt": "Shooting Juna-Sets",
+     "kanal": "Shop",
+     "aufgabe_id": "7c63a486-890c-4cae-a8d8-cd5906358b94"
+    },
+    {
+     "datum": "2027-01-08",
+     "schritt": "Vorverkauf + Codes vorbereiten",
+     "kanal": "Shop",
+     "aufgabe_id": "5a94db5f-3d00-4f7b-9d98-6d0caedf5205"
+    },
+    {
+     "datum": "2027-01-08",
+     "schritt": "Story 2: Vorratsschrank vorher/nachher",
+     "kanal": "Social",
+     "aufgabe_id": "8f61550d-7368-4b71-b433-fa8d2a0d8c95"
+    },
+    {
+     "datum": "2027-01-10",
+     "schritt": "Story 3: Countdown",
+     "kanal": "Social",
+     "aufgabe_id": "16c9ec73-bec0-43ae-a05b-567bf42e3747"
+    },
+    {
+     "datum": "2027-01-11",
+     "schritt": "Mail: Vorverkauf Warteliste",
+     "kanal": "Mail",
+     "aufgabe_id": "f7f7d5b6-df61-4145-9b60-3267bc58043e"
+    },
+    {
+     "datum": "2027-01-12",
+     "schritt": "Mail: Vorverkauf für alle",
+     "kanal": "Mail",
+     "aufgabe_id": "b34336d4-34be-4816-825d-4f253850bf4a"
+    },
+    {
+     "datum": "2027-01-12",
+     "schritt": "Reel + Story Vorverkaufsstart",
+     "kanal": "Social",
+     "aufgabe_id": "e7834073-d201-40e1-b4f7-5e5d87db4e33"
+    },
+    {
+     "datum": "2027-01-20",
+     "schritt": "Ware da (Juna Container)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2027-01-26",
+     "schritt": "Normalverkauf",
+     "kanal": "Shop",
+     "aufgabe_id": "7225cc2d-dcdc-4f9b-bf59-182901bffd22"
     }
    ]
   }

@@ -181,6 +181,16 @@
    "klaviyo": {
     "liste": "XyKSKr",
     "formular": "Rcwq7C"
+   },
+   "wl_ziel": {
+    "anzahl": 650,
+    "start": "2026-12-02",
+    "bis": "2026-12-26",
+    "massnahmen": [
+     "Jess: zusätzliche Story mit Link zur Warteliste",
+     "Christian: Wartelisten-Block in die nächste Mail",
+     "Mavis: Influencer erinnern, Warteliste nochmal zu nennen"
+    ]
    }
   },
   {
@@ -826,7 +836,17 @@
      "sub": "55. Container 22.01. + Puffer · Ads starten",
      "farbe": "blue"
     }
-   ]
+   ],
+   "wl_ziel": {
+    "anzahl": 1000,
+    "start": "2027-01-03",
+    "bis": "2027-01-17",
+    "massnahmen": [
+     "Jess: zusätzliche Story mit Link zur Warteliste",
+     "Christian: Wartelisten-Block in die nächste Mail",
+     "Mavis: Influencer erinnern, Warteliste nochmal zu nennen"
+    ]
+   }
   },
   {
    "id": "kunstblumen-valentinstag",

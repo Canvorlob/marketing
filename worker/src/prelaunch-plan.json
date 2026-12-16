@@ -281,16 +281,7 @@
     "schiff_da": "2026-12-29",
     "normalverkauf": "2027-01-07"
    },
-   "offen": [
-    {
-     "was": "Launch-Mail 07.01. (Briefing Christian → Mo)",
-     "wer": "Can"
-    },
-    {
-     "was": "Social 07.01. (Jess)",
-     "wer": "Can"
-    }
-   ],
+   "offen": [],
    "kacheln": [
     {
      "titel": "Ablauf",
@@ -337,6 +328,12 @@
      "aufgabe_id": "7b9a5c97-b44c-4eb4-ae3a-db2d24da8d0f"
     },
     {
+     "datum": "2026-12-30",
+     "schritt": "Briefing Launch-Mail an Mo",
+     "kanal": "Mail",
+     "aufgabe_id": "8cfb698c-ef4f-43b2-b9c1-ca1b2f5c19c3"
+    },
+    {
      "datum": "2027-01-05",
      "schritt": "Produkte, Sets und Kollektion im Shop",
      "kanal": "Shop",
@@ -355,15 +352,15 @@
     },
     {
      "datum": "2027-01-07",
-     "schritt": "Launch-Mail",
+     "schritt": "Launch-Mail 18:00",
      "kanal": "Mail",
-     "offen": true
+     "aufgabe_id": "ce68af6e-0a61-4b4c-9dcd-50bee4aa10cb"
     },
     {
      "datum": "2027-01-07",
      "schritt": "Story und Post",
      "kanal": "Social",
-     "offen": true
+     "aufgabe_id": "b461229c-071c-4648-9dc7-804a4777f62e"
     }
    ]
   },

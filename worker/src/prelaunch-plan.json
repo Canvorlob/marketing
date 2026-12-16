@@ -198,76 +198,76 @@
    "name": "Siena/Lucca Marmor-Collection",
    "kategorie": "Marmor · Küche & Bad",
    "geklaert_am": "2026-12-03",
-   "gruppe": "Ankunft 14.12. · Marmor LCL Indien",
+   "gruppe": "Ankunft 29.12. · Marmor LCL Indien",
    "ablauf": "individuell",
    "produkte": [
     {
      "sevio_id": "27a0117d-0d3d-4eab-ae54-7f9397f3e543",
      "name": "Servierbrett organisch groß",
-     "preis": null,
+     "preis": 59.99,
      "menge_container": 100,
      "flugware": null
     },
     {
      "sevio_id": "9d38c1fe-18b4-44b8-a3de-470c41671018",
      "name": "Servierbrett organisch mittel",
-     "preis": null,
+     "preis": 39.99,
      "menge_container": 200,
      "flugware": null
     },
     {
      "sevio_id": "06f27f02-6cf4-4a0c-9d1f-412e4ac33934",
      "name": "Servierbrett organisch klein",
-     "preis": null,
+     "preis": 34.99,
      "menge_container": 150,
      "flugware": null
     },
     {
      "sevio_id": "41981dd5-ac6a-4b3a-90b3-e721418fbbe3",
      "name": "Servierbrett organisch mini",
-     "preis": null,
+     "preis": 21.99,
      "menge_container": null,
      "flugware": null
     },
     {
      "sevio_id": "9ea0aa4f-18d5-425e-90cf-8ee451ff53bc",
      "name": "Runde Marmoruntersetzer 4er Set (Siena)",
-     "preis": null,
+     "preis": 19.99,
      "menge_container": 500,
      "flugware": null
     },
     {
      "sevio_id": "9fe27f30-fa42-4cd8-b477-0fd93077e5a3",
      "name": "Eckige Marmoruntersetzer 4er Set (Lucca)",
-     "preis": null,
+     "preis": 19.99,
      "menge_container": 500,
      "flugware": null
     },
     {
      "sevio_id": "b0511d7f-0e27-4498-a147-f554f90adcb0",
      "name": "Seifenspender, schwarzer Pumpkopf",
-     "preis": null,
+     "preis": 34.99,
      "menge_container": 500,
      "flugware": null
     },
     {
      "sevio_id": "af712fdd-cfb1-4260-b56e-096918ffd097",
      "name": "Seifenspender, Edelstahl-Pumpkopf",
-     "preis": null,
+     "preis": 34.99,
      "menge_container": null,
      "flugware": null
     },
     {
      "sevio_id": "61bc596f-624e-433d-a864-6360d8a4b7a9",
      "name": "Zahnputzbecher",
-     "preis": null,
+     "preis": 22.99,
      "menge_container": 500,
      "flugware": null
     },
     {
      "sevio_id": "a6c417a7-9138-4e02-bb4c-d480b83c97cd",
      "name": "Küchenrollenhalter",
-     "preis": null,
+     "preis": 29.99,
      "menge_container": 250,
      "flugware": null
     }
@@ -278,7 +278,7 @@
     "bestellt": null,
     "flugware_da": null,
     "vorverkauf": null,
-    "schiff_da": "2026-12-14"
+    "schiff_da": "2026-12-29"
    },
    "offen": [
     {
@@ -286,16 +286,8 @@
      "wer": "Genti"
     },
     {
-     "was": "Vorverkaufsstart – frühestens Di 08.12. (Produktseiten)",
-     "wer": "Alina"
-    },
-    {
-     "was": "Kalender: LAUNCH 20.12. + M011 vs. Sammel-Launch 15.01. klären",
+     "was": "Launch-Strategie und Termin festlegen",
      "wer": "Can"
-    },
-    {
-     "was": "Mini-Servierbrett und Seifenspender Edelstahl stehen auf keinem Transport",
-     "wer": "Genti"
     }
    ],
    "kacheln": [
@@ -307,8 +299,8 @@
     },
     {
      "titel": "Ware da",
-     "wert": "14.12.26",
-     "sub": "Lieferung vor Weihnachten möglich",
+     "wert": "29.12.26",
+     "sub": "kein Sample – Lieferung erst nach Weihnachten",
      "farbe": "blue"
     }
    ]

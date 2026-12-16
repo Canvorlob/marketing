@@ -283,8 +283,12 @@
    },
    "offen": [
     {
-     "was": "Muster vollständig?",
-     "wer": "Genti"
+     "was": "Launch-Mail 07.01. (Briefing Christian → Mo)",
+     "wer": "Can"
+    },
+    {
+     "was": "Social 07.01. (Jess)",
+     "wer": "Can"
     }
    ],
    "kacheln": [
@@ -311,6 +315,55 @@
      "wert": "2",
      "sub": "Bad-Set 69,99 € · Servierbrett-Set 109,99 €",
      "farbe": "gold"
+    }
+   ],
+   "termine": [
+    {
+     "datum": "2026-12-21",
+     "schritt": "Ads-Briefing an Grafik",
+     "kanal": "Ads",
+     "aufgabe_id": "6a83234c-0901-4725-a95d-4c1aa7431589"
+    },
+    {
+     "datum": "2026-12-29",
+     "schritt": "Ware da (Marmor LCL)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2026-12-30",
+     "schritt": "Shooting Marmor Kollektion",
+     "kanal": "Content",
+     "aufgabe_id": "7b9a5c97-b44c-4eb4-ae3a-db2d24da8d0f"
+    },
+    {
+     "datum": "2027-01-05",
+     "schritt": "Produkte, Sets und Kollektion im Shop",
+     "kanal": "Shop",
+     "aufgabe_id": "885e8e1d-b0ed-4ef9-b5fc-2946e179f102"
+    },
+    {
+     "datum": "2027-01-07",
+     "schritt": "Launch Marmor Kollektion",
+     "kanal": "Shop"
+    },
+    {
+     "datum": "2027-01-07",
+     "schritt": "Ads live (50 €/Tag)",
+     "kanal": "Ads",
+     "aufgabe_id": "324afe19-b101-47ce-bf42-3f11a727f036"
+    },
+    {
+     "datum": "2027-01-07",
+     "schritt": "Launch-Mail",
+     "kanal": "Mail",
+     "offen": true
+    },
+    {
+     "datum": "2027-01-07",
+     "schritt": "Story und Post",
+     "kanal": "Social",
+     "offen": true
     }
    ]
   },

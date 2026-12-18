@@ -153,7 +153,7 @@ const katOfProductId = (id: string | null | undefined, typ?: string | null): str
 };
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v29:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v30:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v8:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -1026,6 +1026,25 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     });
   } catch (e) { hinweise.push("Hebel-Check: " + String((e as Error).message).slice(0, 120)); }
 
+  // Produkte je Kategorie (Can, 18.12.2026): was trägt eine Kategorie, wo wird Bestand knapp, was läuft ohne Werbung
+  const produkteJeKategorie = () => {
+    const ab = shift(until, -13);
+    const P: Record<string, { t: string; u: number; stk: number; b: number | null; proTag: number; meta: number; google: number }> = {};
+    const get1 = (pid: string, t: string) => (P[pid] ??= { t, u: 0, stk: 0, b: null, proTag: 0, meta: 0, google: 0 });
+    for (const o of ordersRes.orders as POrder[]) if (o.day >= ab) for (const l of o.lines) if (l.productId && l.net > 0) { const e = get1(l.productId, l.title); e.u += l.net; e.stk += l.quantity; }
+    for (const [pid, r] of Object.entries(reich)) { const e = get1(pid, r.titel); e.b = r.bestand; e.proTag = r.proTag; }
+    for (const a of (ins.levels.ad?.rows ?? []) as any[]) { const h = adHandle[a.ad_id], pid = h ? HANDLE_PID[h] : null; if (pid && a.spend > 0) get1(pid, P[pid]?.t ?? h).meta += a.spend; }
+    for (const g of (goog?.products ?? []) as any[]) { const pid = String(g.productId ?? "").replace(/\D/g, ""); if (pid && g.spend > 0 && P[pid]) P[pid].google += g.spend; }
+    const out: Record<string, any[]> = {};
+    for (const [pid, e] of Object.entries(P)) {
+      if (e.u <= 0 && !(e.b && e.b > 0)) continue;
+      const kn = katOfProductId(pid) ?? OHNE;
+      (out[kn] ??= []).push({ titel: e.t, umsatz14: r2(e.u), stueck14: e.stk, bestand: e.b, reichtTage: e.b != null && e.proTag > 0 ? Math.round(e.b / e.proTag) : null, werbungMonat: r2(e.meta + e.google) });
+    }
+    for (const l of Object.values(out)) l.sort((a, b) => b.umsatz14 - a.umsatz14 || (b.bestand ?? 0) - (a.bestand ?? 0));
+    return out;
+  };
+
   return {
     hebel,
     generatedAt: new Date(now).toISOString(), heute: today, zeitraum: { since, until }, zeitraumKategorien: { since: since28, until },
@@ -1047,6 +1066,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     plan: planData,
     monatSpend: { von: monthStart, bis: until, kategorien: monat },
     katTag,
+    produkte: produkteJeKategorie(),
     vorschau: sevio ? await vorschau(env, sevio, today, Object.fromEntries(Object.values(kat).map((x) => [x.name, x.erlaubt]))).catch(() => null) : null,
     shopGesamt: (() => {
       // Hochrechnung nach Vorjahresverlauf (Can, 11.12.2026): Restmonat = Vorjahres-Rest × Faktor der letzten 8 Tage gegen dieselben Tage im Vorjahr

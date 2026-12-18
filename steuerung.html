@@ -491,6 +491,8 @@ function render(){
     ...(g.gewinn?[["Gewinn Monat",`<span id=gwVal>…</span>`,`<span id=gwSub>Hochrechnung · Plan ${eur(g.gewinn.plan)}</span>`]]:[])
    ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div>`}}
  // Gewinn wie im Marketing-Cockpit (echte Kosten), aber Umsatz nach Vorjahresverlauf hochgerechnet (Can, 14.12.2026)
+ const gwFill=()=>{const r=window._gwRes;if(!r)return;const el=document.getElementById("gwVal");if(el)el.innerHTML=r.v;const sb=document.getElementById("gwSub");if(sb)sb.innerHTML=r.s;};
+ if(!ZM)gwFill();
  if(!ZM&&d.shopGesamt&&d.shopGesamt.gewinn&&!window._gw){window._gw=1;const g=d.shopGesamt,y=new Date(),pad=n=>String(n).padStart(2,"0");
   const u=new Date(y);u.setDate(u.getDate()-1);const s=`${u.getFullYear()}-${pad(u.getMonth()+1)}-${pad(u.getDate())}`;
   Promise.all([fetch("https://rohertrag-worker.can-11b.workers.dev/cockpit.json?since="+s+"&until="+s).then(r=>r.json()),fetch("https://rohertrag-worker.can-11b.workers.dev/config.json").then(r=>r.json()).catch(()=>({}))]).then(([j,c])=>{
@@ -498,9 +500,8 @@ function render(){
    const dhl=orders*(c.ship!=null?c.ship:6.56),pack=orders*(c.pack!=null?c.pack:.80),pay=(c.payPct!=null?c.payPct:.0255)*(U*1.19)+(c.payFix!=null?c.payFix:.16)*orders;
    const fixM=(c.fixMonth||158000)+(c.shopMonth!=null?c.shopMonth:2500)+(c.fremdMonth!=null?c.fremdMonth:3000);
    const f=g.hochrechnung/U, gw=(U-cogs-dhl-pack-pay-ifm)*f-spend*f-fixM;
-   const el=document.getElementById("gwVal");if(el)el.innerHTML=`<span class="amp ${gw>=g.gewinn.plan?"gruen":gw>=.8*g.gewinn.plan?"gelb":"rot"}"></span> ${eur(gw)}`;
-   const sb=document.getElementById("gwSub");if(sb)sb.innerHTML=`Hochrechnung · Plan ${eur(g.gewinn.plan)} · echte Kosten wie im Marketing-Cockpit, Werbung mit heutiger Quote`;
-  }).catch(()=>{});}
+   window._gwRes={v:`<span class="amp ${gw>=g.gewinn.plan?"gruen":gw>=.8*g.gewinn.plan?"gelb":"rot"}"></span> ${eur(gw)}`,s:`Hochrechnung · Plan ${eur(g.gewinn.plan)} · echte Kosten wie im Marketing-Cockpit, Werbung mit heutiger Quote`};gwFill();
+  }).catch(()=>{window._gw=0;});}
  // Kommende Monate als Zeitraum oben (Can, 14.12.2026): Monat anklicken → dieselben Kacheln mit Plan-Daten
  { const v=D.vorschau,box=document.getElementById("shopF");
   if(v&&v.monate&&box&&!box.querySelector("[data-z]")){const MN=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];

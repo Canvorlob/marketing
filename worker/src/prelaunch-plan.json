@@ -6,7 +6,7 @@
    "name": "Mavi Travelbecher",
    "kategorie": "Trinkflasche/Outdoor",
    "geklaert_am": "2026-12-01",
-   "gruppe": "Ankunft 08.01. · Flugware schon da",
+   "gruppe": "Ankunft ca. 20.01. · Flugware schon da",
    "produkte": [
     {
      "sevio_id": "51e3135a-a406-4771-a5d7-3521d6ba8e03",
@@ -36,7 +36,7 @@
     "bestellt": null,
     "flugware_da": "2026-12-01",
     "vorverkauf": "2026-12-27",
-    "schiff_da": "2027-01-08"
+    "schiff_da": "2027-01-20"
    },
    "phase_hinweis": "Phase von Hand gesetzt: Flugware (25 je Farbe) ist da, in Sevio fehlt dafür noch der Transport.",
    "termine": [
@@ -145,12 +145,13 @@
      "wer": "Mavis"
     },
     {
-     "datum": "2027-01-08",
+     "datum": "2027-01-20",
      "schritt": "Container da",
-     "kanal": "Lager"
+     "kanal": "Lager",
+     "ca": true
     },
     {
-     "datum": "2027-01-14",
+     "datum": "2027-01-21",
      "schritt": "Normalverkauf",
      "kanal": "Shop",
      "aufgabe_id": "325a379a-70ea-40e6-8c98-4d840cd741d8",
@@ -188,8 +189,8 @@
     },
     {
      "titel": "Normalverkauf",
-     "wert": "ca. 14.01.27",
-     "sub": "Container im Lager 08.01. + Puffer",
+     "wert": "Do 21.01.27",
+     "sub": "Container im Lager ca. 20.01. · Gratis-Versand endet 14.01.",
      "farbe": "blue"
     }
    ],
@@ -391,7 +392,7 @@
    "name": "Neue Gläser: Taya, Sumi, Celie, Martini Paris",
    "kategorie": "Glas",
    "geklaert_am": "2026-12-16",
-   "gruppe": "Lager 12.01. · 54. Container",
+   "gruppe": "Lager ca. 20.01. · 54. Container · Luftfracht seit 21.12.",
    "ablauf": "individuell",
    "produkte": [
     {
@@ -448,9 +449,9 @@
    "phase_datum": {
     "sample_da": null,
     "bestellt": null,
-    "flugware_da": null,
+    "flugware_da": "2026-12-21",
     "vorverkauf": null,
-    "schiff_da": "2027-01-12",
+    "schiff_da": "2027-01-20",
     "normalverkauf": "2027-01-15"
    },
    "offen": [],
@@ -470,7 +471,7 @@
     {
      "titel": "Launch",
      "wert": "Fr 15.01.",
-     "sub": "eigene Mail 18:00 – Wertigkeit statt Preis",
+     "sub": "eigene Mail 18:00 – Ware ca. 20.01., Kunden warten",
      "farbe": "green"
     },
     {
@@ -482,6 +483,12 @@
    ],
    "termine": [
     {
+     "datum": "2026-12-21",
+     "schritt": "Luftfracht da (je 10 Stück)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
      "datum": "2027-01-05",
      "schritt": "Briefing Gläser-Mail",
      "kanal": "Mail",
@@ -489,10 +496,11 @@
      "wer": "Christian"
     },
     {
-     "datum": "2027-01-12",
-     "schritt": "Ware da (54. Container)",
-     "kanal": "Lager",
-     "ca": true
+     "datum": "2027-01-11",
+     "schritt": "Shopbilder mit Luftfracht",
+     "kanal": "Shop",
+     "aufgabe_id": "801c437d-077b-499d-9bc2-27daab39a2c2",
+     "wer": "Alina"
     },
     {
      "datum": "2027-01-13",
@@ -521,6 +529,12 @@
      "kanal": "Social",
      "aufgabe_id": "059983ae-3edf-41b0-96e1-56e2bcafb42d",
      "wer": "Jess"
+    },
+    {
+     "datum": "2027-01-20",
+     "schritt": "Ware da (54. Container)",
+     "kanal": "Lager",
+     "ca": true
     }
    ]
   },
@@ -960,7 +974,7 @@
    "name": "Alaska Bowls (klein + Schale Ø21)",
    "kategorie": "Geschirr-Accessoires · Alaska",
    "geklaert_am": "2026-12-16",
-   "gruppe": "Ankunft 12.01. / 22.01.",
+   "gruppe": "Ankunft ca. 20.01. / 02.02.",
    "ablauf": "individuell",
    "produkte": [
     {
@@ -984,19 +998,20 @@
     "bestellt": null,
     "flugware_da": "2026-12-17",
     "vorverkauf": "2027-01-14",
-    "schiff_da": "2027-01-12",
+    "schiff_da": "2027-01-20",
     "normalverkauf": "2027-01-15"
    },
    "offen": [],
    "klaviyo": {
     "liste": "SzvUtn",
-    "formular": "TdHtaH"
+    "formular": "TdHtaH",
+    "formular_schale": "SBtp3W"
    },
    "kacheln": [
     {
      "titel": "Ablauf",
      "wert": "Schlanke Warteliste",
-     "sub": "ab So 03.01., Wartelisten-Tag 14.01.",
+     "sub": "Bowl + Schale ab So 03.01., Wartelisten-Tag 14.01.",
      "farbe": "gold"
     },
     {
@@ -1008,7 +1023,7 @@
     {
      "titel": "Launch",
      "wert": "Fr 15.01.",
-     "sub": "große Schale Nachzug 23.01.",
+     "sub": "kleine Bowl · große Schale ab Mo 02.02.",
      "farbe": "green"
     },
     {
@@ -1048,7 +1063,7 @@
     },
     {
      "datum": "2027-01-03",
-     "schritt": "Bowl live als Warteliste",
+     "schritt": "Bowl + Schale live als Warteliste",
      "kanal": "Shop",
      "aufgabe_id": "b2717918-9384-472f-a159-b56f99eb7212",
      "wer": "Alina"
@@ -1066,12 +1081,6 @@
      "kanal": "Social",
      "aufgabe_id": "9355a529-315d-40ef-9174-426f17b441d9",
      "wer": "Alina (Urlaub Jess)"
-    },
-    {
-     "datum": "2027-01-12",
-     "schritt": "Ware da (kleine Bowl)",
-     "kanal": "Lager",
-     "ca": true
     },
     {
      "datum": "2027-01-13",
@@ -1109,17 +1118,30 @@
      "wer": "Jess"
     },
     {
-     "datum": "2027-01-22",
+     "datum": "2027-01-20",
+     "schritt": "Ware da (kleine Bowl)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2027-02-02",
      "schritt": "Ware da (große Schale)",
      "kanal": "Lager",
      "ca": true
     },
     {
-     "datum": "2027-01-23",
-     "schritt": "Große Schale live",
+     "datum": "2027-02-02",
+     "schritt": "Große Schale kaufbar",
      "kanal": "Shop",
      "aufgabe_id": "95908f1e-28d4-479f-8130-b97d00e32d4b",
      "wer": "Alina"
+    },
+    {
+     "datum": "2027-02-02",
+     "schritt": "Mail: Schale ist da",
+     "kanal": "Mail",
+     "aufgabe_id": "742fa84a-07df-4c65-bc62-87a78ece51d2",
+     "wer": "Christian"
     }
    ]
   },

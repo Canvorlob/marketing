@@ -729,7 +729,7 @@
     "bestellt": null,
     "flugware_da": "2026-12-27",
     "vorverkauf": "2027-01-17",
-    "schiff_da": "2027-01-22"
+    "schiff_da": "2027-02-02"
    },
    "phase_hinweis": "Flugware kommt 17.–27.12. (Nuru geplant 27.12.). Haven und Terra nicht im Launch. Handtücher ohne Sample, aber vorbestellbar.",
    "termine": [
@@ -863,11 +863,6 @@
      "wer": "Mavis"
     },
     {
-     "datum": "2027-01-22",
-     "schritt": "Container da (55.)",
-     "kanal": "Lager"
-    },
-    {
      "datum": "2027-01-25",
      "schritt": "Ads-Creatives",
      "kanal": "Ads",
@@ -887,6 +882,12 @@
      "kanal": "Ads",
      "aufgabe_id": "ddcd921c-7b16-43bd-9c7b-09cf59952c4b",
      "wer": "Can"
+    },
+    {
+     "datum": "2027-02-02",
+     "schritt": "Container da (55.)",
+     "kanal": "Lager",
+     "ca": true
     }
    ],
    "offen": [
@@ -915,13 +916,13 @@
     {
      "titel": "Vorverkauf",
      "wert": "ab 17.01.27",
-     "sub": "Warteliste 17.01., alle 18.01. · Versand ab ca. 26.01.",
+     "sub": "Warteliste 17.01., alle 18.01. · Versand ab ca. 03.02.",
      "farbe": "gold"
     },
     {
      "titel": "Normalverkauf",
      "wert": "29.01.27",
-     "sub": "55. Container 22.01. + Puffer · Ads starten",
+     "sub": "55. Container ca. 02.02. · Ads starten",
      "farbe": "blue"
     }
    ],

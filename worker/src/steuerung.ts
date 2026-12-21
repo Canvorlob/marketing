@@ -153,7 +153,7 @@ const katOfProductId = (id: string | null | undefined, typ?: string | null): str
 };
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v30:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v31:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v8:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -822,7 +822,26 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const [mtd, l8] = await Promise.all([wahrerUmsatz(env, until.slice(0, 8) + "01", until), wahrerUmsatz(env, l8von, until)]);
     const restTage = Object.keys(VJ_DEZ).filter((x) => x > until.slice(8, 10));
     const lyRest = restTage.reduce((a, x) => a + VJ_DEZ[x], 0);
-    return lyWd > 0 ? { ty: l8.gesamt, lyWd, tempo: l8.gesamt / lyWd, lyRest, M: lyRest / lyWd, katL8: l8.kat, katMtd: mtd.kat, istGesamt: mtd.gesamt, restTage } : null;
+    // Tempo über die Saison (Can, 21.12.2026): statt nur der letzten 8 Tage alle Monatstage gegen dieselben Wochentage im Vorjahr,
+    // ohne Aktionstage (Nachlauf nach Aktionsende, Ausreißer > 1,6 × Median in einem der Jahre) und ohne die Versandschluss-Tage (Phase „keinHoch“),
+    // weil der Versandschluss je Jahr an einem anderen Tag liegt.
+    const tage = await tagesUmsatz(env, until.slice(0, 8) + "01", until).catch(() => null);
+    let tempoSaison: number | null = null, saisonTage: string[] = [];
+    if (tage) {
+      const vs = RULES.phasen.filter((ph: any) => ph.keinHoch);
+      const nachAktion = (d: string) => RULES.aktionsEnden.some((e: string) => d > e && d <= shift(e, RULES.nachlaufTage));
+      const kand = Object.keys(tage).filter((d) => !nachAktion(d) && !vs.some((ph: any) => d >= ph.von && d <= ph.bis))
+        .filter((d) => VJ_DEZ[String(Number(d.slice(8, 10)) + 1).padStart(2, "0")] != null);
+      const med = (a: number[]) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
+      const vjOf = (d: string) => VJ_DEZ[String(Number(d.slice(8, 10)) + 1).padStart(2, "0")];
+      const mT = med(kand.map((d) => tage[d])), mV = med(kand.map(vjOf));
+      saisonTage = kand.filter((d) => tage[d] <= 1.6 * mT && vjOf(d) <= 1.6 * mV);
+      const sT = saisonTage.reduce((a, d) => a + tage[d], 0), sV = saisonTage.reduce((a, d) => a + vjOf(d), 0);
+      if (saisonTage.length >= 5 && sV > 0) tempoSaison = sT / sV;
+    }
+    const tempo8 = lyWd > 0 ? l8.gesamt / lyWd : null;
+    const tempo = tempoSaison ?? tempo8;
+    return tempo != null && lyWd > 0 ? { ty: l8.gesamt, lyWd, tempo, tempo8, tempoSaison, saisonTage, lyRest, M: (lyRest / lyWd) * (tempo / (tempo8 || tempo)), katL8: l8.kat, katMtd: mtd.kat, istGesamt: mtd.gesamt, restTage } : null;
   })().catch(() => null);
   if (saison && planData) {
     for (const r of planData.kategorien as any[]) {
@@ -833,7 +852,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     }
     const th = (planData.kategorien as any[]).reduce((a, r) => a + r.hochrechnung, 0);
     planData.gesamt.ist = r2(saison.istGesamt); planData.gesamt.hochrechnung = r2(th); planData.gesamt.erreichung = planData.gesamt.plan > 0 ? r4(th / planData.gesamt.plan) : null;
-    planData.hinweis = "Plan = Sevio-Umsatzplan (Sandy), je Kategorie nach Anteil am Waren-Forecast verteilt; „mit Ware möglich“ = Waren-Forecast. Ist = Umsatz netto + Versand − Retouren (Shopify). Hochrechnung nach Vorjahresverlauf: Ist + Rest des Vorjahresmonats × Tempo der letzten 8 Tage (gleiche Wochentage).";
+    planData.hinweis = "Plan = Sevio-Umsatzplan (Sandy), je Kategorie nach Anteil am Waren-Forecast verteilt; „mit Ware möglich“ = Waren-Forecast. Ist = Umsatz netto + Versand − Retouren (Shopify). Hochrechnung nach Vorjahresverlauf: Ist + Rest des Vorjahresmonats × Tempo der Saison gegen dieselben Wochentage im Vorjahr (ohne Aktionstage und ohne Versandschluss-Tage).";
   }
   const shopSpendMtd = Object.values(monat).reduce((a, m) => a + m.meta + m.google, 0);
   const shopQuoteMtd = planData && planData.gesamt.ist > 0 && shopSpendMtd > 0 ? shopSpendMtd / planData.gesamt.ist : null;
@@ -1078,7 +1097,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       const lyStark = starkTage.reduce((a, dd) => a + VJ_DEZ[dd], 0), tageStark = starkTage.length;
       return {
         plan: r2(planData.gesamt.plan), ist: r2(planData.gesamt.ist), bis: until, offen: r2(offen),
-        faktorLetzte8: r4(tempo), noetigFaktor: lyRest > 0 ? r4(offen / lyRest) : null,
+        faktor: r4(tempo), faktorLetzte8: saison.tempo8 != null ? r4(saison.tempo8) : null, faktorSaisonTage: saison.saisonTage.length,
+        hochrechnungLetzte8: saison.tempo8 != null ? r2(planData.gesamt.ist + lyRest * saison.tempo8) : null, noetigFaktor: lyRest > 0 ? r4(offen / lyRest) : null,
         hochrechnung: r2(planData.gesamt.ist + lyRest * tempo),
         starkBis: stark, noetigProTagStark: tageStark && lyRest ? r2((offen * lyStark / lyRest) / tageStark) : null,
         erwartetProTagStark: tageStark ? r2(lyStark * tempo / tageStark) : null,
@@ -1128,6 +1148,17 @@ const eur = (x: number) => Math.round(x).toLocaleString("de-DE") + " €";
 /** Vorladen der Bestelltage ohne Meta (für den ersten Aufbau des Caches). */
 
 /** Echter Umsatz (Can, 11.12.2026): netto + Versand − Retouren aus ShopifyQL, je Kategorie; Versand nach Umsatzanteil verteilt. */
+/** Wahrer Umsatz je Tag (netto + Versand; Retouren sind in net_sales enthalten). */
+async function tagesUmsatz(env: Env, von: string, bis: string): Promise<Record<string, number>> {
+  const key = `steu:tag:v1:${von}:${bis}`;
+  const c = await env.KV.get(key); if (c) return JSON.parse(c);
+  const rows = await shopifyQlAll(env as any, `FROM sales SHOW net_sales, shipping_charges GROUP BY day SINCE ${von} UNTIL ${bis}`);
+  const out: Record<string, number> = {};
+  for (const r of rows) { const d = String(r.day ?? "").slice(0, 10); if (d) out[d] = (Number(r.net_sales) || 0) + (Number(r.shipping_charges) || 0); }
+  await env.KV.put(key, JSON.stringify(out), { expirationTtl: 2 * 3600 });
+  return out;
+}
+
 async function wahrerUmsatz(env: Env, von: string, bis: string): Promise<{ gesamt: number; kat: Record<string, number> }> {
   const key = `steu:wahr:v1:${von}:${bis}`;
   const c = await env.KV.get(key); if (c) return JSON.parse(c);

@@ -214,7 +214,7 @@
    "name": "Marmor Kollektion (Siena/Lucca)",
    "kategorie": "Marmor · Küche & Bad",
    "geklaert_am": "2026-12-03",
-   "gruppe": "Ankunft 29.12. · Marmor LCL Indien",
+   "gruppe": "Ankunft 04.01. · Marmor LCL Indien",
    "ablauf": "individuell",
    "produkte": [
     {
@@ -307,13 +307,13 @@
     },
     {
      "titel": "Ware da",
-     "wert": "29.12.26",
+     "wert": "Mo 04.01.",
      "sub": "Muster vorhanden",
      "farbe": "blue"
     },
     {
      "titel": "Launch",
-     "wert": "Do 07.01.",
+     "wert": "Fr 08.01.",
      "sub": "Kollektionsseite „Marmor Kollektion“",
      "farbe": "green"
     },
@@ -333,13 +333,13 @@
      "wer": "Christian"
     },
     {
-     "datum": "2026-12-29",
+     "datum": "2027-01-04",
      "schritt": "Ware da (Marmor LCL)",
      "kanal": "Lager",
      "ca": true
     },
     {
-     "datum": "2026-12-30",
+     "datum": "2027-01-05",
      "schritt": "Shooting Marmor Kollektion",
      "kanal": "Content",
      "aufgabe_id": "7b9a5c97-b44c-4eb4-ae3a-db2d24da8d0f",
@@ -353,33 +353,33 @@
      "wer": "Christian"
     },
     {
-     "datum": "2027-01-05",
+     "datum": "2027-01-07",
      "schritt": "Produkte, Sets und Kollektion im Shop",
      "kanal": "Shop",
      "aufgabe_id": "885e8e1d-b0ed-4ef9-b5fc-2946e179f102",
      "wer": "Alina"
     },
     {
-     "datum": "2027-01-07",
+     "datum": "2027-01-08",
      "schritt": "Launch Marmor Kollektion",
      "kanal": "Shop"
     },
     {
-     "datum": "2027-01-07",
+     "datum": "2027-01-08",
      "schritt": "Ads live (50 €/Tag)",
      "kanal": "Ads",
      "aufgabe_id": "324afe19-b101-47ce-bf42-3f11a727f036",
      "wer": "Christian"
     },
     {
-     "datum": "2027-01-07",
+     "datum": "2027-01-08",
      "schritt": "Launch-Mail 18:00",
      "kanal": "Mail",
      "aufgabe_id": "ce68af6e-0a61-4b4c-9dcd-50bee4aa10cb",
      "wer": "Christian"
     },
     {
-     "datum": "2027-01-07",
+     "datum": "2027-01-08",
      "schritt": "Story und Post",
      "kanal": "Social",
      "aufgabe_id": "b461229c-071c-4648-9dc7-804a4777f62e",

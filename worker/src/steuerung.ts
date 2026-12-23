@@ -153,7 +153,7 @@ const katOfProductId = (id: string | null | undefined, typ?: string | null): str
 };
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v32:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v33:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v8:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -1148,7 +1148,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
         hochrechnung: r2(hoch), hochrechnungUnten: r2(planData.gesamt.ist + restUnten),
         faktorSeitVersandschluss: tempoVS != null ? r4(tempoVS) : null, tageSeitVersandschluss: vsTage.length,
         starkBis: stark, noetigProTagStark: tageStark && lyRest ? r2((offen * lyStark / lyRest) / tageStark) : null,
-        erwartetProTagStark: tageStark ? r2(lyStark * tempo / tageStark) : null,
+        erwartetProTagStark: tageStark ? r2(lyStark * (tempoVS != null && phase?.keinHoch ? tempoVS : tempo) / tageStark) : null,
         moeglich: planData.gesamt.moeglich ?? null,
         gewinn: gewinnEcht,
         letzte8ProTag: r2(ty / 8), shopQuoteMtd: shopQuoteMtd == null ? null : r4(shopQuoteMtd),

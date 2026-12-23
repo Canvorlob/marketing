@@ -153,7 +153,7 @@ const katOfProductId = (id: string | null | undefined, typ?: string | null): str
 };
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v33:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v34:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v8:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -1094,7 +1094,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       if (!days.length) return null;
       const S = (k: string) => days.reduce((a, x) => a + (Number(x[k]) || 0), 0);
       const c: any = cfg ?? {};
-      const U = S("net") + S("ship"), orders = S("orders"), cogs = S("cogs"), werbung = S("meta") + S("goog"), ifm = S("ifm");
+      const ifmG = await ifmGoaffpro(env, ms, until).catch((e) => { hinweise.push("Influencer-Provisionen: " + String((e as Error).message).slice(0, 80)); return null; });
+      const U = S("net") + S("ship"), orders = S("orders"), cogs = S("cogs"), werbung = S("meta") + S("goog"), ifm = ifmG ? ifmG.freigegeben : S("ifm");
       const dhl = orders * (c.ship ?? 8.37), pack = orders * (c.pack ?? 0.8), pay = (c.payPct ?? 0.0255) * U * 1.19 + (c.payFix ?? 0.16) * orders;
       const fix = (c.fixMonth ?? 158000) + (c.shopMonth ?? 2500) + (c.fremdMonth ?? 3000);
       const kostenQ = U > 0 ? (cogs + dhl + pack + pay + ifm) / U : 0, werbeQ = U > 0 ? werbung / U : 0;
@@ -1104,7 +1105,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       return {
         plan: pm ? r2(gewinnNachPlan(pm, pm.umsatz, null)) : null,
         hochrechnung: r2(f(hoch)), unten: r2(f(unten)), bisher: r2(dbBis - fix * Number(until.slice(8, 10)) / Number(new Date(Date.UTC(Number(until.slice(0, 4)), Number(until.slice(5, 7)), 0)).getUTCDate())),
-        basis: { umsatz: r2(U), wareneinsatzQuote: r4(U > 0 ? cogs / U : 0), kostenQuote: r4(kostenQ), werbeQuote: r4(werbeQ), influencer: r2(ifm), fixkosten: r2(fix), bestellungen: orders },
+        basis: { umsatz: r2(U), wareneinsatzQuote: r4(U > 0 ? cogs / U : 0), kostenQuote: r4(kostenQ), werbeQuote: r4(werbeQ), influencer: r2(ifm), influencerOffen: ifmG ? ifmG.offen : null, influencerQuelle: ifmG ? "GoAffPro live" : "Dashboard-Tageswerte", fixkosten: r2(fix), bestellungen: orders },
       };
     } catch (e) { hinweise.push("Gewinn-Hochrechnung: " + String((e as Error).message).slice(0, 100)); return null; }
   })();
@@ -1252,6 +1253,26 @@ function planMonat(sevio: SevioExport | null, key: string): { umsatz: number; wa
   const loc = (PNL as any).monate?.[key] ?? null;
   if (ex && Number(ex.umsatz) > 0) return { ...(loc ?? { waren: 0, prozent: {}, fix: {} }), umsatz: Number(ex.umsatz) };
   return loc;
+}
+/** Freigegebene Influencer-Provisionen direkt aus GoAffPro (Can, 03.12.2026: nur „approved“ zählt).
+ *  Die Tageswerte im alten Dashboard werden beim ersten Abruf eingefroren, solange die Bestellungen noch „new“ sind –
+ *  darum hier immer den ganzen Zeitraum frisch abfragen (23.12.2026). 2 h Cache. */
+async function ifmGoaffpro(env: Env, since: string, until: string): Promise<{ freigegeben: number; offen: number } | null> {
+  const at = String(env.GOAFFPRO_ACCESS_TOKEN ?? ""), pt = String(env.GOAFFPRO_PUBLIC_TOKEN ?? "");
+  if (!at || !pt) return null;
+  const key = `steu:ifm:v1:${since}:${until}`; const c = await env.KV.get(key); if (c) return JSON.parse(c);
+  let freigegeben = 0, offen = 0, off = 0;
+  for (let i = 0; i < 20; i++) {
+    const r = await fetch(`https://api.goaffpro.com/v1/admin/orders?fields=commission,status&limit=1000&offset=${off}&created_at_min=${since}&created_at_max=${shift(until, 1)}`,
+      { headers: { "X-GOAFFPRO-ACCESS-TOKEN": at, "X-GOAFFPRO-PUBLIC-TOKEN": pt, accept: "application/json" } });
+    if (!r.ok) throw new Error(`GoAffPro HTTP ${r.status}`);
+    const orders: any[] = ((await r.json()) as any).orders ?? [];
+    for (const o of orders) { if (o.status === "approved") freigegeben += Number(o.commission) || 0; else if (o.status === "new" || o.status === "pending") offen += Number(o.commission) || 0; }
+    if (orders.length < 1000) break; off += 1000;
+  }
+  const out = { freigegeben: r2(freigegeben), offen: r2(offen) };
+  await env.KV.put(key, JSON.stringify(out), { expirationTtl: 7200 });
+  return out;
 }
 /** Gewinn nach Plan-Kostensätzen: Umsatz − Ware − variable Kosten (ohne Werbung) − Werbung − Fixkosten. */
 function gewinnNachPlan(pm: { umsatz: number; waren: number; prozent: Record<string, number>; fix: Record<string, number> }, umsatz: number, werbung: number | null): number {

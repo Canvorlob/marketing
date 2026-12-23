@@ -153,7 +153,7 @@ const katOfProductId = (id: string | null | undefined, typ?: string | null): str
 };
 
 export const STEUERUNG_PATH = "/steuerung.json";
-const KV_RESULT = "steu:v31:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
+const KV_RESULT = "steu:v32:result"; // Version hochzählen = Neuberechnung nach Code-Änderung
 const KV_LINKMAP = "steu:v8:linkmap";
 const KV_HALTEN = "steu:v1:halten";
 const SHOP = "https://7oclock.de";
@@ -190,6 +190,7 @@ export const RULES = {
   // Starke Phase vor Weihnachten (Can, 11.12.2026): 20-%-Schritte für Kampagnen, die auch seit der letzten Änderung gut laufen,
   // zusätzlicher Anpassungstag Sonntag 14.12.; danach zurück auf 15 %.
   // Budgetaufbau Weihnachten (Can, 14.12.2026): bis 18.12. jeden Werktag anpassen, 19.–24.12. keine Erhöhungen, 25.–31.12. zweite Welle
+  versandschluss: "2026-12-20", // ab 20.12. kein garantierter Versand vor Weihnachten (Can); gemessen wird ab dem Tag danach
   phasen: [
     { von: "2026-12-11", bis: "2026-12-18", schrittHoch: 0.2, extraTage: ["2026-12-15", "2026-12-17"] },
     { von: "2026-12-19", bis: "2026-12-24", schrittHoch: 0.15, extraTage: [], keinHoch: true },
@@ -841,7 +842,22 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     }
     const tempo8 = lyWd > 0 ? l8.gesamt / lyWd : null;
     const tempo = tempoSaison ?? tempo8;
-    return tempo != null && lyWd > 0 ? { ty: l8.gesamt, lyWd, tempo, tempo8, tempoSaison, saisonTage, lyRest, M: (lyRest / lyWd) * (tempo / (tempo8 || tempo)), katL8: l8.kat, katMtd: mtd.kat, istGesamt: mtd.gesamt, restTage } : null;
+    // Nach dem Versandschluss (Can, 23.12.2026): die Tage bis Heiligabend laufen nicht im Saison-Tempo. Für die restlichen Tage der
+    // Versandschluss-Phase zählt das Tempo seit dem Versandschluss (nach Datum gegen das Vorjahr, weil Weihnachten am Datum hängt),
+    // ab dem 25. wieder das Saison-Tempo. Untere Grenze: alle Resttage im Tempo seit Versandschluss.
+    const vsPhase = RULES.phasen.find((ph: any) => ph.keinHoch) ?? null;
+    let tempoVS: number | null = null, vsTage: string[] = [];
+    if (tage && RULES.versandschluss) {
+      vsTage = Object.keys(tage).filter((d) => d > RULES.versandschluss && d <= until && VJ_DEZ[d.slice(8, 10)] != null).sort();
+      const sT = vsTage.reduce((a, d) => a + tage[d], 0), sV = vsTage.reduce((a, d) => a + VJ_DEZ[d.slice(8, 10)], 0);
+      if (vsTage.length >= 2 && sV > 0) tempoVS = sT / sV;
+    }
+    const inVS = (dd: string) => !!vsPhase && tempoVS != null && dd <= vsPhase.bis.slice(8, 10);
+    const lyRestVS = restTage.filter(inVS).reduce((a, x) => a + VJ_DEZ[x], 0);
+    const lyRestNach = lyRest - lyRestVS;
+    const restProj = tempo != null ? lyRestVS * (tempoVS ?? tempo) + lyRestNach * tempo : 0;
+    const restUnten = tempo != null ? lyRest * Math.min(tempoVS ?? tempo, tempo) : 0;
+    return tempo != null && lyWd > 0 ? { ty: l8.gesamt, lyWd, tempo, tempo8, tempoSaison, saisonTage, tempoVS, vsTage, lyRest, lyRestVS, restProj, restUnten, M: l8.gesamt > 0 ? restProj / l8.gesamt : 0, katL8: l8.kat, katMtd: mtd.kat, istGesamt: mtd.gesamt, restTage } : null;
   })().catch(() => null);
   if (saison && planData) {
     for (const r of planData.kategorien as any[]) {
@@ -852,7 +868,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     }
     const th = (planData.kategorien as any[]).reduce((a, r) => a + r.hochrechnung, 0);
     planData.gesamt.ist = r2(saison.istGesamt); planData.gesamt.hochrechnung = r2(th); planData.gesamt.erreichung = planData.gesamt.plan > 0 ? r4(th / planData.gesamt.plan) : null;
-    planData.hinweis = "Plan = Sevio-Umsatzplan (Sandy), je Kategorie nach Anteil am Waren-Forecast verteilt; „mit Ware möglich“ = Waren-Forecast. Ist = Umsatz netto + Versand − Retouren (Shopify). Hochrechnung nach Vorjahresverlauf: Ist + Rest des Vorjahresmonats × Tempo der Saison gegen dieselben Wochentage im Vorjahr (ohne Aktionstage und ohne Versandschluss-Tage).";
+    planData.hinweis = "Plan = Sevio-Umsatzplan (Sandy), je Kategorie nach Anteil am Waren-Forecast verteilt; „mit Ware möglich“ = Waren-Forecast. Ist = Umsatz netto + Versand − Retouren (Shopify). Hochrechnung nach Vorjahresverlauf: Ist + Rest des Vorjahresmonats × Tempo der Saison gegen dieselben Wochentage im Vorjahr (ohne Aktionstage und ohne Versandschluss-Tage); nach dem Versandschluss laufen die Tage bis Heiligabend im Tempo seit Versandschluss.";
   }
   const shopSpendMtd = Object.values(monat).reduce((a, m) => a + m.meta + m.google, 0);
   const shopQuoteMtd = planData && planData.gesamt.ist > 0 && shopSpendMtd > 0 ? shopSpendMtd / planData.gesamt.ist : null;
@@ -1064,6 +1080,35 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     return out;
   };
 
+  // Gewinn-Hochrechnung mit echten Kosten wie im Marketing-Cockpit (Can, 14.12.2026), nicht mit Sandys Plan-Kostensätzen:
+  // Umsatz (netto + Versand − Retouren) − Wareneinsatz (Shopify) − DHL/Verpackung/Zahlung je Bestellung (zentrale Config)
+  // − Werbung (Meta + Google inkl. Marke) − freigegebene Influencer-Provisionen − Fixkosten des Monats.
+  // Rest des Monats: Kosten- und Werbequote wie bisher im Monat.
+  const gewinnEcht = await (async () => {
+    try {
+      if (!planData || !saison) return null;
+      const pm = planMonat(sevio, until.slice(0, 7));
+      const [sum, cfg] = await Promise.all([get("/summary.json"), get("/config.json").catch(() => null)]);
+      const ms = until.slice(0, 8) + "01";
+      const days: any[] = (sum?.days ?? []).filter((x: any) => x.d >= ms && x.d <= until);
+      if (!days.length) return null;
+      const S = (k: string) => days.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+      const c: any = cfg ?? {};
+      const U = S("net") + S("ship"), orders = S("orders"), cogs = S("cogs"), werbung = S("meta") + S("goog"), ifm = S("ifm");
+      const dhl = orders * (c.ship ?? 8.37), pack = orders * (c.pack ?? 0.8), pay = (c.payPct ?? 0.0255) * U * 1.19 + (c.payFix ?? 0.16) * orders;
+      const fix = (c.fixMonth ?? 158000) + (c.shopMonth ?? 2500) + (c.fremdMonth ?? 3000);
+      const kostenQ = U > 0 ? (cogs + dhl + pack + pay + ifm) / U : 0, werbeQ = U > 0 ? werbung / U : 0;
+      const dbBis = U - cogs - dhl - pack - pay - ifm - werbung;
+      const f = (umsatz: number) => dbBis + Math.max(0, umsatz - U) * (1 - kostenQ - werbeQ) - fix;
+      const hoch = planData.gesamt.ist + saison.restProj, unten = planData.gesamt.ist + saison.restUnten;
+      return {
+        plan: pm ? r2(gewinnNachPlan(pm, pm.umsatz, null)) : null,
+        hochrechnung: r2(f(hoch)), unten: r2(f(unten)), bisher: r2(dbBis - fix * Number(until.slice(8, 10)) / Number(new Date(Date.UTC(Number(until.slice(0, 4)), Number(until.slice(5, 7)), 0)).getUTCDate())),
+        basis: { umsatz: r2(U), wareneinsatzQuote: r4(U > 0 ? cogs / U : 0), kostenQuote: r4(kostenQ), werbeQuote: r4(werbeQ), influencer: r2(ifm), fixkosten: r2(fix), bestellungen: orders },
+      };
+    } catch (e) { hinweise.push("Gewinn-Hochrechnung: " + String((e as Error).message).slice(0, 100)); return null; }
+  })();
+
   return {
     hebel,
     generatedAt: new Date(now).toISOString(), heute: today, zeitraum: { since, until }, zeitraumKategorien: { since: since28, until },
@@ -1090,7 +1135,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     shopGesamt: (() => {
       // Hochrechnung nach Vorjahresverlauf (Can, 11.12.2026): Restmonat = Vorjahres-Rest × Faktor der letzten 8 Tage gegen dieselben Tage im Vorjahr
       if (!planData || !saison) return null;
-      const { ty, tempo, lyRest, restTage } = saison;
+      const { ty, tempo, lyRest, restTage, restProj, restUnten, tempoVS, vsTage } = saison;
+      const hoch = planData.gesamt.ist + restProj;
       const offen = planData.gesamt.plan - planData.gesamt.ist;
       const stark = (phase ?? RULES.phasen[0])?.bis ?? null;
       const starkTage = restTage.filter((dd) => stark && dd <= stark.slice(8, 10));
@@ -1099,12 +1145,12 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
         plan: r2(planData.gesamt.plan), ist: r2(planData.gesamt.ist), bis: until, offen: r2(offen),
         faktor: r4(tempo), faktorLetzte8: saison.tempo8 != null ? r4(saison.tempo8) : null, faktorSaisonTage: saison.saisonTage.length,
         hochrechnungLetzte8: saison.tempo8 != null ? r2(planData.gesamt.ist + lyRest * saison.tempo8) : null, noetigFaktor: lyRest > 0 ? r4(offen / lyRest) : null,
-        hochrechnung: r2(planData.gesamt.ist + lyRest * tempo),
+        hochrechnung: r2(hoch), hochrechnungUnten: r2(planData.gesamt.ist + restUnten),
+        faktorSeitVersandschluss: tempoVS != null ? r4(tempoVS) : null, tageSeitVersandschluss: vsTage.length,
         starkBis: stark, noetigProTagStark: tageStark && lyRest ? r2((offen * lyStark / lyRest) / tageStark) : null,
         erwartetProTagStark: tageStark ? r2(lyStark * tempo / tageStark) : null,
         moeglich: planData.gesamt.moeglich ?? null,
-        gewinn: (() => { const pm = planMonat(sevio, until.slice(0, 7)); if (!pm) return null; const hoch = planData.gesamt.ist + lyRest * tempo;
-          return { plan: r2(gewinnNachPlan(pm, pm.umsatz, null)), hochrechnung: r2(gewinnNachPlan(pm, hoch, shopQuoteMtd != null ? shopQuoteMtd * hoch : null)) }; })(),
+        gewinn: gewinnEcht,
         letzte8ProTag: r2(ty / 8), shopQuoteMtd: shopQuoteMtd == null ? null : r4(shopQuoteMtd),
         freiProTag: shopQuoteMtd == null ? null : r2(Math.max(0, (RULES.shopQuote - shopQuoteMtd)) * (ty / 8)),
       };

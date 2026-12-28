@@ -100,9 +100,9 @@ function famCard(f,d0){d0=d0||{};
     <h3 style="margin-top:14px">Produkte</h3><table><tr><th>Produkt</th><th>Preis</th><th>Container</th><th>Flugware</th></tr>${prod}</table></div>
   </div>${off}</details>`}
 function render(d){
- const L=d.prelaunch||[],F=(d.plan&&d.plan.familien)||[];
- const inPlan=new Set(F.flatMap(f=>(f.produkte||[]).map(p=>p.sevio_id)));
- const rest=L.filter(p=>!inPlan.has(p.product_id));
+ const SHOW=["juna"];/* Coming-Soon-Test: nur diese Familien */
+ const F=((d.plan&&d.plan.familien)||[]).filter(f=>SHOW.includes(f.id));
+ const rest=[];
  document.getElementById("stand").textContent=d.generatedAt?("Stand "+new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})):"";
  const nP=F.reduce((a,f)=>a+(f.produkte||[]).length,0)+rest.length;
  const cntPh=i=>F.filter(f=>(Number(f.phase)||0)===i).length+rest.filter(p=>phaseOf(p)===i).length;

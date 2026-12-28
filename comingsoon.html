@@ -128,12 +128,8 @@ function famCard(f,d0){d0=d0||{};
  return `<details class=fam><summary><div class=lh><span class=chev>›</span><div><div class=grp>${esc(f.gruppe||"")}</div><div class=ln>${esc(f.name)}</div><div class=lk>${esc(f.kategorie||"")} · ${(f.produkte||[]).length} Produkte · geklärt am ${dt(f.geklaert_am)}${wlChip}</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div></summary>
   ${shopKarte(f)}
   ${contentKarte(f)}
-  <div class=tl>${[1,2,3,4,5].map(i=>`<div class="st ${i<ph?"done":i===ph?"cur":""}"><b>${PH[i]}</b><span>${ds[i-1]?dt(ds[i-1])+(ds[i-1]>today?" (geplant)":""):"–"}</span></div>`).join("")}</div>
-  ${f.phase_hinweis?`<div class=hint>${esc(f.phase_hinweis)}</div>`:""}
-  ${wlRed}<div class=kt>${wlK}${wlZ}${(f.kacheln||[]).map(k=>`<div class="kk ${esc(k.farbe||"")}"><div class=kn>${esc(k.titel)}</div><div class=kw>${esc(k.wert)}</div>${k.sub?`<div class=ks>${esc(k.sub)}</div>`:""}</div>`).join("")}</div>
   <div class=cols style="grid-template-columns:1fr">
-   <div class=box><h3>Termine</h3>${tm||'<div class=empty>–</div>'}
-    <h3 style="margin-top:14px">Produkte</h3><table><tr><th>Produkt</th><th>Flugsamples</th><th>Preis</th><th>Container</th></tr>${prod}</table></div>
+   <div class=box><h3>Produkte</h3><table><tr><th>Produkt</th><th>Flugsamples</th><th>Preis</th><th>Container</th></tr>${prod}</table></div>
   </div>${off}</details>`}
 function render(d){
  const SHOW=["juna"];/* Coming-Soon-Test: nur diese Familien */

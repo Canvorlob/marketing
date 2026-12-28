@@ -46,6 +46,7 @@ details.fam>summary .lh{align-items:center}details.fam>summary .lh>div{flex:1}
 
 .kk.wl{border-left:6px solid #561a22;background:#fbf4f3}.kk.wl .kw{color:#561a22}.wlc{color:#561a22}
 .kk.wlz.ok{border-left:6px solid var(--green)}.kk.wlz.warn{border-left:6px solid var(--gold);background:#fdf8ee}.kk.wlz.bad{border-left:6px solid #c13c3c;background:#fbeeee}.kk.wlz.bad .kw{color:#c13c3c}.wlred{background:#fbeeee;border:1px solid #c13c3c;color:#7a1f1f;border-radius:10px;padding:12px 14px;margin:12px 0 0;font-size:14px}
+.csk{border:1px solid #e6dfd3;border-radius:10px;margin:10px 0 14px;background:#fff}.csk>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px}.csk>summary::-webkit-details-marker{display:none}.csk[open]>summary .chev{transform:rotate(90deg)}.cst{margin-left:auto;font-size:12px;padding:3px 9px;border-radius:20px;background:#f3ede4;color:#7a6a55}.cst.ok{background:#e4efe3;color:#2f6b34}.csb{padding:0 16px 16px}.csb ul{margin:6px 0 12px 18px;padding:0}.csb li{margin:3px 0}.csbtn{margin-top:14px;padding:10px 18px;border-radius:8px;border:0;background:#2b2b2b;color:#fff;font-size:14px;cursor:pointer}.csbtn.ok{background:#fff;color:#2b2b2b;border:1px solid #ccc}
 </style></head><body><div class=wrap>
 <div class=brand><a href="index.html">7 O'CLOCK · CONTROLLING</a></div>
 <h1>Coming Soon</h1>
@@ -70,7 +71,7 @@ const NEXT={0:"Sample abwarten – danach Content-Moment „Sample kommt an“."
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dt=s=>s?new Date(String(s).slice(0,10)+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"}):"";
 const g=(o,...ks)=>{for(const k of ks){const v=k.split(".").reduce((a,x)=>a==null?a:a[x],o);if(v!=null&&v!=="")return v}return null};
-fetch(URL_P).then(r=>r.json()).then(d=>render(d)).catch(e=>{document.getElementById("stand").textContent="Daten nicht verfügbar: "+e.message});
+Promise.all([fetch(URL_P).then(r=>r.json()),fetch(URL_S).then(r=>r.json()).catch(()=>({status:{}}))]).then(([d,st])=>{STATUS=st.status||{};LAST=d;render(d)}).catch(e=>{document.getElementById("stand").textContent="Daten nicht verfügbar: "+e.message});
 function phaseOf(p){return Number(p.phase)||0}
 function dates(p){const d=p.phasen_datum||{};return ["sample_da","bestellt","flugware_da","vorverkauf","schiff_da"].map(k=>d[k]||null)}
 /* Flugsamples: live aus Sevio (marketing-export → prelaunch), bis dahin von Hand aus der Launch-Übersicht (28.12.) */
@@ -78,6 +79,21 @@ const FLUG_HAND={"934c27ee-02ca-4201-a63e-df6fa8c51a81":1,"f1c4ef0b-4e25-4afc-a0
 function flug(id,d0){const s=((d0&&d0.prelaunch)||[]).find(x=>x.product_id===id);
  if(s&&(s.flugware_menge!=null||s.flugware_status))return{menge:s.flugware_menge,status:s.flugware_status,datum:s.flugware_datum,quelle:"sevio"};
  if(FLUG_HAND[id])return{menge:5,status:"angekommen",datum:"2026-12-23",quelle:"hand"};return null}
+/* Karte „Produkt im Shop anlegen“: so stellen wir es uns im Shop vor (je Familie) */
+const URL_S="https://rohertrag-worker.can-11b.workers.dev/comingsoon-status.json";
+let STATUS={};
+const SHOP_VORGABE={
+ juna:{punkte:["Nur als Sets verkaufen, die Einzelteile sind nicht einzeln kaufbar.","Kein Streichpreis.","Kategorie: Vorratsgläser (Küche)."],
+  sets:[["Aufbewahrungsgläser-Set","klein, mittel, groß, XL",39.99],["Frischhaltebehälter-Set","klein, mittel, groß",49.99],["Komplett-Set","alle 7 Teile",84.99]]}
+};
+function shopKarte(f){const v=SHOP_VORGABE[f.id];const s=((STATUS[f.id]||{}).shop)||{};
+ const sets=v&&v.sets?`<table><tr><th>Set</th><th>Inhalt</th><th>Preis</th></tr>${v.sets.map(x=>`<tr><td><b>${esc(x[0])}</b></td><td>${esc(x[1])}</td><td>${x[2].toLocaleString("de-DE",{minimumFractionDigits:2})} €</td></tr>`).join("")}</table>`:"";
+ return `<details class="csk ${s.done?"ok":""}" id="shop-${esc(f.id)}"><summary><span class=chev>›</span><b>Produkt im Shop anlegen</b><span class="cst ${s.done?"ok":""}">${s.done?`✓ Angelegt am ${dt(s.at)}`:"Offen"}</span></summary>
+  <div class=csb><h3>So stellen wir es uns im Shop vor</h3>${v?`<ul>${v.punkte.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${sets}`:`<div class=empty>Noch keine Vorgabe von Can.</div>`}
+  <button class="csbtn ${s.done?"ok":""}" onclick="setShop('${esc(f.id)}',${s.done?"false":"true"})">${s.done?"Zurücksetzen":"Produkt angelegt"}</button></div></details>`}
+function setShop(fam,done){fetch(URL_S,{method:"POST",body:JSON.stringify({fam,feld:"shop",done})}).then(r=>r.json()).then(j=>{STATUS=j.status||{};if(LAST)render(LAST)}).catch(e=>alertBox("Speichern ging nicht: "+e.message))}
+function alertBox(t){document.getElementById("stand").textContent=t}
+let LAST=null;
 function famCard(f,d0){d0=d0||{};
  const ph=Number(f.phase)||0,pd=f.phase_datum||{},ds=["sample_da","bestellt","flugware_da","vorverkauf","schiff_da"].map(k=>pd[k]||null);
  const today=new Date().toISOString().slice(0,10);
@@ -97,6 +113,7 @@ function famCard(f,d0){d0=d0||{};
  const wlChip=wl?` · <b class=wlc>${wl.anzahl.toLocaleString("de-DE")} auf der Warteliste</b>`:"";
  const off=(f.offen||[]).length?`<div class=off><b>Offen:</b> ${(f.offen||[]).map(o=>`${esc(o.was)}${o.wer?` <b>(${esc(o.wer)})</b>`:""}`).join(" · ")}</div>`:"";
  return `<details class=fam><summary><div class=lh><span class=chev>›</span><div><div class=grp>${esc(f.gruppe||"")}</div><div class=ln>${esc(f.name)}</div><div class=lk>${esc(f.kategorie||"")} · ${(f.produkte||[]).length} Produkte · geklärt am ${dt(f.geklaert_am)}${wlChip}</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div></summary>
+  ${shopKarte(f)}
   <div class=tl>${[1,2,3,4,5].map(i=>`<div class="st ${i<ph?"done":i===ph?"cur":""}"><b>${PH[i]}</b><span>${ds[i-1]?dt(ds[i-1])+(ds[i-1]>today?" (geplant)":""):"–"}</span></div>`).join("")}</div>
   ${f.phase_hinweis?`<div class=hint>${esc(f.phase_hinweis)}</div>`:""}
   ${wlRed}<div class=kt>${wlK}${wlZ}${(f.kacheln||[]).map(k=>`<div class="kk ${esc(k.farbe||"")}"><div class=kn>${esc(k.titel)}</div><div class=kw>${esc(k.wert)}</div>${k.sub?`<div class=ks>${esc(k.sub)}</div>`:""}</div>`).join("")}</div>

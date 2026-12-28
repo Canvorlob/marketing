@@ -146,6 +146,19 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === STEUERUNG_PATH) return handleSteuerung(request, env, ctx);
+    if (url.pathname === "/comingsoon-status.json") {
+      // Coming Soon: Häkchen je Produktfamilie (z. B. „shop“ = Produkt im Shop angelegt). POST als text/plain-JSON → keine Preflight-Anfrage.
+      const KEY = "cs:status:v1";
+      const st: Record<string, Record<string, { done: boolean; at: string }>> = JSON.parse((await env.KV.get(KEY)) ?? "{}");
+      if (request.method === "POST") {
+        const b = JSON.parse((await request.text().catch(() => "")) || "{}");
+        const fam = String(b.fam ?? "").slice(0, 60), feld = String(b.feld ?? "").slice(0, 30);
+        if (!/^[a-z0-9-]+$/.test(fam) || !/^[a-z0-9_]+$/.test(feld)) return new Response(JSON.stringify({ ok: false }), { status: 400, headers: STEU_HEADERS });
+        (st[fam] ??= {})[feld] = { done: !!b.done, at: new Date().toISOString() };
+        await env.KV.put(KEY, JSON.stringify(st));
+      }
+      return new Response(JSON.stringify({ ok: true, status: st }), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
+    }
     if (url.pathname === "/prelaunch.json") {
       // Prelaunch-Übersicht aus dem nächtlichen Sevio-Abruf (Quelle: Sevio marketing-export)
       // Nahezu live: ist der letzte Sevio-Abruf älter als 10 Minuten, wird neu geholt (1 Abruf).

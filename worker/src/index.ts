@@ -150,12 +150,12 @@ export default {
     if (url.pathname === "/comingsoon-status.json") {
       // Coming Soon: Häkchen je Produktfamilie (z. B. „shop“ = Produkt im Shop angelegt). POST als text/plain-JSON → keine Preflight-Anfrage.
       const KEY = "cs:status:v1";
-      const st: Record<string, Record<string, { done: boolean; at: string }>> = JSON.parse((await env.KV.get(KEY)) ?? "{}");
+      const st: Record<string, Record<string, { done: boolean; at: string; wert?: string }>> = JSON.parse((await env.KV.get(KEY)) ?? "{}");
       if (request.method === "POST") {
         const b = JSON.parse((await request.text().catch(() => "")) || "{}");
         const fam = String(b.fam ?? "").slice(0, 60), feld = String(b.feld ?? "").slice(0, 30);
         if (!/^[a-z0-9-]+$/.test(fam) || !/^[a-z0-9_]+$/.test(feld)) return new Response(JSON.stringify({ ok: false }), { status: 400, headers: STEU_HEADERS });
-        (st[fam] ??= {})[feld] = { done: !!b.done, at: new Date().toISOString() };
+        (st[fam] ??= {})[feld] = { done: !!b.done, at: new Date().toISOString(), ...(b.wert ? { wert: String(b.wert).slice(0, 200) } : {}) };
         await env.KV.put(KEY, JSON.stringify(st));
       }
       // Aufgaben je Karte: Frist aus der Konfiguration, Status und Titel live aus dem letzten Sevio-Abruf

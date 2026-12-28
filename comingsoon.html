@@ -46,7 +46,7 @@ details.fam>summary .lh{align-items:center}details.fam>summary .lh>div{flex:1}
 
 .kk.wl{border-left:6px solid #561a22;background:#fbf4f3}.kk.wl .kw{color:#561a22}.wlc{color:#561a22}
 .kk.wlz.ok{border-left:6px solid var(--green)}.kk.wlz.warn{border-left:6px solid var(--gold);background:#fdf8ee}.kk.wlz.bad{border-left:6px solid #c13c3c;background:#fbeeee}.kk.wlz.bad .kw{color:#c13c3c}.wlred{background:#fbeeee;border:1px solid #c13c3c;color:#7a1f1f;border-radius:10px;padding:12px 14px;margin:12px 0 0;font-size:14px}
-.csk{border:1px solid #e6dfd3;border-radius:10px;margin:10px 0 14px;background:#fff}.csk>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px}.csk>summary::-webkit-details-marker{display:none}.csk[open]>summary .chev{transform:rotate(90deg)}.cst{margin-left:auto;font-size:12px;padding:3px 9px;border-radius:20px;background:#f3ede4;color:#7a6a55}.cst.ok{background:#e4efe3;color:#2f6b34}.csb{padding:0 16px 16px}.csb ul{margin:6px 0 12px 18px;padding:0}.csb li{margin:3px 0}.csbtn{margin-top:14px;padding:10px 18px;border-radius:8px;border:0;background:#2b2b2b;color:#fff;font-size:14px;cursor:pointer}.csent{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0 12px;padding:12px 14px;background:#f8f4f0}.csent a{color:#462f09}.csoff{margin-top:14px;padding:12px 14px;border:1px dashed #c9a465}.csoff ul{margin:6px 0 0 18px}.csauf{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:4px 0 12px;padding:10px 14px;background:#f8f4f0;font-size:13px}.csfr b.over{color:#c13c3c}.csfc{font-size:12px;color:#6b5a3e}.csbtn.ok{background:#fff;color:#2b2b2b;border:1px solid #ccc}
+.csk{border:1px solid #e6dfd3;border-radius:10px;margin:10px 0 14px;background:#fff}.csk>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px}.csk>summary::-webkit-details-marker{display:none}.csk[open]>summary .chev{transform:rotate(90deg)}.cst{margin-left:auto;font-size:12px;padding:3px 9px;border-radius:20px;background:#f3ede4;color:#7a6a55}.cst.ok{background:#e4efe3;color:#2f6b34}.csb{padding:0 16px 16px}.csb ul{margin:6px 0 12px 18px;padding:0}.csb li{margin:3px 0}.csbtn{margin-top:14px;padding:10px 18px;border-radius:8px;border:0;background:#2b2b2b;color:#fff;font-size:14px;cursor:pointer}.csent{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0 12px;padding:12px 14px;background:#f8f4f0}.csent a{color:#462f09}.csoff{margin-top:14px;padding:12px 14px;border:1px dashed #c9a465}.csoff ul{margin:6px 0 0 18px}.csauf{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:4px 0 12px;padding:10px 14px;background:#f8f4f0;font-size:13px}.csfr b.over{color:#c13c3c}.csfc{font-size:12px;color:#6b5a3e}.csk.dran{border-color:#c9a465;background:#fffaf0}.cst.dran{background:#c9a465;color:#2b2b2b}.csform{display:flex;flex-wrap:wrap;gap:10px}.csform .csbtn{margin-top:10px}.csbtn.ok{background:#fff;color:#2b2b2b;border:1px solid #ccc}
 </style></head><body><div class=wrap>
 <div class=brand><a href="index.html">7 O'CLOCK · CONTROLLING</a></div>
 <h1>Coming Soon</h1>
@@ -107,6 +107,15 @@ function contentKarte(f){const v=CONTENT_VORGABE[f.id];const s=((STATUS[f.id]||{
   <h3 style="margin-top:14px">Content-Ideen</h3><ul>${v.ideen.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${v.status?`<div class=na style="margin-top:6px">${esc(v.status)}</div>`:""}`:`<div class=empty>Noch keine Vorgabe von Can.</div>`}
   <button class="csbtn ${s.done?"ok":""}" onclick="setFeld('${esc(f.id)}','content',${s.done?"false":"true"})">${s.done?"Zurücksetzen":"Content vorhanden"}</button></div></details>`}
 function setFeld(fam,feld,done){fetch(URL_S,{method:"POST",body:JSON.stringify({fam,feld,done})}).then(r=>r.json()).then(j=>{STATUS=j.status||{};AUFG=j.aufgaben||AUFG;if(LAST)render(LAST)}).catch(e=>alertBox("Speichern ging nicht: "+e.message))}
+/* Karte „Entscheidung Launch-Form (Can)“: aktiv, sobald Shop und Content abgehakt sind */
+const FORMEN=[["direkt","Direkt launchen"],["teaser","Teaser / Coming Soon"],["vorverkauf","Vorverkauf mit Anreiz"]];
+function entscheidKarte(f){const S=STATUS[f.id]||{},bereit=(S.shop||{}).done&&(S.content||{}).done,e=S.launchform||{},gew=e.done&&FORMEN.find(x=>x[0]===e.wert);
+ const chip=gew?`<span class="cst ok">✓ ${esc(gew[1])}</span>`:bereit?`<span class="cst dran">Can ist dran</span>`:`<span class=cst>Wartet auf Shop und Content</span>`;
+ return `<details class="csk ${gew?"ok":bereit?"dran":""}" ${bereit&&!gew?"open":""}><summary><span class=chev>›</span><b>Entscheidung Launch-Form (Can)</b>${chip}</summary>
+  <div class=csb>${gew?`<div>Entschieden am ${dt(e.at)}: <b>${esc(gew[1])}</b>. Daraus werden die Mail-, Ads- und Social-Aufgaben abgeleitet.</div><button class="csbtn ok" onclick="setFeld('${esc(f.id)}','launchform',false)">Zurücksetzen</button>`
+  :bereit?`<div>Shop und Content sind fertig. Wie geht es weiter?</div><div class=csform>${FORMEN.map(x=>`<button class=csbtn onclick="setForm('${esc(f.id)}','${x[0]}')">${esc(x[1])}</button>`).join("")}</div>`
+  :`<div class=empty>Wird aktiv, sobald „Produkt angelegt“ und „Content vorhanden“ abgehakt sind.</div>`}</div></details>`}
+function setForm(fam,wert){fetch(URL_S,{method:"POST",body:JSON.stringify({fam,feld:"launchform",done:true,wert})}).then(r=>r.json()).then(j=>{STATUS=j.status||{};AUFG=j.aufgaben||AUFG;if(LAST)render(LAST)}).catch(e=>alertBox("Speichern ging nicht: "+e.message))}
 function setShop(fam,done){fetch(URL_S,{method:"POST",body:JSON.stringify({fam,feld:"shop",done})}).then(r=>r.json()).then(j=>{STATUS=j.status||{};AUFG=j.aufgaben||AUFG;if(LAST)render(LAST)}).catch(e=>alertBox("Speichern ging nicht: "+e.message))}
 function alertBox(t){document.getElementById("stand").textContent=t}
 let LAST=null;
@@ -131,6 +140,7 @@ function famCard(f,d0){d0=d0||{};
  return `<details class=fam><summary><div class=lh><span class=chev>›</span><div><div class=grp>${esc(f.gruppe||"")}</div><div class=ln>${esc(f.name)}</div><div class=lk>${esc(f.kategorie||"")} · ${(f.produkte||[]).length} Produkte · geklärt am ${dt(f.geklaert_am)}${wlChip}</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div></summary>
   ${shopKarte(f)}
   ${contentKarte(f)}
+  ${entscheidKarte(f)}
   <div class=cols style="grid-template-columns:1fr">
    <div class=box><h3>Produkte</h3><table><tr><th>Produkt</th><th>Flugsamples</th><th>Preis</th><th>Container</th></tr>${prod}</table></div>
   </div>${off}</details>`}

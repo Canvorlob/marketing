@@ -95,8 +95,7 @@ function shopKarte(f){const v=SHOP_VORGABE[f.id];const s=((STATUS[f.id]||{}).sho
 /* Karte „Social-Media-Content“: Inspo von Can, Ideen, Haken „Content vorhanden“ */
 const CONTENT_VORGABE={
  juna:{inspo:[["Inspo-Reel 1","https://www.instagram.com/reel/C63CratxB3m/"],["Inspo-Reel 2","https://www.instagram.com/reel/DeuN-3pKDC4/"],["Inspo-Reel 3","https://www.instagram.com/reel/DfpexW9ohKN/"],["Inspo-Reel 4","https://www.instagram.com/reel/Daa4NV4tfZY/"],["Inspo-Reel 5","https://www.instagram.com/reel/Dd2a4wqThlb/"],["Inspo-Reel 6","https://www.instagram.com/reel/DeD2wdRTmSa/"]],
-  ideen:["Meal Prep am Sonntag: kochen, portionieren, Deckel drauf, ab in den Kühlschrank.","Die volle Woche im Kühlschrank: alle Behälter gestapelt und befüllt.","Vorrat umfüllen: Nudeln, Reis, Haferflocken aus der Packung in die Gläser.","Rezeptbuch zeigen: ein High-Protein-Gericht kochen und in den Behälter füllen."],
-  status:"Vorschlag von Claude, wartet auf Can"}
+  ideen:["Meal Prep am Sonntag: kochen, portionieren, Deckel drauf, ab in den Kühlschrank.","Die volle Woche im Kühlschrank: alle Behälter gestapelt und befüllt.","Vorrat umfüllen: Nudeln, Reis, Haferflocken aus der Packung in die Gläser.","Rezeptbuch zeigen: ein High-Protein-Gericht kochen und in den Behälter füllen."]}
 };
 function contentKarte(f){const v=CONTENT_VORGABE[f.id];const s=((STATUS[f.id]||{}).content)||{};
  return `<details class="csk ${s.done?"ok":""}"><summary><span class=chev>›</span><b>Social-Media-Content</b><span class="cst ${s.done?"ok":""}">${s.done?`✓ Vorhanden seit ${dt(s.at)}`:"Offen"}</span></summary>

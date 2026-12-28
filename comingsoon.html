@@ -46,7 +46,7 @@ details.fam>summary .lh{align-items:center}details.fam>summary .lh>div{flex:1}
 
 .kk.wl{border-left:6px solid #561a22;background:#fbf4f3}.kk.wl .kw{color:#561a22}.wlc{color:#561a22}
 .kk.wlz.ok{border-left:6px solid var(--green)}.kk.wlz.warn{border-left:6px solid var(--gold);background:#fdf8ee}.kk.wlz.bad{border-left:6px solid #c13c3c;background:#fbeeee}.kk.wlz.bad .kw{color:#c13c3c}.wlred{background:#fbeeee;border:1px solid #c13c3c;color:#7a1f1f;border-radius:10px;padding:12px 14px;margin:12px 0 0;font-size:14px}
-.csk{border:1px solid #e6dfd3;border-radius:10px;margin:10px 0 14px;background:#fff}.csk>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px}.csk>summary::-webkit-details-marker{display:none}.csk[open]>summary .chev{transform:rotate(90deg)}.cst{margin-left:auto;font-size:12px;padding:3px 9px;border-radius:20px;background:#f3ede4;color:#7a6a55}.cst.ok{background:#e4efe3;color:#2f6b34}.csb{padding:0 16px 16px}.csb ul{margin:6px 0 12px 18px;padding:0}.csb li{margin:3px 0}.csbtn{margin-top:14px;padding:10px 18px;border-radius:8px;border:0;background:#2b2b2b;color:#fff;font-size:14px;cursor:pointer}.csent{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0 12px;padding:12px 14px;background:#f8f4f0}.csent a{color:#462f09}.csoff{margin-top:14px;padding:12px 14px;border:1px dashed #c9a465}.csoff ul{margin:6px 0 0 18px}.csbtn.ok{background:#fff;color:#2b2b2b;border:1px solid #ccc}
+.csk{border:1px solid #e6dfd3;border-radius:10px;margin:10px 0 14px;background:#fff}.csk>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px}.csk>summary::-webkit-details-marker{display:none}.csk[open]>summary .chev{transform:rotate(90deg)}.cst{margin-left:auto;font-size:12px;padding:3px 9px;border-radius:20px;background:#f3ede4;color:#7a6a55}.cst.ok{background:#e4efe3;color:#2f6b34}.csb{padding:0 16px 16px}.csb ul{margin:6px 0 12px 18px;padding:0}.csb li{margin:3px 0}.csbtn{margin-top:14px;padding:10px 18px;border-radius:8px;border:0;background:#2b2b2b;color:#fff;font-size:14px;cursor:pointer}.csent{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0 12px;padding:12px 14px;background:#f8f4f0}.csent a{color:#462f09}.csoff{margin-top:14px;padding:12px 14px;border:1px dashed #c9a465}.csoff ul{margin:6px 0 0 18px}.csauf{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:4px 0 12px;padding:10px 14px;background:#f8f4f0;font-size:13px}.csfr b.over{color:#c13c3c}.csfc{font-size:12px;color:#6b5a3e}.csbtn.ok{background:#fff;color:#2b2b2b;border:1px solid #ccc}
 </style></head><body><div class=wrap>
 <div class=brand><a href="index.html">7 O'CLOCK · CONTROLLING</a></div>
 <h1>Coming Soon</h1>
@@ -80,17 +80,21 @@ function flug(id,d0){const s=((d0&&d0.prelaunch)||[]).find(x=>x.product_id===id)
  if(FLUG_HAND[id])return{menge:5,status:"angekommen",datum:"2026-12-23",quelle:"hand"};return null}
 /* Karte „Produkt im Shop anlegen“: so stellen wir es uns im Shop vor (je Familie) */
 const URL_S="https://rohertrag-worker.can-11b.workers.dev/comingsoon-status.json";
-let STATUS={};
+let STATUS={},AUFG={};
 const SHOP_VORGABE={
  juna:{punkte:["Frischhaltebehälter als Meal-Prep-Set positionieren (Name, Bilder befüllt, Texte rund um Meal Prep).","Gratis zum Meal-Prep-Set und Komplett-Set: High-Protein-Rezeptbuch als PDF, kommt nach dem Kauf per Mail.","Kein Streichpreis.","Kategorie: Vorratsgläser (Küche)."],
   offen:["Nur als Sets oder auch einzeln verkaufen? Falls einzeln: Set-Preis vs. Summe der Einzelpreise (3 Behälter einzeln 49,97 €, Set 49,99 €) – Entscheidung Can.","Maße und Füllmenge, Mikrowelle/Ofen/Spülmaschine (vom Lieferanten).","Anzahl der Rezepte im Rezeptbuch."],
   entwurf:[["Produktseite Meal-Prep-Set","https://claude.ai/artifact/GSE59NgK7oz51eooGFUf1Y#artboard-Main"],["Produktseite mit Einzelboxen","https://claude.ai/artifact/GSE59NgK7oz51eooGFUf1Y#artboard-Einzeln"],["Kollektionsseite Juna","https://claude.ai/artifact/GSE59NgK7oz51eooGFUf1Y#artboard-Kollektion"]],
   sets:[["Aufbewahrungsgläser-Set","klein, mittel, groß, XL",39.99],["Frischhaltebehälter-Set","klein, mittel, groß",49.99],["Komplett-Set","alle 7 Teile",84.99]]}
 };
+function fristChip(fam,feld){const a=((AUFG[fam]||{})[feld])||{};return a.frist?`<span class=csfc>bis ${dt(a.frist)}</span>`:""}
+function aufgZeile(fam,feld){const a=((AUFG[fam]||{})[feld])||{};const ST={open:["Noch nicht begonnen","s-open"],in_progress:["In Bearbeitung","s-prog"],feedback:["Rückmeldung","s-fb"],done:["Erledigt","s-done"],cancelled:["Abgebrochen","s-stop"]};
+ const today=new Date().toISOString().slice(0,10),st=ST[a.status],over=a.frist&&a.frist<today&&a.status!=="done";
+ return `<div class=csauf><span class=csfr>Deadline: <b class="${over?"over":""}">${a.frist?dt(a.frist)+(over?" · überfällig":""):"–"}</b></span>${a.id?`<a class=al href="https://sev-io.lovable.app/aufgaben?task=${encodeURIComponent(a.id)}" target=_blank>Aufgabe öffnen ↗</a>${st?`<span class="sp ${st[1]}">${st[0]}</span>`:`<span class="sp s-open">Noch nicht begonnen</span>`}`:`<span class=na>Aufgabe noch nicht angelegt</span>`}</div>`}
 function shopKarte(f){const v=SHOP_VORGABE[f.id];const s=((STATUS[f.id]||{}).shop)||{};
  const sets=v&&v.sets?`<table><tr><th>Set</th><th>Inhalt</th><th>Preis</th></tr>${v.sets.map(x=>`<tr><td><b>${esc(x[0])}</b></td><td>${esc(x[1])}</td><td>${x[2].toLocaleString("de-DE",{minimumFractionDigits:2})} €</td></tr>`).join("")}</table>`:"";
- return `<details class="csk ${s.done?"ok":""}" id="shop-${esc(f.id)}"><summary><span class=chev>›</span><b>Produkt im Shop anlegen</b><span class="cst ${s.done?"ok":""}">${s.done?`✓ Angelegt am ${dt(s.at)}`:"Offen"}</span></summary>
-  <div class=csb><h3>So stellen wir es uns im Shop vor</h3>${v?`${v.entwurf?`<div class=csent><b>Entwurf ansehen:</b> ${v.entwurf.map(e=>`<a href="${esc(e[1])}" target=_blank>${esc(e[0])} ↗</a>`).join("")}</div>`:""}<ul>${v.punkte.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${sets}${v.offen?`<div class=csoff><b>Noch offen</b><ul>${v.offen.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}`:`<div class=empty>Noch keine Vorgabe von Can.</div>`}
+ return `<details class="csk ${s.done?"ok":""}" id="shop-${esc(f.id)}"><summary><span class=chev>›</span><b>Produkt im Shop anlegen</b>${fristChip(f.id,"shop")}<span class="cst ${s.done?"ok":""}">${s.done?`✓ Angelegt am ${dt(s.at)}`:"Offen"}</span></summary>
+  <div class=csb>${aufgZeile(f.id,"shop")}<h3>So stellen wir es uns im Shop vor</h3>${v?`${v.entwurf?`<div class=csent><b>Entwurf ansehen:</b> ${v.entwurf.map(e=>`<a href="${esc(e[1])}" target=_blank>${esc(e[0])} ↗</a>`).join("")}</div>`:""}<ul>${v.punkte.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${sets}${v.offen?`<div class=csoff><b>Noch offen</b><ul>${v.offen.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}`:`<div class=empty>Noch keine Vorgabe von Can.</div>`}
   <button class="csbtn ${s.done?"ok":""}" onclick="setShop('${esc(f.id)}',${s.done?"false":"true"})">${s.done?"Zurücksetzen":"Produkt angelegt"}</button></div></details>`}
 /* Karte „Social-Media-Content“: Inspo von Can, Ideen, Haken „Content vorhanden“ */
 const CONTENT_VORGABE={
@@ -98,12 +102,12 @@ const CONTENT_VORGABE={
   ideen:["Meal Prep am Sonntag: kochen, portionieren, Deckel drauf, ab in den Kühlschrank.","Die volle Woche im Kühlschrank: alle Behälter gestapelt und befüllt.","Vorrat umfüllen: Nudeln, Reis, Haferflocken aus der Packung in die Gläser.","Rezeptbuch zeigen: ein High-Protein-Gericht kochen und in den Behälter füllen."]}
 };
 function contentKarte(f){const v=CONTENT_VORGABE[f.id];const s=((STATUS[f.id]||{}).content)||{};
- return `<details class="csk ${s.done?"ok":""}"><summary><span class=chev>›</span><b>Social-Media-Content</b><span class="cst ${s.done?"ok":""}">${s.done?`✓ Vorhanden seit ${dt(s.at)}`:"Offen"}</span></summary>
-  <div class=csb>${v?`<h3>Inspo-Videos von Can</h3>${v.inspo.length?`<ul>${v.inspo.map(x=>`<li><a href="${esc(x[1])}" target=_blank>${esc(x[0])} ↗</a></li>`).join("")}</ul>`:`<div class=empty>Noch keine Inspo hinterlegt.</div>`}
+ return `<details class="csk ${s.done?"ok":""}"><summary><span class=chev>›</span><b>Social-Media-Content</b>${fristChip(f.id,"content")}<span class="cst ${s.done?"ok":""}">${s.done?`✓ Vorhanden seit ${dt(s.at)}`:"Offen"}</span></summary>
+  <div class=csb>${aufgZeile(f.id,"content")}${v?`<h3>Inspo-Videos von Can</h3>${v.inspo.length?`<ul>${v.inspo.map(x=>`<li><a href="${esc(x[1])}" target=_blank>${esc(x[0])} ↗</a></li>`).join("")}</ul>`:`<div class=empty>Noch keine Inspo hinterlegt.</div>`}
   <h3 style="margin-top:14px">Content-Ideen</h3><ul>${v.ideen.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${v.status?`<div class=na style="margin-top:6px">${esc(v.status)}</div>`:""}`:`<div class=empty>Noch keine Vorgabe von Can.</div>`}
   <button class="csbtn ${s.done?"ok":""}" onclick="setFeld('${esc(f.id)}','content',${s.done?"false":"true"})">${s.done?"Zurücksetzen":"Content vorhanden"}</button></div></details>`}
-function setFeld(fam,feld,done){fetch(URL_S,{method:"POST",body:JSON.stringify({fam,feld,done})}).then(r=>r.json()).then(j=>{STATUS=j.status||{};if(LAST)render(LAST)}).catch(e=>alertBox("Speichern ging nicht: "+e.message))}
-function setShop(fam,done){fetch(URL_S,{method:"POST",body:JSON.stringify({fam,feld:"shop",done})}).then(r=>r.json()).then(j=>{STATUS=j.status||{};if(LAST)render(LAST)}).catch(e=>alertBox("Speichern ging nicht: "+e.message))}
+function setFeld(fam,feld,done){fetch(URL_S,{method:"POST",body:JSON.stringify({fam,feld,done})}).then(r=>r.json()).then(j=>{STATUS=j.status||{};AUFG=j.aufgaben||AUFG;if(LAST)render(LAST)}).catch(e=>alertBox("Speichern ging nicht: "+e.message))}
+function setShop(fam,done){fetch(URL_S,{method:"POST",body:JSON.stringify({fam,feld:"shop",done})}).then(r=>r.json()).then(j=>{STATUS=j.status||{};AUFG=j.aufgaben||AUFG;if(LAST)render(LAST)}).catch(e=>alertBox("Speichern ging nicht: "+e.message))}
 function alertBox(t){document.getElementById("stand").textContent=t}
 let LAST=null;
 function famCard(f,d0){d0=d0||{};
@@ -153,5 +157,5 @@ function render(d){
  moments.sort((a,b)=>(a.erreicht===b.erreicht?0:a.erreicht?-1:1));
  (document.getElementById("content")||{}).innerHTML=moments.length?`<tr><th>Produkt</th><th>Content-Moment</th><th>Status</th></tr>`+moments.map(m=>`<tr><td><b>${esc(m.n)}</b></td><td>${esc(m.t)}</td><td>${m.erreicht?`jetzt (seit ${dt(m.datum)||"–"})`:"als Nächstes"}</td></tr>`).join(""):`<tr><td class=empty>Keine anstehenden Content-Momente.</td></tr>`;
 }
-Promise.all([fetch(URL_P).then(r=>r.json()),fetch(URL_S).then(r=>r.json()).catch(()=>({status:{}}))]).then(([d,st])=>{STATUS=st.status||{};LAST=d;render(d)}).catch(e=>{document.getElementById("stand").textContent="Daten nicht verfügbar: "+e.message});
+Promise.all([fetch(URL_P).then(r=>r.json()),fetch(URL_S).then(r=>r.json()).catch(()=>({status:{}}))]).then(([d,st])=>{STATUS=st.status||{};AUFG=st.aufgaben||{};LAST=d;render(d)}).catch(e=>{document.getElementById("stand").textContent="Daten nicht verfügbar: "+e.message});
 </script></body></html>

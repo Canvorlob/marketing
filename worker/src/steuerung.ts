@@ -21,6 +21,7 @@ import TOPF_MARMOR from "./topf-marmor.json";
 import TYP_KAT from "./shopify-typ-kategorie.json";
 import PLAN from "./prelaunch-plan.json";
 import LUECKEN from "./luecken-plan.json";
+import CS_AUFGABEN from "./comingsoon-aufgaben.json";
 import PNL from "./pnl-plan.json";
 const KV_LUECKE_DONE = "steu:luecke:done:v1";
 const VJ_DEZ: Record<string, number> = {"01":49256.84,"02":13911.45,"03":14615.5,"04":14406.74,"05":16609.2,"06":16594.89,"07":25604.74,"08":19282.43,"09":38377.72,"10":26662.48,"11":22771.0,"12":22534.23,"13":28527.93,"14":35859.61,"15":26590.03,"16":30270.46,"17":24249.17,"18":19899.91,"19":12858.12,"20":15258.84,"21":17581.78,"22":10285.8,"23":11195.45,"24":14735.68,"25":25364.81,"26":24008.16,"27":19621.42,"28":21835.18,"29":23081.65,"30":22203.74,"31":15038.81}; // Dezember 2025 je Tag: Umsatz netto + Versand − Retouren aus Shopify (die „Wahrheit“, Can 11.12.2026)
@@ -44,6 +45,7 @@ export async function refreshSevio(env: Env): Promise<{ ok: boolean; info: strin
     const ids = [...new Set([
       ...((PLAN as any).familien ?? []).flatMap((f: any) => (f.termine ?? []).map((t: any) => t.aufgabe_id).filter(Boolean)),
       ...((LUECKEN as any).massnahmen ?? []).map((m: any) => m.aufgabe_id).filter(Boolean),
+      ...Object.values(CS_AUFGABEN as any).flatMap((f: any) => (f && typeof f === "object" ? Object.values(f) : []).map((k: any) => k?.aufgabe_id)).filter(Boolean),
     ])].slice(0, 200);
     const q = ids.length ? `?aufgaben=${encodeURIComponent(ids.join(","))}` : "";
     const r = await fetch("https://mngtkgllcmhfvtjzvyea.supabase.co/functions/v1/marketing-export" + q, { headers: { "x-export-key": key } });

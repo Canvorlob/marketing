@@ -1,5 +1,6 @@
 import legacy from "../worker.js";
 import PRELAUNCH_PLAN from "./prelaunch-plan.json";
+import CS_AUFGABEN from "./comingsoon-aufgaben.json";
 import { REICHWEITE_PATH, handleReichweite } from "./lager-reichweite.ts";
 import { ACTIVITIES_PATH, ADS_PATH, handleActivities, handleAds } from "./meta-catalog.ts";
 import { META_PATH, handleMetaInsights, type MetaEnv } from "./meta-insights.ts";
@@ -157,7 +158,17 @@ export default {
         (st[fam] ??= {})[feld] = { done: !!b.done, at: new Date().toISOString() };
         await env.KV.put(KEY, JSON.stringify(st));
       }
-      return new Response(JSON.stringify({ ok: true, status: st }), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
+      // Aufgaben je Karte: Frist aus der Konfiguration, Status und Titel live aus dem letzten Sevio-Abruf
+      const sev = JSON.parse((await env.KV.get("steu:sevio:v1")) ?? "{}");
+      const aufgaben: Record<string, Record<string, any>> = {};
+      for (const [fam, karten] of Object.entries(CS_AUFGABEN as any)) {
+        if (!karten || typeof karten !== "object") continue;
+        for (const [feld, k] of Object.entries(karten as any)) {
+          const id = (k as any)?.aufgabe_id ?? null;
+          (aufgaben[fam] ??= {})[feld] = { id, frist: (k as any)?.frist ?? null, status: id ? sev?.aufgaben?.[id]?.status ?? null : null, titel: id ? sev?.aufgaben?.[id]?.titel ?? null : null };
+        }
+      }
+      return new Response(JSON.stringify({ ok: true, status: st, aufgaben }), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
     }
     if (url.pathname === "/prelaunch.json") {
       // Prelaunch-Übersicht aus dem nächtlichen Sevio-Abruf (Quelle: Sevio marketing-export)

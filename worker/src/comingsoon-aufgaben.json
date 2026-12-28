@@ -1,0 +1,7 @@
+{
+  "_hinweis": "Coming Soon: Sevio-Aufgabe je Karte (aufgabe_id) und Frist (YYYY-MM-DD). Status kommt live aus Sevio.",
+  "juna": {
+    "shop": { "aufgabe_id": null, "frist": null },
+    "content": { "aufgabe_id": null, "frist": null }
+  }
+}

@@ -71,7 +71,6 @@ const NEXT={0:"Sample abwarten – danach Content-Moment „Sample kommt an“."
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dt=s=>s?new Date(String(s).slice(0,10)+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"2-digit"}):"";
 const g=(o,...ks)=>{for(const k of ks){const v=k.split(".").reduce((a,x)=>a==null?a:a[x],o);if(v!=null&&v!=="")return v}return null};
-Promise.all([fetch(URL_P).then(r=>r.json()),fetch(URL_S).then(r=>r.json()).catch(()=>({status:{}}))]).then(([d,st])=>{STATUS=st.status||{};LAST=d;render(d)}).catch(e=>{document.getElementById("stand").textContent="Daten nicht verfügbar: "+e.message});
 function phaseOf(p){return Number(p.phase)||0}
 function dates(p){const d=p.phasen_datum||{};return ["sample_da","bestellt","flugware_da","vorverkauf","schiff_da"].map(k=>d[k]||null)}
 /* Flugsamples: live aus Sevio (marketing-export → prelaunch), bis dahin von Hand aus der Launch-Übersicht (28.12.) */
@@ -159,4 +158,5 @@ function render(d){
  moments.sort((a,b)=>(a.erreicht===b.erreicht?0:a.erreicht?-1:1));
  (document.getElementById("content")||{}).innerHTML=moments.length?`<tr><th>Produkt</th><th>Content-Moment</th><th>Status</th></tr>`+moments.map(m=>`<tr><td><b>${esc(m.n)}</b></td><td>${esc(m.t)}</td><td>${m.erreicht?`jetzt (seit ${dt(m.datum)||"–"})`:"als Nächstes"}</td></tr>`).join(""):`<tr><td class=empty>Keine anstehenden Content-Momente.</td></tr>`;
 }
+Promise.all([fetch(URL_P).then(r=>r.json()),fetch(URL_S).then(r=>r.json()).catch(()=>({status:{}}))]).then(([d,st])=>{STATUS=st.status||{};LAST=d;render(d)}).catch(e=>{document.getElementById("stand").textContent="Daten nicht verfügbar: "+e.message});
 </script></body></html>

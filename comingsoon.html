@@ -73,10 +73,15 @@ const g=(o,...ks)=>{for(const k of ks){const v=k.split(".").reduce((a,x)=>a==nul
 fetch(URL_P).then(r=>r.json()).then(d=>render(d)).catch(e=>{document.getElementById("stand").textContent="Daten nicht verfügbar: "+e.message});
 function phaseOf(p){return Number(p.phase)||0}
 function dates(p){const d=p.phasen_datum||{};return ["sample_da","bestellt","flugware_da","vorverkauf","schiff_da"].map(k=>d[k]||null)}
+/* Flugsamples: live aus Sevio (marketing-export → prelaunch), bis dahin von Hand aus der Launch-Übersicht (28.12.) */
+const FLUG_HAND={"934c27ee-02ca-4201-a63e-df6fa8c51a81":1,"f1c4ef0b-4e25-4afc-a0e4-8dcc80bfac80":1,"b4940f32-bb0b-409b-99a1-f59f98d4d056":1,"5b9b48fd-5717-4448-aba3-67623ea290d3":1,"5f570c7d-9c24-4fe6-a564-2a2dd5701a42":1,"b9ab2006-9740-4913-8cba-2d1ac973b3e7":1,"d628a35b-afcc-4399-b11b-9aa8ee8aeadf":1};
+function flug(id,d0){const s=((d0&&d0.prelaunch)||[]).find(x=>x.product_id===id);
+ if(s&&(s.flugware_menge!=null||s.flugware_status))return{menge:s.flugware_menge,status:s.flugware_status,datum:s.flugware_datum,quelle:"sevio"};
+ if(FLUG_HAND[id])return{menge:5,status:"angekommen",datum:"2026-12-23",quelle:"hand"};return null}
 function famCard(f,d0){d0=d0||{};
  const ph=Number(f.phase)||0,pd=f.phase_datum||{},ds=["sample_da","bestellt","flugware_da","vorverkauf","schiff_da"].map(k=>pd[k]||null);
  const today=new Date().toISOString().slice(0,10);
- const prod=(f.produkte||[]).map(p=>`<tr><td>${esc(p.name)}</td><td>${p.preis!=null?p.preis.toLocaleString("de-DE",{minimumFractionDigits:2})+" €":"–"}</td><td>${p.menge_container??"–"}</td><td>${p.flugware??"–"}</td></tr>`).join("");
+ const prod=(f.produkte||[]).map(p=>{const fl=flug(p.sevio_id,d0);return `<tr><td>${esc(p.name)}</td><td>${fl?`<b>${fl.menge!=null?fl.menge+" Stk":"–"}</b>${fl.status?` · ${esc(fl.status)}`:""}${fl.datum?` ${dt(fl.datum)}`:""}${fl.quelle==="hand"?` <span class=na>(von Hand)</span>`:""}`:`<span class=na>fehlt</span>`}</td><td>${p.preis!=null?p.preis.toLocaleString("de-DE",{minimumFractionDigits:2})+" €":"–"}</td><td>${p.menge_container??"–"}</td></tr>`}).join("");
  const ent=(f.entscheidungen||[]).map(e=>`<dt>${esc(e.thema)}</dt><dd>${esc(e.wert)}</dd>`).join("");
  const ST={open:["Noch nicht begonnen","s-open"],in_progress:["In Bearbeitung","s-prog"],feedback:["Rückmeldung","s-fb"],done:["Erledigt","s-done"],cancelled:["Vorerst gestoppt","s-stop"]};
  const tm=[...(f.termine||[])].sort((a,b)=>a.datum.localeCompare(b.datum)).map(t=>{const a=t.aufgabe_id?((d0.aufgaben||{})[t.aufgabe_id]||{}):null,st=a&&ST[a.status];
@@ -97,7 +102,7 @@ function famCard(f,d0){d0=d0||{};
   ${wlRed}<div class=kt>${wlK}${wlZ}${(f.kacheln||[]).map(k=>`<div class="kk ${esc(k.farbe||"")}"><div class=kn>${esc(k.titel)}</div><div class=kw>${esc(k.wert)}</div>${k.sub?`<div class=ks>${esc(k.sub)}</div>`:""}</div>`).join("")}</div>
   <div class=cols style="grid-template-columns:1fr">
    <div class=box><h3>Termine</h3>${tm||'<div class=empty>–</div>'}
-    <h3 style="margin-top:14px">Produkte</h3><table><tr><th>Produkt</th><th>Preis</th><th>Container</th><th>Flugware</th></tr>${prod}</table></div>
+    <h3 style="margin-top:14px">Produkte</h3><table><tr><th>Produkt</th><th>Flugsamples</th><th>Preis</th><th>Container</th></tr>${prod}</table></div>
   </div>${off}</details>`}
 function render(d){
  const SHOW=["juna"];/* Coming-Soon-Test: nur diese Familien */

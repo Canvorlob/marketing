@@ -93,6 +93,18 @@ function shopKarte(f){const v=SHOP_VORGABE[f.id];const s=((STATUS[f.id]||{}).sho
  return `<details class="csk ${s.done?"ok":""}" id="shop-${esc(f.id)}"><summary><span class=chev>›</span><b>Produkt im Shop anlegen</b><span class="cst ${s.done?"ok":""}">${s.done?`✓ Angelegt am ${dt(s.at)}`:"Offen"}</span></summary>
   <div class=csb><h3>So stellen wir es uns im Shop vor</h3>${v?`${v.entwurf?`<div class=csent><b>Entwurf ansehen:</b> ${v.entwurf.map(e=>`<a href="${esc(e[1])}" target=_blank>${esc(e[0])} ↗</a>`).join("")}</div>`:""}<ul>${v.punkte.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${sets}${v.offen?`<div class=csoff><b>Noch offen</b><ul>${v.offen.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}`:`<div class=empty>Noch keine Vorgabe von Can.</div>`}
   <button class="csbtn ${s.done?"ok":""}" onclick="setShop('${esc(f.id)}',${s.done?"false":"true"})">${s.done?"Zurücksetzen":"Produkt angelegt"}</button></div></details>`}
+/* Karte „Social-Media-Content“: Inspo von Can, Ideen, Haken „Content vorhanden“ */
+const CONTENT_VORGABE={
+ juna:{inspo:[],
+  ideen:["Meal Prep am Sonntag: kochen, portionieren, Deckel drauf, ab in den Kühlschrank.","Die volle Woche im Kühlschrank: alle Behälter gestapelt und befüllt.","Vorrat umfüllen: Nudeln, Reis, Haferflocken aus der Packung in die Gläser.","Rezeptbuch zeigen: ein High-Protein-Gericht kochen und in den Behälter füllen."],
+  status:"Vorschlag von Claude, wartet auf Can"}
+};
+function contentKarte(f){const v=CONTENT_VORGABE[f.id];const s=((STATUS[f.id]||{}).content)||{};
+ return `<details class="csk ${s.done?"ok":""}"><summary><span class=chev>›</span><b>Social-Media-Content</b><span class="cst ${s.done?"ok":""}">${s.done?`✓ Vorhanden seit ${dt(s.at)}`:"Offen"}</span></summary>
+  <div class=csb>${v?`<h3>Inspo-Videos von Can</h3>${v.inspo.length?`<ul>${v.inspo.map(x=>`<li><a href="${esc(x[1])}" target=_blank>${esc(x[0])} ↗</a></li>`).join("")}</ul>`:`<div class=empty>Noch keine Inspo hinterlegt.</div>`}
+  <h3 style="margin-top:14px">Content-Ideen</h3><ul>${v.ideen.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>${v.status?`<div class=na style="margin-top:6px">${esc(v.status)}</div>`:""}`:`<div class=empty>Noch keine Vorgabe von Can.</div>`}
+  <button class="csbtn ${s.done?"ok":""}" onclick="setFeld('${esc(f.id)}','content',${s.done?"false":"true"})">${s.done?"Zurücksetzen":"Content vorhanden"}</button></div></details>`}
+function setFeld(fam,feld,done){fetch(URL_S,{method:"POST",body:JSON.stringify({fam,feld,done})}).then(r=>r.json()).then(j=>{STATUS=j.status||{};if(LAST)render(LAST)}).catch(e=>alertBox("Speichern ging nicht: "+e.message))}
 function setShop(fam,done){fetch(URL_S,{method:"POST",body:JSON.stringify({fam,feld:"shop",done})}).then(r=>r.json()).then(j=>{STATUS=j.status||{};if(LAST)render(LAST)}).catch(e=>alertBox("Speichern ging nicht: "+e.message))}
 function alertBox(t){document.getElementById("stand").textContent=t}
 let LAST=null;
@@ -116,6 +128,7 @@ function famCard(f,d0){d0=d0||{};
  const off=(f.offen||[]).length?`<div class=off><b>Offen:</b> ${(f.offen||[]).map(o=>`${esc(o.was)}${o.wer?` <b>(${esc(o.wer)})</b>`:""}`).join(" · ")}</div>`:"";
  return `<details class=fam><summary><div class=lh><span class=chev>›</span><div><div class=grp>${esc(f.gruppe||"")}</div><div class=ln>${esc(f.name)}</div><div class=lk>${esc(f.kategorie||"")} · ${(f.produkte||[]).length} Produkte · geklärt am ${dt(f.geklaert_am)}${wlChip}</div></div><span class="chip p${ph}">${ph?ph+" · "+PH[ph]:"vor Phase 1"}</span></div></summary>
   ${shopKarte(f)}
+  ${contentKarte(f)}
   <div class=tl>${[1,2,3,4,5].map(i=>`<div class="st ${i<ph?"done":i===ph?"cur":""}"><b>${PH[i]}</b><span>${ds[i-1]?dt(ds[i-1])+(ds[i-1]>today?" (geplant)":""):"–"}</span></div>`).join("")}</div>
   ${f.phase_hinweis?`<div class=hint>${esc(f.phase_hinweis)}</div>`:""}
   ${wlRed}<div class=kt>${wlK}${wlZ}${(f.kacheln||[]).map(k=>`<div class="kk ${esc(k.farbe||"")}"><div class=kn>${esc(k.titel)}</div><div class=kw>${esc(k.wert)}</div>${k.sub?`<div class=ks>${esc(k.sub)}</div>`:""}</div>`).join("")}</div>

@@ -1,7 +1,13 @@
 {
   "_hinweis": "Coming Soon: Sevio-Aufgabe je Karte (aufgabe_id) und Frist (YYYY-MM-DD). Status kommt live aus Sevio.",
   "juna": {
-    "shop": { "aufgabe_id": null, "frist": null },
-    "content": { "aufgabe_id": null, "frist": null }
+    "shop": {
+      "aufgabe_id": "6f362e9b-d3b1-4ca2-a6f7-631fe2f2cba6",
+      "frist": "2027-01-03"
+    },
+    "content": {
+      "aufgabe_id": "f95a4e7d-d3ea-4990-b6bb-8c26d4c8b122",
+      "frist": "2027-01-03"
+    }
   }
 }

@@ -9,5 +9,15 @@
       "aufgabe_id": "f95a4e7d-d3ea-4990-b6bb-8c26d4c8b122",
       "frist": "2027-01-03"
     }
+  },
+  "limited-burgundy": {
+    "shop": {
+      "aufgabe_id": "e304db7c-6209-4fb4-a75e-c22e1abd2be2",
+      "frist": "2026-12-31"
+    },
+    "content": {
+      "aufgabe_id": "919fbee0-9a2b-4b0b-943c-f367eaacc7ba",
+      "frist": "2026-12-28"
+    }
   }
 }

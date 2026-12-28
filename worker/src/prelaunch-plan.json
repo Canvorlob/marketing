@@ -573,7 +573,7 @@
    "name": "Limited Burgundy Launch",
    "kategorie": "Farb-Launch · mehrere Kategorien",
    "geklaert_am": "2026-12-15",
-   "gruppe": "Hauptverkauf 29.01. · 20 Produkte in einer Farbe · Flugware ab 17.12.",
+   "gruppe": "Online ab 03.01. · Vorverkauf 18.01. · Hauptverkauf 29.01. · ohne Handtücher",
    "produkte": [
     {
      "sevio_id": "aec866e0-a094-4c83-a6d3-c735233a7fbe",
@@ -893,10 +893,6 @@
    "offen": [
     {
      "was": "Flora-Sample: prüfen, ob die 3 Burgund-Vasen im Paket sind (Ankunft 23.12.)",
-     "wer": "Genti"
-    },
-    {
-     "was": "Handtücher Linea/Velo/Seta: Bestellung und Ankunft fehlen in Sevio",
      "wer": "Genti"
     }
    ],

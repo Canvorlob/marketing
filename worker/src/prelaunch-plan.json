@@ -388,11 +388,11 @@
    ]
   },
   {
-   "id": "glaeser-januar",
-   "name": "Neue Gläser: Taya, Sumi, Celie, Martini Paris",
+   "id": "taya",
+   "name": "Taya Kristallglas-Set",
    "kategorie": "Glas",
-   "geklaert_am": "2026-12-16",
-   "gruppe": "Lager ca. 20.01. · 54. Container · Luftfracht seit 21.12.",
+   "geklaert_am": "2026-12-29",
+   "gruppe": "Lager ca. 19.01. · 54. Container",
    "ablauf": "individuell",
    "produkte": [
     {
@@ -400,58 +400,160 @@
      "name": "Taya großes Trinkglas",
      "preis": null,
      "menge_container": 336,
-     "flugware": null
+     "flugware": 10
     },
     {
      "sevio_id": "3b68548b-bc1c-4221-bf30-d26cf3a2b11b",
      "name": "Taya kleines Glas",
      "preis": null,
      "menge_container": 336,
-     "flugware": null
+     "flugware": 10
     },
     {
      "sevio_id": "db595b9b-9413-46a5-b575-de86a7a54a90",
      "name": "Taya Karaffe",
      "preis": null,
      "menge_container": 120,
-     "flugware": null
-    },
-    {
-     "sevio_id": "0d23be47-c3d2-4b91-a8ca-afd55bccf3ed",
-     "name": "Sumi großes Trinkglas",
-     "preis": null,
-     "menge_container": 252,
-     "flugware": null
-    },
-    {
-     "sevio_id": "918c0fa0-35ac-4d2a-8157-fb6b0d93027d",
-     "name": "Sumi kleines Glas",
-     "preis": null,
-     "menge_container": 288,
-     "flugware": null
-    },
-    {
-     "sevio_id": "1ddda68e-edca-4630-a479-3d046857d22c",
-     "name": "Celie Weinglas Kristall",
-     "preis": null,
-     "menge_container": 252,
-     "flugware": null
-    },
-    {
-     "sevio_id": "41d3f3b5-7a2b-4f63-948c-c5363fb53cff",
-     "name": "Paris Martiniglas",
-     "preis": null,
-     "menge_container": 504,
-     "flugware": null
+     "flugware": 10
     }
    ],
    "phase": 2,
    "phase_datum": {
     "sample_da": null,
     "bestellt": null,
-    "flugware_da": "2026-12-21",
+    "flugware_da": "2026-12-28",
     "vorverkauf": null,
-    "schiff_da": "2027-01-20",
+    "schiff_da": "2027-01-19",
+    "normalverkauf": "2027-01-15"
+   },
+   "offen": [],
+   "kacheln": [
+    {
+     "titel": "Ablauf",
+     "wert": "Direkter Launch",
+     "sub": "keine Warteliste",
+     "farbe": "gold"
+    },
+    {
+     "titel": "Set",
+     "wert": "69,99 €",
+     "sub": "2 große + 2 kleine Gläser + Karaffe, nur als Set",
+     "farbe": "gold"
+    },
+    {
+     "titel": "Launch",
+     "wert": "Fr 15.01.",
+     "sub": "Ware ca. 19.01.",
+     "farbe": "green"
+    },
+    {
+     "titel": "Menge",
+     "wert": "120",
+     "sub": "Sets in der ersten Lieferung (120 Karaffen)",
+     "farbe": "blue"
+    }
+   ],
+   "termine": [
+    {
+     "datum": "2026-12-21",
+     "schritt": "Luftfracht da (je 10 Stück)",
+     "kanal": "Lager",
+     "ca": true
+    },
+    {
+     "datum": "2027-01-05",
+     "schritt": "Briefing Gläser-Mail",
+     "kanal": "Mail",
+     "aufgabe_id": "11c8acc2-46cf-4849-8fca-447c64a34367",
+     "wer": "Christian"
+    },
+    {
+     "datum": "2027-01-11",
+     "schritt": "Shopbilder mit Luftfracht",
+     "kanal": "Shop",
+     "aufgabe_id": "801c437d-077b-499d-9bc2-27daab39a2c2",
+     "wer": "Alina"
+    },
+    {
+     "datum": "2027-01-13",
+     "schritt": "Shooting neue Gläser",
+     "kanal": "Shop",
+     "aufgabe_id": "851f7be9-d48d-45ff-b29c-12f439a5e323",
+     "wer": "Alina"
+    },
+    {
+     "datum": "2027-01-14",
+     "schritt": "Gläser-Launch anlegen (Taya-Set)",
+     "kanal": "Shop",
+     "aufgabe_id": "6e91491e-a01b-48d3-b50c-c1847c1cd582",
+     "wer": "Alina"
+    },
+    {
+     "datum": "2027-01-15",
+     "schritt": "Launch-Mail 18:00",
+     "kanal": "Mail",
+     "aufgabe_id": "e93a889d-208e-477f-b92f-2fb2b1220b18",
+     "wer": "Christian"
+    },
+    {
+     "datum": "2027-01-15",
+     "schritt": "Reel + Story",
+     "kanal": "Social",
+     "aufgabe_id": "059983ae-3edf-41b0-96e1-56e2bcafb42d",
+     "wer": "Jess"
+    },
+    {
+     "datum": "2027-01-20",
+     "schritt": "Ware da (54. Container)",
+     "kanal": "Lager",
+     "ca": true
+    }
+   ]
+  },
+  {
+   "id": "glaeser-januar",
+   "name": "Neue Gläser: Sumi, Celie, Martini Paris",
+   "kategorie": "Glas",
+   "geklaert_am": "2026-12-16",
+   "gruppe": "Lager ca. 19.01. · 54. Container",
+   "ablauf": "individuell",
+   "produkte": [
+    {
+     "sevio_id": "0d23be47-c3d2-4b91-a8ca-afd55bccf3ed",
+     "name": "Sumi großes Trinkglas",
+     "preis": null,
+     "menge_container": 252,
+     "flugware": 10
+    },
+    {
+     "sevio_id": "918c0fa0-35ac-4d2a-8157-fb6b0d93027d",
+     "name": "Sumi kleines Glas",
+     "preis": null,
+     "menge_container": 288,
+     "flugware": 10
+    },
+    {
+     "sevio_id": "1ddda68e-edca-4630-a479-3d046857d22c",
+     "name": "Celie Weinglas Kristall",
+     "preis": null,
+     "menge_container": 252,
+     "flugware": 10
+    },
+    {
+     "sevio_id": "41d3f3b5-7a2b-4f63-948c-c5363fb53cff",
+     "name": "Paris Martiniglas",
+     "preis": null,
+     "menge_container": 504,
+     "flugware": 10
+    }
+   ],
+   "phase": 2,
+   "phase_datum": {
+    "sample_da": null,
+    "bestellt": null,
+    "flugware_da": "2026-12-28",
+    "vorverkauf": null,
+    "schiff_da": "2027-01-19",
     "normalverkauf": "2027-01-15"
    },
    "offen": [],
@@ -460,12 +562,6 @@
      "titel": "Ablauf",
      "wert": "Direkter Launch",
      "sub": "keine Warteliste (Can, 16.12.)",
-     "farbe": "gold"
-    },
-    {
-     "titel": "Taya",
-     "wert": "nur Set 79,99 €",
-     "sub": "6 klein + 6 groß + Karaffe, Kristallglas, kein Streichpreis",
      "farbe": "gold"
     },
     {

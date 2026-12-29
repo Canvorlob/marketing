@@ -29,5 +29,15 @@
       "aufgabe_id": "9355a529-315d-40ef-9174-426f17b441d9",
       "frist": "2027-01-08"
     }
+  },
+  "taya": {
+    "shop": {
+      "aufgabe_id": "6e91491e-a01b-48d3-b50c-c1847c1cd582",
+      "frist": "2027-01-14"
+    },
+    "content": {
+      "aufgabe_id": "059983ae-3edf-41b0-96e1-56e2bcafb42d",
+      "frist": "2027-01-15"
+    }
   }
 }

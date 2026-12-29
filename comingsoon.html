@@ -100,7 +100,7 @@ const prodOf=f=>(f.produkte||[]).filter(p=>!AUSBLENDEN.has(p.sevio_id));
 const ANREIZ_FELDER=[["was","Was"],["wer","Wer bekommt ihn"],["wie","Wie eingelöst"],["gueltig","Gültigkeit"],["produkte","Auf welche Produkte"],["einmal","Einmal pro Kunde"],["kombi","Mit anderen Codes kombinierbar"]];
 const ANREIZ={
  juna:{was:"10 % Rabatt zum Launch",wer:"Nur wer sich mit „Benachrichtige mich“ eingetragen hat",wie:"Code wird über den Link in der Launch-Mail automatisch eingelöst",gueltig:"48 Stunden ab Versand der Launch-Mail (Launch-Datum gibt Can vor)",produkte:"Nur Juna-Produkte",einmal:"Ja",kombi:"Nein"},
- "limited-burgundy":{was:"Kein Rabatt für die Eingetragenen – nur die persönlichen Influencer-Codes (15 %)",wer:"Follower der Influencer mit eigenem Code",wie:"Persönlicher Code der Influencerin",gueltig:"18.01. bis 28.01. (ab Hauptverkauf 29.01. aus)",produkte:"Nur Burgundy-Produkte",einmal:"",kombi:"Nein"}
+ "limited-burgundy":{was:"Kein Rabatt für die Eingetragenen – nur die persönlichen Influencer-Codes (15 %)",wer:"Follower der Influencer mit eigenem Code",wie:"Persönlicher Code der Influencerin",gueltig:"18.01. bis 28.01. (ab Hauptverkauf 29.01. aus)",produkte:"Nur Burgundy-Produkte",einmal:"Nein, mehrfach nutzbar",kombi:"Nein"}
 };
 function anreizBlock(fam){const a=ANREIZ[fam]||{};const off=ANREIZ_FELDER.filter(f=>!a[f[0]]).length;
  return `<h3 style="margin-top:14px">Anreiz ${off?`<span class=csoffen>${off} Feld${off>1?"er":""} offen</span>`:""}</h3><table class=csanr>${ANREIZ_FELDER.map(f=>`<tr><td>${f[1]}</td><td>${a[f[0]]?esc(a[f[0]]):`<b class=csrot>offen – Can entscheidet</b>`}</td></tr>`).join("")}</table>`}

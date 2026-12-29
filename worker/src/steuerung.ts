@@ -509,6 +509,18 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const hinweise: string[] = [];
 
   const ins = await get(`/meta/insights.json?since=${since}&until=${until}&level=all`);
+  // 48 h und 7 Tage zuerst abrufen (vor den übrigen Meta-Abfragen), damit sie bei der Abfragegrenze nicht als Erste fehlen
+  type Z = { spend: number; umsatz: number; kaeufe: number };
+  const z48: Record<string, Z> = {}, z7: Record<string, Z> = {};
+  const since48 = shift(until, -1), since7 = shift(until, -6);
+  for (const [von, ziel] of [[since48, z48], [since7, z7]] as const) {
+    try {
+      const r = await get(`/meta/insights.json?since=${von}&until=${until}&level=all`);
+      if (!r?.levels) { hinweise.push(`Meta ${von === since48 ? "48 Stunden" : "7 Tage"} nicht abrufbar (${String(r?.error ?? "keine Daten").slice(0, 60)}) – Bewertung über den Monatszeitraum.`); continue; }
+      for (const row of (r.levels.campaign?.rows ?? []) as any[]) ziel[row.campaign_id] = { spend: Number(row.spend) || 0, umsatz: ((Number(row.purchase_value) || 0) / RULES.vat) * RULES.metaFaktor, kaeufe: Number(row.purchases) || 0 };
+      for (const row of (r.levels.adset?.rows ?? []) as any[]) ziel["as:" + row.adset_id] = { spend: Number(row.spend) || 0, umsatz: ((Number(row.purchase_value) || 0) / RULES.vat) * RULES.metaFaktor, kaeufe: Number(row.purchases) || 0 };
+    } catch (e) { hinweise.push("Meta 48 h/7 T: " + String((e as Error).message).slice(0, 80)); }
+  }
   const acts = await get(`/meta/activities.json?fresh=1`).catch(() => null); // frisch: Budgetänderungen von heute sofort sehen (3-Tage-Sperre)
   const cfg = await get(`/config.json`).catch(() => ({}));
   const aktion = await get(`/aktion.json`).catch(() => ({}));
@@ -954,16 +966,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   // Bewertung über 48 Stunden (Can, 29.12.2026): hoch und runter immer nach den letzten 2 vollen Tagen,
   // dann 48 h warten. Ausschalten (unter Mindestbudget) nur, wenn auch die letzten 7 Tage über der Gewinnschwelle liegen.
   const seitAend: Record<string, { ab: string; spend: number; umsatz: number; kaeufe: number }> = {};
-  type Z = { spend: number; umsatz: number; kaeufe: number };
-  const z48: Record<string, Z> = {}, z7: Record<string, Z> = {};
-  const since48 = shift(until, -1), since7 = shift(until, -6);
   for (const [von, ziel] of [[since48, z48], [since7, z7]] as const) {
-    try {
-      const r = await get(`/meta/insights.json?since=${von}&until=${until}&level=all`);
-      if (!r?.levels) { hinweise.push(`Meta ${von === since48 ? "48 Stunden" : "7 Tage"} nicht abrufbar (${String(r?.error ?? "keine Daten").slice(0, 60)}) – Bewertung über den Monatszeitraum.`); continue; }
-      for (const row of (r.levels.campaign?.rows ?? []) as any[]) ziel[row.campaign_id] = { spend: Number(row.spend) || 0, umsatz: ((Number(row.purchase_value) || 0) / RULES.vat) * RULES.metaFaktor, kaeufe: Number(row.purchases) || 0 };
-      for (const row of (r.levels.adset?.rows ?? []) as any[]) ziel["as:" + row.adset_id] = { spend: Number(row.spend) || 0, umsatz: ((Number(row.purchase_value) || 0) / RULES.vat) * RULES.metaFaktor, kaeufe: Number(row.purchases) || 0 };
-    } catch (e) { hinweise.push("Meta 48 h/7 T: " + String((e as Error).message).slice(0, 80)); }
     if (goog) {
       try {
         const g = await loadGoogle(env, von, until, von, von);

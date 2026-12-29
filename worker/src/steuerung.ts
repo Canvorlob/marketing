@@ -1000,9 +1000,10 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       const bp = bestPlat[p.hauptKat];
       if (s1 === "mehr") {
         const ueberSchnitt = avgK != null && quote > avgK;
-        if (x.kanal === bp && !ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} verträgt mehr Budget · ${x.kanal} ist die beste Plattform · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt in ${p.hauptKat} ${pct(avgK)}`; }
-        else if (ueberSchnitt && x.kanal === bp) { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber Quote ${pct(quote)} ist schlechter als der ${x.kanal}-Schnitt in ${p.hauptKat} (${pct(avgK)}) – erst Creatives/Angebot verbessern`; }
-        else { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber zuerst ${x.kanal !== bp && bp ? "auf " + bp : "die besseren Kampagnen"} · ${platz} (Quote ${pct(quote)})`; }
+        // Beste Plattform ist nur noch Hinweis, keine Sperre (Can, 29.12.2026)
+        const hinweisBp = bp && x.kanal !== bp ? ` · Hinweis: ${bp} ist in ${p.hauptKat} günstiger` : "";
+        if (!ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} verträgt mehr Budget · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt in ${p.hauptKat} ${pct(avgK)}${hinweisBp}`; }
+        else { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber Quote ${pct(quote)} ist schlechter als der ${x.kanal}-Schnitt in ${p.hauptKat} (${pct(avgK)}) – erst Creatives/Angebot verbessern · ${platz}${hinweisBp}`; }
       } else if (s1 === "wachsen") {
         const drittel = Math.floor(n / 3), ueberSchnitt = avgK != null && quote > avgK;
         if (!ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} läuft über Plan und darf wachsen · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt in ${p.hauptKat} ${pct(avgK)}`; }

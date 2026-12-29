@@ -971,21 +971,21 @@
    "name": "Alaska Bowls (klein + Schale Ø21)",
    "kategorie": "Geschirr-Accessoires · Alaska",
    "geklaert_am": "2026-12-16",
-   "gruppe": "Ankunft ca. 20.01. / 02.02.",
+   "gruppe": "Ankunft ca. 19.01. / 08.02.",
    "ablauf": "individuell",
    "produkte": [
     {
      "sevio_id": "3f2da8b6-a70b-46ea-ae4f-ccc16cb7e08e",
      "name": "Kleine organische Keramik Bowl (2er)",
      "preis": 34.99,
-     "menge_container": null,
-     "flugware": 10
+     "menge_container": 252,
+     "flugware": 0
     },
     {
      "sevio_id": "806f2e5e-ea9d-4e2d-9219-37d8a59d8307",
      "name": "Organische Schale Ø21cm Cremeweiß",
      "preis": 24.99,
-     "menge_container": null,
+     "menge_container": 128,
      "flugware": 10
     }
    ],
@@ -993,9 +993,9 @@
    "phase_datum": {
     "sample_da": null,
     "bestellt": null,
-    "flugware_da": "2026-12-17",
+    "flugware_da": "2026-12-28",
     "vorverkauf": "2027-01-14",
-    "schiff_da": "2027-01-20",
+    "schiff_da": "2027-01-19",
     "normalverkauf": "2027-01-15"
    },
    "offen": [],

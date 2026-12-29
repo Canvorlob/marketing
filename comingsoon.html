@@ -89,7 +89,9 @@ const SHOP_VORGABE={
   sets:[["Aufbewahrungsgläser-Set","klein, mittel, groß, XL",39.99],["Frischhaltebehälter-Set","klein, mittel, groß",49.99],["Komplett-Set","alle 7 Teile",84.99]]},
  "limited-burgundy":{punkte:["Eigene Seite „Burgundy Edition“: Filter nach Raum (Schlafzimmer, Tisch, Deko), große Moodbilder zwischen den Räumen.","Jedes Produkt zusätzlich in seiner Familie in den bestehenden Collections zeigen.","Bis zum Start statt Warenkorb „Benachrichtige mich“, mit Haken „für die ganze Burgundy Edition benachrichtigen“.","Kein Rabatt, kein früherer Zugriff, kein Geschenk. Nur „Limited Edition“, kein „nur einmal produziert“.","Jade nur als Set: Teller- und Glasuntersetzer für 2, 4 oder 6 Personen, keine Einzelteile.","Produktseite mit „Komplettiere dein Bett“ (Bettwäsche, Spannbettlaken, Kissenbezug) und „Passend dazu in Burgundy“.","Handtücher sind nicht dabei – eigener Launch mit mehreren Farben."],
   offen:["Preise und Set-Preise: Sandy bis 04.01.","Eden-Bett-Set (Einzel und Doppel) anlegen: Sandy bis 04.01.","Material- und Pflegeangaben vom Lieferanten (Aufgabe „Produktinfos nachliefern“)."],
-  entwurf:[["Collection-Seite Burgundy","https://claude.ai/artifact/BmXRMRJTSj75fYbF9fpmVP#artboard-Main"],["Produktseite Eden Bettwäsche","https://claude.ai/artifact/BmXRMRJTSj75fYbF9fpmVP#artboard-Produktseite"]]}
+  entwurf:[["Collection-Seite Burgundy","https://claude.ai/artifact/BmXRMRJTSj75fYbF9fpmVP#artboard-Main"],["Produktseite Eden Bettwäsche","https://claude.ai/artifact/BmXRMRJTSj75fYbF9fpmVP#artboard-Produktseite"]]},
+ "alaska-bowls":{punkte:["Zwei Produktseiten: kleine Bowl (2er-Set) und Schale Ø21 in Cremeweiß.","Vor dem Start statt Warenkorb der Button „Benachrichtige mich“.","Keine eigene Alaska-Kollektion, beide in die bestehenden Kategorien einsortieren.","Bowl und Schale verlinken sich gegenseitig, dazu Querverweise auf Alaska Becher und Dipschalen."],
+  offen:["Datum, ab wann „Benachrichtige mich“ live geht – Entscheidung Can.","Sets mit der Alaska-Familie, ja oder nein – Entscheidung Can.","Bilder kleine Bowl: war nicht in der Flugware, Ware erst mit dem Container ca. 19.01. (Schale: 10 Stück da).","Spülmaschinenfest ja/nein und Füllmenge der kleinen Bowl (vom Lieferanten)."]}
 };
 /* Produkte, die in einer Familie nicht mehr angezeigt werden (Burgund: Handtücher → eigener Launch) */
 const AUSBLENDEN=new Set(["65297bd6-39f6-4e5b-ba89-ca4c0c77420a", "09eb8fb0-129f-49aa-b725-d83a1e9c00fd", "d9d88748-f9cd-45b6-9785-0544a71672ec", "c4fe0fe1-869e-4110-9278-b63658e13597", "f1e61b51-b4cf-4524-8638-dd3388039426", "373d8fa2-f812-42e1-bd9b-879fe636fa13", "3f4cdc11-352c-4e80-a79c-5d95170bc772", "e7f0574e-eee9-48d9-88d9-a566ed91bbc9", "7b0d9885-34c5-49a7-a302-205f758edf22"]);
@@ -117,7 +119,8 @@ function shopKarte(f){const v=SHOP_VORGABE[f.id];const s=((STATUS[f.id]||{}).sho
 const CONTENT_VORGABE={
  juna:{inspo:[["Inspo-Reel 1","https://www.instagram.com/reel/C63CratxB3m/"],["Inspo-Reel 2","https://www.instagram.com/reel/DeuN-3pKDC4/"],["Inspo-Reel 3","https://www.instagram.com/reel/DfpexW9ohKN/"],["Inspo-Reel 4","https://www.instagram.com/reel/Daa4NV4tfZY/"],["Inspo-Reel 5","https://www.instagram.com/reel/Dd2a4wqThlb/"],["Inspo-Reel 6","https://www.instagram.com/reel/DeD2wdRTmSa/"]],
   ideen:["Meal Prep am Sonntag: kochen, portionieren, Deckel drauf, ab in den Kühlschrank.","Die volle Woche im Kühlschrank: alle Behälter gestapelt und befüllt.","Vorrat umfüllen: Nudeln, Reis, Haferflocken aus der Packung in die Gläser.","Rezeptbuch zeigen: ein High-Protein-Gericht kochen und in den Behälter füllen."]},
- "limited-burgundy":{inspo:[],ideen:["Unboxing-Reaktionen der 18 Influencer reposten (ab 03.01.).","Schlafzimmer in Burgundy: Bett frisch beziehen, Bettwäsche, Spannbettlaken und Kissen zusammen.","Gedeckter Tisch für Gäste: Alaska Becher, Jade-Set und Flora Vase.","Vasen-Moment: Flora und Nuru auf dem Sideboard, mit Blumen."]}
+ "limited-burgundy":{inspo:[],ideen:["Unboxing-Reaktionen der 18 Influencer reposten (ab 03.01.).","Schlafzimmer in Burgundy: Bett frisch beziehen, Bettwäsche, Spannbettlaken und Kissen zusammen.","Gedeckter Tisch für Gäste: Alaska Becher, Jade-Set und Flora Vase.","Vasen-Moment: Flora und Nuru auf dem Sideboard, mit Blumen."]},
+ "alaska-bowls":{inspo:[],ideen:["„Alaska bekommt Zuwachs“: Bowl und Schale neben Becher, Gläsern und Dipschalen.","Frühstück für zwei: kleine Bowls mit Joghurt und Obst, dazu der Alaska Becher.","Schale Ø21 am Tisch: Pasta, Salat oder Snacks anrichten."],status:"Ideen sind Vorschläge. Die Schale kann schon gedreht werden, die kleine Bowl erst, wenn Ware da ist."}
 };
 function contentKarte(f){const v=CONTENT_VORGABE[f.id];const s=((STATUS[f.id]||{}).content)||{};
  return `<details class="csk ${s.done?"ok":""}"><summary><span class=chev>›</span><b>Social-Media-Content</b>${fristChip(f.id,"content")}<span class="cst ${s.done?"ok":""}">${s.done?`✓ Vorhanden seit ${dt(s.at)}`:"Offen"}</span></summary>
@@ -163,7 +166,7 @@ function famCard(f,d0){d0=d0||{};
    <div class=box><h3>Produkte</h3><table><tr><th>Produkt</th><th>Flugsamples</th><th>Preis</th><th>Container</th></tr>${prod}</table></div>
   </div>${off}</details>`}
 function render(d){
- const SHOW=["juna","limited-burgundy"];/* Coming-Soon-Test: nur diese Familien */
+ const SHOW=["juna","limited-burgundy","alaska-bowls"];/* Coming-Soon-Test: nur diese Familien */
  const F=((d.plan&&d.plan.familien)||[]).filter(f=>SHOW.includes(f.id));
  const rest=[];
  document.getElementById("stand").textContent=d.generatedAt?("Stand "+new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})):"";

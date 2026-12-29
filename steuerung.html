@@ -116,7 +116,7 @@ button.fg{margin-left:6px;padding:3px 10px;border-radius:14px;border:1px solid #
 
 <div class=sec>
  <h2>Kampagnen <button class=fg style="font-size:12.5px;padding:5px 14px" onclick="alleFreigeben()">Alle in dieser Ansicht freigeben</button></h2>
- <div class=h2s>Zeitraum: Bewertungszeitraum. ROAS = Umsatz brutto ÷ Spend, wie im Werbeanzeigenmanager (darunter: seit der letzten Budgetänderung). Quote = Werbekosten ÷ Umsatz netto. Meta: Zählung wie im Werbeanzeigenmanager. Google: Googles eigene Zuordnung, Kategorie über die beworbenen Produkte. Erlaubt und Gewinnschwelle hängen an der Kategorie, auf die die Anzeigen verlinken.</div>
+ <div class=h2s>Entschieden wird nach den letzten 48 Stunden (2 volle Tage), danach 48 h warten. Ausgeschaltet wird nur, wenn auch die letzten 7 Tage über der Gewinnschwelle liegen. ROAS = Umsatz brutto ÷ Spend, wie im Werbeanzeigenmanager (darunter: 7 Tage und Monatszeitraum). Quote = Werbekosten ÷ Umsatz netto. Meta: Zählung wie im Werbeanzeigenmanager. Google: Googles eigene Zuordnung, Kategorie über die beworbenen Produkte. Erlaubt und Gewinnschwelle hängen an der Kategorie, auf die die Anzeigen verlinken.</div>
  <div class=filter id=filter></div>
  <div class=tw><table id=kamp></table></div>
 </div>
@@ -192,8 +192,10 @@ function einordnung(n,p,k,h,b,cs,P){
 
 // ROAS wie im Werbeanzeigenmanager (Umsatz brutto ÷ Spend), dazu seit der letzten Budgetänderung
 const roasOf=(sp,u)=>sp>0&&u!=null?(u*1.19/sp):null;
-function roasTxt(k){const r=roasOf(k.spend,k.umsatzMeta),sa=k.seitAenderung,z=D.zeitraum;let t=(r==null?"–":r.toFixed(2).replace(".",","))+(z?`<div class=g style="font-size:11px;white-space:nowrap">${z.since.slice(8,10)}.–${z.until.slice(8,10)}.${z.until.slice(5,7)}.</div>`:"");
- if(sa&&sa.spend>0){const r2=roasOf(sa.spend,sa.umsatz);t+=`<div class=g style="font-size:11px;white-space:nowrap">seit ${dt(sa.ab)}: ${r2==null?"–":r2.toFixed(2).replace(".",",")}</div>`}return t}
+function roasTxt(k){const z=k.z48,w=k.z7,M=D.zeitraum,f=x=>x==null?"–":x.toFixed(2).replace(".",","),lab=(v)=>`${v.slice(8,10)}.–${D.zeitraum.until.slice(8,10)}.${D.zeitraum.until.slice(5,7)}.`;
+ let t=z?`<b>${f(roasOf(z.spend,z.umsatz))}</b><div class=g style="font-size:11px;white-space:nowrap">48 h · ${lab(z.von)} · ${z.kaeufe} Käufe</div>`:`${f(roasOf(k.spend,k.umsatzMeta))}<div class=g style="font-size:11px;white-space:nowrap">${M?lab(M.since):""}</div>`;
+ if(w)t+=`<div class=g style="font-size:11px;white-space:nowrap">7 T: ${f(roasOf(w.spend,w.umsatz))} (${w.kaeufe} Käufe)</div>`;
+ if(z&&M)t+=`<div class=g style="font-size:11px;white-space:nowrap">${lab(M.since)}: ${f(roasOf(k.spend,k.umsatzMeta))}</div>`;return t}
 
 // ---------------------------------------------------------------- Budget-Freigabe (Can, 09.12.2026)
 let FG_LOG=[];
@@ -524,7 +526,7 @@ function render(){
     <td class=l style="word-break:break-word">${nm(k)}<div class=g style="font-size:11.5px;margin-top:3px">${esc(k.kanal||"Meta")} · ${esc(k.kategorie)}${mix}</div></td>
     <td style="white-space:nowrap">${eur(k.spend)}<div class=g style="font-size:11.5px">${k.kaeufe} Käufe</div></td>
     <td style="white-space:nowrap">${roasTxt(k)}</td>
-    <td style="white-space:nowrap"><b style="${qc}">${pct(k.quote)}</b><div class=g style="font-size:11px">${k.basis==="seit"&&k.seitAenderung?`<b>Basis: seit ${dt(k.seitAenderung.ab)}</b> (${k.seitAenderung.kaeufe} Käufe)<br>`:k.seitAenderung?`Basis: ${D.zeitraum.since.slice(8,10)}.–${D.zeitraum.until.slice(8,10)}.${D.zeitraum.until.slice(5,7)}. (seit Änderung erst ${k.seitAenderung.kaeufe} Käufe)<br>`:""}erlaubt ${pct(k.erlaubt)}<br>Grenze ${pct(k.gewinnschwelle)}</div></td>
+    <td style="white-space:nowrap"><b style="${qc}">${pct(k.quote)}</b><div class=g style="font-size:11px">${k.basis==="48h"?`<b>Basis: 48 h</b><br>`:`Basis: Monatszeitraum<br>`}erlaubt ${pct(k.erlaubt)}<br>Grenze ${pct(k.gewinnschwelle)}</div></td>
     <td style="white-space:nowrap">${eur(k.budgetTag)}</td>
     <td class=l style="font-size:12px;min-width:220px">${why}</td></tr>`;
   }).join("");

@@ -951,28 +951,31 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const platAvg: Record<string, number> = {};
   for (const kn of ["Meta", "Google"]) { const ps = pending.filter((q) => q.x.kanal === kn && q.x.aktiv); const sp = ps.reduce((a, q) => a + q.x.spend, 0), um = ps.reduce((a, q) => a + q.x.umsatz, 0); if (um > 0) platAvg[kn] = sp / um; }
   const bewertbar = (p: Pend) => p.x.aktiv && p.x.kaeufe >= RULES.minKaeufeStart && p.quote != null && p.quote <= p.schwelle;
-  // Seit der letzten Budgetänderung (Can, 09.12.2026): Hat die Erhöhung funktioniert? Je Änderungstag ein Abruf (max. 3 Tage).
+  // Bewertung über 48 Stunden (Can, 29.12.2026): hoch und runter immer nach den letzten 2 vollen Tagen,
+  // dann 48 h warten. Ausschalten (unter Mindestbudget) nur, wenn auch die letzten 7 Tage über der Gewinnschwelle liegen.
   const seitAend: Record<string, { ab: string; spend: number; umsatz: number; kaeufe: number }> = {};
-  {
-    const dates = [...new Set(pending.filter((p) => p.x.kanal === "Meta").map((p) => lastChange[p.x.key]?.slice(0, 10)).filter((d): d is string => !!d && d >= since && d <= until))].sort().reverse().slice(0, 3);
-    for (const d of dates) {
-      for (const lv of ["campaign", "adset"]) {
-        try {
-          const r = await get(`/meta/insights.json?since=${d}&until=${until}&level=${lv}`);
-          for (const row of (r?.levels?.[lv]?.rows ?? []) as any[]) {
-            const k = lv === "campaign" ? row.campaign_id : "as:" + row.adset_id;
-            if (!k || lastChange[k]?.slice(0, 10) !== d) continue;
-            seitAend[k] = { ab: d, spend: Number(row.spend) || 0, umsatz: ((Number(row.purchase_value) || 0) / RULES.vat) * RULES.metaFaktor, kaeufe: Number(row.purchases) || 0 };
-          }
-        } catch { /* ohne Prüfung seit Änderung */ }
-      }
+  type Z = { spend: number; umsatz: number; kaeufe: number };
+  const z48: Record<string, Z> = {}, z7: Record<string, Z> = {};
+  const since48 = shift(until, -1), since7 = shift(until, -6);
+  for (const [von, ziel] of [[since48, z48], [since7, z7]] as const) {
+    try {
+      const r = await get(`/meta/insights.json?since=${von}&until=${until}&level=all`);
+      if (!r?.levels) { hinweise.push(`Meta ${von === since48 ? "48 Stunden" : "7 Tage"} nicht abrufbar (${String(r?.error ?? "keine Daten").slice(0, 60)}) – Bewertung über den Monatszeitraum.`); continue; }
+      for (const row of (r.levels.campaign?.rows ?? []) as any[]) ziel[row.campaign_id] = { spend: Number(row.spend) || 0, umsatz: ((Number(row.purchase_value) || 0) / RULES.vat) * RULES.metaFaktor, kaeufe: Number(row.purchases) || 0 };
+      for (const row of (r.levels.adset?.rows ?? []) as any[]) ziel["as:" + row.adset_id] = { spend: Number(row.spend) || 0, umsatz: ((Number(row.purchase_value) || 0) / RULES.vat) * RULES.metaFaktor, kaeufe: Number(row.purchases) || 0 };
+    } catch (e) { hinweise.push("Meta 48 h/7 T: " + String((e as Error).message).slice(0, 80)); }
+    if (goog) {
+      try {
+        const g = await loadGoogle(env, von, until, von, von);
+        for (const c of g.campaigns) ziel["g:" + c.id] = { spend: c.spend, umsatz: (c.value / RULES.vat) * RULES.googleFaktor, kaeufe: c.conversions };
+      } catch { /* Google ohne Kurzzeitraum */ }
     }
   }
-  // Basis der Entscheidung (Can, 09.12.2026): seit der letzten Budgetänderung, wenn seitdem ≥ 5 Käufe – sonst Bewertungszeitraum
+  const qOf = (z?: Z) => (z && z.spend > 0 ? (z.umsatz > 0 ? z.spend / z.umsatz : Infinity) : null);
   for (const p of pending as any[]) {
     p.quoteFenster = p.quote; p.basis = "fenster";
-    const sa = seitAend[p.x.key];
-    if (sa && sa.kaeufe >= RULES.minKaeufeStart && sa.umsatz > 0) { p.quote = sa.spend / sa.umsatz; p.basis = "seit"; }
+    const z = z48[p.x.key];
+    if (z && z.spend > 0) { const q = qOf(z); p.quote = q == null || !isFinite(q) ? null : q; p.basis = "48h"; }
   }
   for (const p of pending) {
     if (!p.x.aktiv) continue; // ausgeschaltete Kampagnen zählen im Budget mit, bekommen aber keine Empfehlung
@@ -1036,20 +1039,27 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     if (status === "Hoch" && schrittHoch > RULES.schritt) grund += ` · Weihnachtsphase: +${Math.round(schrittHoch * 100)} %`;
     const budgetNeu = x.budget && schritt ? (schritt > 0 ? Math.floor(x.budget * (1 + schritt)) : Math.ceil(x.budget * (1 + schritt))) : null;
     // Unter 30 € Tagesbudget lohnt sich eine Anzeigengruppe/Kampagne nicht mehr → statt kürzen ausschalten (Can, 16.12.2026)
-    const aus = status === "Runter" && budgetNeu != null && budgetNeu < RULES.minBudget;
-    if (aus) grund += ` · würde unter ${RULES.minBudget} € fallen – ausschalten`;
+    let aus = status === "Runter" && budgetNeu != null && budgetNeu < RULES.minBudget;
+    let budgetNeuF = budgetNeu;
+    if (aus) {
+      const q7 = qOf(z7[x.key]);
+      if (q7 != null && q7 > p.schwelle) grund += ` · am Mindestbudget, auch 7 Tage über Gewinnschwelle (Quote ${isFinite(q7) ? pct(q7) : "ohne Umsatz"}) – ausschalten`;
+      else { aus = false; budgetNeuF = null; status = "Halten"; grund += ` · am Mindestbudget ${RULES.minBudget} € – nicht ausschalten, 7 Tage ${q7 == null ? "ohne Daten" : "Quote " + pct(q7)} unter Gewinnschwelle`; }
+    }
     kampagnen.push({
       id: x.id, aktiv: x.aktiv, kanal: x.kanal, name: x.name, ebene: x.ebene ?? "Kampagne", kampagne: x.kampagne ?? null, status, grund, kategorie: p.hauptKat,
       kategorien: Object.fromEntries(Object.entries(p.catSpend).map(([n, v]) => [n, r4(v / p.sum)])),
       spend: r2(x.spend), kaeufe: Math.round(x.kaeufe * 10) / 10, umsatzMeta: r2(x.umsatz), quote: quote == null ? null : r4(quote),
       erlaubt: r4(p.erlaubt), gewinnschwelle: r4(p.schwelle), alterTage: x.alter,
-      budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu, aus,
+      budgetTag: x.budget == null ? null : r2(x.budget), budgetNeu: budgetNeuF, aus,
+      z48: z48[x.key] ? { von: since48, spend: r2(z48[x.key].spend), umsatz: r2(z48[x.key].umsatz), kaeufe: Math.round(z48[x.key].kaeufe * 10) / 10 } : null,
+      z7: z7[x.key] ? { von: since7, spend: r2(z7[x.key].spend), umsatz: r2(z7[x.key].umsatz), kaeufe: Math.round(z7[x.key].kaeufe * 10) / 10 } : null,
       haltenTage: null, letzteAenderung: changed, gesperrtBis: gesperrt ? gesperrtBis : null,
       basis: (p as any).basis ?? "fenster", quoteFenster: (p as any).quoteFenster == null ? null : r4((p as any).quoteFenster),
       seitAenderung: sa ? { ab: sa.ab, spend: r2(sa.spend), umsatz: r2(sa.umsatz), kaeufe: sa.kaeufe, quote: saQuote == null || !isFinite(saQuote) ? null : r4(saQuote) } : null,
       bestandKnapp: x.kanal === "Meta" ? (zielKnapp[x.id] ?? []).map((z) => ({ produkt: z.produkt, tage: Math.round(z.tage), spend: r2(z.spend) })) : [],
       zielAusverkauft: x.kanal === "Meta" ? (zielAus[x.id] ?? []).map((z) => ({ produkt: z.produkt, spend: r2(z.spend) })) : [],
-      jetztUmsetzen: schritt !== 0 && !gesperrt && istAnpassungstag,
+      jetztUmsetzen: budgetNeuF != null && schritt !== 0 && !gesperrt && istAnpassungstag,
     });
   }
   const order = { Runter: 0, Hoch: 1, Halten: 2, Lernen: 3 } as const;

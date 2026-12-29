@@ -1034,7 +1034,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     }
     const changed = lastChange[x.key] ?? null; // Anzeigengruppen nur über ihre eigene Budgetänderung (nicht über Geschwister in derselben Kampagne)
     const gesperrtBis = changed ? shift(changed.slice(0, 10), x.kanal === "Meta" ? RULES.sperreTageMeta : RULES.sperreTage) : null;
-    const gesperrt = !!(gesperrtBis && gesperrtBis > today);
+    // Ausnahme (Can, 29.12.2026): an diesen Tagen keine 48-h-Sperre, damit der Dezember noch geholt wird
+    const gesperrt = !!(gesperrtBis && gesperrtBis > today) && !["2026-12-29"].includes(today);
     const laeuftSeitAend = !sa || (saQuote != null && isFinite(saQuote) && (avgK == null || saQuote <= avgK));
     const schrittHoch = phase && x.kanal === "Meta" && laeuftSeitAend ? phase.schrittHoch : RULES.schritt;
     const schritt = status === "Hoch" ? schrittHoch : status === "Runter" ? -RULES.schritt : 0;

@@ -980,6 +980,18 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const z = z48[p.x.key];
     if (z && z.spend > 0) { const q = qOf(z); p.quote = q == null || !isFinite(q) ? null : q; p.basis = "48h"; }
   }
+  // Grenzen auf Plattform-Basis umrechnen (Can, 29.12.2026): „erlaubt“ ist eine Shop-Quote (gesamte Werbung / gesamter Kategorie-Umsatz),
+  // die Kampagnen-Quote zählt nur den Umsatz, den die Plattform sich zuschreibt. Faktor r = Shop-Quote / Plattform-Quote der Kategorie (14 Tage).
+  // Gewinnschwelle für Kampagnen = Deckungsbeitrag ohne Korb-Faktor, weil die Plattform den ganzen Warenkorb meldet.
+  const rKat = (n: string) => { const kk = kat[n]; const q14 = kk && kk.umsatzMeta14 > 0 ? kk.spend14 / kk.umsatzMeta14 : null; const r = kk?.quoteShop14 && q14 ? kk.quoteShop14 / q14 : 1; return Math.min(1.2, Math.max(0.5, r)); };
+  for (const p of pending) {
+    let e = 0, sc = 0;
+    for (const [n, s0] of Object.entries(p.catSpend)) {
+      const kk = kat[n] ?? allg, sh = s0 / p.sum, sN = n === ALLGEMEIN || !kat[n] ? allg.gewinnschwelle : kk.db;
+      e += Math.min(kk.erlaubt / rKat(n), sN) * sh; sc += sN * sh;
+    }
+    p.erlaubt = e; p.schwelle = sc;
+  }
   for (const p of pending) {
     if (!p.x.aktiv) continue; // ausgeschaltete Kampagnen zählen im Budget mit, bekommen aber keine Empfehlung
     const x = p.x, quote = p.quote, k0 = kat[p.hauptKat] ?? allg, s1 = k0?.stufe1 ?? null;
@@ -995,29 +1007,15 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       else { status = "Lernen"; grund = `Startphase – ${Math.round(x.kaeufe)} Käufe seit ${since.slice(8, 10)}.${since.slice(5, 7)}. (ab ${RULES.minKaeufeStart} wird bewertet)${x.alter != null && x.alter < RULES.minAlterTage ? ` · neu, ${x.alter} Tage alt` : ""}`; }
     } else if (quote == null || quote > p.schwelle) { status = "Runter"; grund = `Quote ${quote == null ? "–" : pct(quote)} über Gewinnschwelle ${pct(p.schwelle)} – verliert Geld`; }
     else {
+      // Feste Grenzen auf Meta-/Google-Basis statt Vergleich mit dem Kategorie-Schnitt (Can, 29.12.2026)
       const peers = pending.filter((q) => q.hauptKat === p.hauptKat && bewertbar(q)).sort((a, b) => (a.quote as number) - (b.quote as number));
-      const n = peers.length, r = peers.indexOf(p), platz = `Platz ${r + 1} von ${n} in ${p.hauptKat}`;
+      const platz = `Platz ${peers.indexOf(p) + 1} von ${peers.length} in ${p.hauptKat}`;
       const bp = bestPlat[p.hauptKat];
-      if (s1 === "mehr") {
-        const ueberSchnitt = avgK != null && quote > avgK;
-        // Beste Plattform ist nur noch Hinweis, keine Sperre (Can, 29.12.2026)
-        const hinweisBp = bp && x.kanal !== bp ? ` · Hinweis: ${bp} ist in ${p.hauptKat} günstiger` : "";
-        if (!ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} verträgt mehr Budget · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt in ${p.hauptKat} ${pct(avgK)}${hinweisBp}`; }
-        else { status = "Halten"; grund = `${p.hauptKat} verträgt mehr, aber Quote ${pct(quote)} ist schlechter als der ${x.kanal}-Schnitt in ${p.hauptKat} (${pct(avgK)}) – erst Creatives/Angebot verbessern · ${platz}${hinweisBp}`; }
-      } else if (s1 === "wachsen") {
-        const drittel = Math.floor(n / 3), ueberSchnitt = avgK != null && quote > avgK;
-        if (!ueberSchnitt) { status = "Hoch"; grund = `${p.hauptKat} läuft über Plan und darf wachsen · Quote ${pct(quote)} besser als ${x.kanal}-Schnitt in ${p.hauptKat} ${pct(avgK)}`; }
-        else if (n >= 3 && r >= n - drittel) { status = "Runter"; grund = `${p.hauptKat} wächst, aber ${platz} – Geld zu den besseren Kampagnen (Quote ${pct(quote)})`; }
-        else { status = "Halten"; grund = `${p.hauptKat} wächst · ${platz} (Quote ${pct(quote)} schlechter als ${x.kanal}-Schnitt)`; }
-      } else if (s1 === "halten") {
-        const drittel = Math.floor(n / 3);
-        if (n >= 3 && r < drittel && !(avgK != null && quote > avgK)) { status = "Hoch"; grund = `${p.hauptKat}: Budget gleich lassen, aber umschichten – ${platz}, bekommt mehr (Quote ${pct(quote)})`; }
-        else if (n >= 3 && r >= n - drittel) { status = "Runter"; grund = `${p.hauptKat}: Budget gleich lassen, aber umschichten – ${platz}, gibt ab (Quote ${pct(quote)})`; }
-        else { status = "Halten"; grund = `${p.hauptKat}: Budget halten · ${platz} (Quote ${pct(quote)})`; }
-      } else if (s1 === "weniger") {
-        if (r >= Math.floor(n / 2)) { status = "Runter"; grund = `${p.hauptKat} ist zu teuer – schwächere Hälfte wird gekürzt · ${platz}`; }
-        else { status = "Halten"; grund = `${p.hauptKat} ist zu teuer – bessere Hälfte bleibt · ${platz}`; }
-      } else { status = "Halten"; grund = `keine Kategorie-Bewertung möglich · Quote ${pct(quote)}`; }
+      const hinweisBp = bp && x.kanal !== bp ? ` · Hinweis: ${bp} ist in ${p.hauptKat} günstiger` : "";
+      const grenze = s1 === "wachsen" ? Math.min(p.schwelle, p.erlaubt * (1 + RULES.wachstumMaxZusatzQuote)) : p.erlaubt;
+      if (s1 === "weniger") { status = "Halten"; grund = `${p.hauptKat} ist insgesamt zu teuer – keine Erhöhung · Quote ${pct(quote)} · ${platz}`; }
+      else if (quote <= grenze) { status = "Hoch"; grund = `Quote ${pct(quote)} unter Ziel ${pct(grenze)}${s1 === "wachsen" ? " (Kategorie über Plan, darf wachsen)" : ""} · ${platz}${hinweisBp}`; }
+      else { status = "Halten"; grund = `profitabel, aber über Ziel: Quote ${pct(quote)} zwischen Ziel ${pct(grenze)} und Gewinnschwelle ${pct(p.schwelle)} – erst Creatives/Angebot verbessern · ${platz}${hinweisBp}`; }
     }
     const zk = x.kanal === "Meta" ? zielKnapp[x.id] ?? [] : [];
     const knappAnteil = zk.reduce((a, z) => a + z.spend, 0) / (spendJe[x.id] || 1);

@@ -767,27 +767,45 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   const monat: Record<string, MS> = {};
   for (const n of Object.keys(kat)) monat[n] = { meta: 0, google: 0, metaUmsatz: 0, googleUmsatz: 0, metaKaeufe: 0, googleKaeufe: 0 };
   if (until >= monthStart) {
+    // Meta je Tag (29.12.2026): Der ganze Monat auf Anzeigen-Ebene in einem Abruf lief nachts in die Meta-Abfragegrenze,
+    // dann blieb der Monatsstand tagelang stehen. Jetzt wird jeder Tag einzeln gemerkt; abgerufen werden nur fehlende Tage
+    // und die letzten 3 Tage (Käufe werden bei Meta nachgebucht). Ältere Tage kommen aus dem Speicher.
     try {
-      const im = await get(`/meta/insights.json?since=${monthStart}&until=${until}&level=ad`);
-      const rows: any[] = (im?.levels?.ad?.rows ?? []).filter((a: any) => a.spend > 0 && a.ad_id);
-      if (!rows.length) {
-        // Meta hat nichts geliefert (z. B. Abfragegrenze) – letzten guten Stand nehmen statt 0 € anzuzeigen
-        const prev = JSON.parse((await env.KV.get("steu:monatmeta:v1")) ?? "null");
-        const pm = prev?.von === monthStart ? prev.kategorien : null;
-        const hatMeta = pm && Object.values(pm).some((x: any) => x.meta > 0);
-        if (hatMeta) { for (const [n, x] of Object.entries(pm) as any) if (monat[n]) { monat[n].meta = x.meta; monat[n].metaUmsatz = x.metaUmsatz; monat[n].metaKaeufe = x.metaKaeufe; } hinweise.push(`Meta-Monatszahlen nicht abrufbar (${String(im?.error ?? "keine Daten").slice(0, 80)}) – letzter Stand ${String(prev.generatedAt).slice(11, 16)} Uhr UTC wird gezeigt.`); }
-        else hinweise.push(`Meta-Monatszahlen nicht abrufbar (${String(im?.error ?? "keine Daten").slice(0, 80)}) – Meta-Werte im Budget fehlen.`);
-        throw new Error("__skip");
+      type TagW = Record<string, { meta: number; metaUmsatz: number; metaKaeufe: number }>;
+      const tage: string[] = []; for (let d = monthStart; d <= until; d = shift(d, 1)) tage.push(d);
+      const frischAb = shift(until, -2);
+      const cache: Record<string, TagW | null> = {};
+      await Promise.all(tage.map(async (d) => { cache[d] = JSON.parse((await env.KV.get("steu:metatag:v1:" + d)) ?? "null"); }));
+      // Startwert: alter Monatsblock (bis zum Tag seines Abrufs) für Tage, die noch nicht einzeln gespeichert sind
+      const block = JSON.parse((await env.KV.get("steu:monatmeta:v1")) ?? "null");
+      const blockBis: string | null = block?.von === monthStart ? (block.bis ?? String(block.generatedAt).slice(0, 10)) : null;
+      const nutzeBlock = !!blockBis && tage.filter((d) => d <= blockBis).every((d) => !cache[d]);
+      const holen = tage.filter((d) => d >= frischAb || (!cache[d] && !(nutzeBlock && d <= blockBis!))).slice(-8);
+      const fehler: string[] = [];
+      for (const d of holen) {
+        const im = await get(`/meta/insights.json?since=${d}&until=${d}&level=ad`).catch((e: any) => ({ error: String(e?.message ?? e) }));
+        const rows: any[] = (im?.levels?.ad?.rows ?? []).filter((a: any) => a.spend > 0 && a.ad_id);
+        if (!rows.length) { if (im?.error) fehler.push(`${d.slice(8, 10)}.${d.slice(5, 7)}.: ${String(im.error).slice(0, 60)}`); continue; }
+        const fehlend = rows.map((a) => a.ad_id as string).filter((id) => !adCat[id]);
+        if (fehlend.length) {
+          const ln = await fetchAdLinks(env, fehlend, 2);
+          for (const [id, l] of Object.entries(ln)) { const c = await categoryOfLink(env, l, map); adCat[id] = kat[c] ? c : ALLGEMEIN; }
+        }
+        const t: TagW = {};
+        for (const a of rows) { const n = adCat[a.ad_id] ?? ALLGEMEIN; const m = (t[n] ??= { meta: 0, metaUmsatz: 0, metaKaeufe: 0 }); m.meta += a.spend; m.metaUmsatz += (Number(a.purchase_value) || 0) / RULES.vat * RULES.metaFaktor; m.metaKaeufe += Number(a.purchases) || 0; }
+        cache[d] = t;
+        await env.KV.put("steu:metatag:v1:" + d, JSON.stringify(t), { expirationTtl: 70 * 86400 });
       }
-      const fehlend = rows.map((a) => a.ad_id as string).filter((id) => !adCat[id]);
-      if (fehlend.length) {
-        const ln = await fetchAdLinks(env, fehlend, 2);
-        for (const [id, l] of Object.entries(ln)) { const c = await categoryOfLink(env, l, map); adCat[id] = kat[c] ? c : ALLGEMEIN; }
+      const add = (n: string, x: { meta: number; metaUmsatz: number; metaKaeufe: number }) => { const m = monat[n] ?? monat[ALLGEMEIN]; m.meta += x.meta; m.metaUmsatz += x.metaUmsatz; m.metaKaeufe += x.metaKaeufe; };
+      if (nutzeBlock) for (const [n, x] of Object.entries(block.kategorien) as any) add(n, x);
+      const ohne: string[] = [];
+      for (const d of tage) {
+        if (nutzeBlock && d <= blockBis!) continue;
+        const t = cache[d]; if (!t) { ohne.push(d); continue; }
+        for (const [n, x] of Object.entries(t)) add(n, x);
       }
-      for (const a of rows) { const m = monat[adCat[a.ad_id] ?? ALLGEMEIN]; m.meta += a.spend; m.metaUmsatz += (Number(a.purchase_value) || 0) / RULES.vat * RULES.metaFaktor; m.metaKaeufe += Number(a.purchases) || 0; }
-      // letzten guten Meta-Monatsstand merken (Rückfall, wenn Meta später nichts liefert)
-      await env.KV.put("steu:monatmeta:v1", JSON.stringify({ von: monthStart, generatedAt: new Date(now).toISOString(), kategorien: Object.fromEntries(Object.entries(monat).map(([n, m]) => [n, { meta: r2(m.meta), metaUmsatz: r2(m.metaUmsatz), metaKaeufe: Math.round(m.metaKaeufe) }])) }), { expirationTtl: 40 * 86400 });
-    } catch (e) { if ((e as Error).message !== "__skip") hinweise.push("Monats-Spend Meta: " + String((e as Error).message).slice(0, 120)); }
+      if (ohne.length) hinweise.push(`Meta-Monatszahlen: ${ohne.length} Tag(e) fehlen noch (${ohne.map((d) => d.slice(8, 10) + "." + d.slice(5, 7) + ".").join(", ")})${fehler.length ? " – " + fehler.join("; ") : ""}. Werden beim nächsten Lauf nachgeholt.`);
+    } catch (e) { hinweise.push("Monats-Spend Meta: " + String((e as Error).message).slice(0, 120)); }
     if (goog) {
       try {
         const gm = await loadGoogle(env, monthStart, until, monthStart, monthStart);

@@ -983,7 +983,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   // Grenzen auf Plattform-Basis umrechnen (Can, 29.12.2026): „erlaubt“ ist eine Shop-Quote (gesamte Werbung / gesamter Kategorie-Umsatz),
   // die Kampagnen-Quote zählt nur den Umsatz, den die Plattform sich zuschreibt. Faktor r = Shop-Quote / Plattform-Quote der Kategorie (14 Tage).
   // Gewinnschwelle für Kampagnen = Deckungsbeitrag ohne Korb-Faktor, weil die Plattform den ganzen Warenkorb meldet.
-  const rKat = (n: string) => { const kk = kat[n]; const q14 = kk && kk.umsatzMeta14 > 0 ? kk.spend14 / kk.umsatzMeta14 : null; const r = kk?.quoteShop14 && q14 ? kk.quoteShop14 / q14 : 1; return Math.min(1.2, Math.max(0.5, r)); };
+  const rKat = (n: string) => { const kk = kat[n]; const q14 = kk && kk.umsatzMeta14 > 0 ? kk.spend14 / kk.umsatzMeta14 : null; const r = kk?.quoteShop14 && q14 ? kk.quoteShop14 / q14 : 1; return Math.min(1, Math.max(0.75, r)); }; // Deckel: höchstens ein Drittel lockerer als die Shop-Quote – organischer Anteil ist ein Schnitt, kein Grenzwert
   for (const p of pending) {
     let e = 0, sc = 0;
     for (const [n, s0] of Object.entries(p.catSpend)) {

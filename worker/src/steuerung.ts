@@ -1169,7 +1169,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
 
   return {
     hebel,
-    generatedAt: new Date(now).toISOString(), heute: today, zeitraum: { since, until }, zeitraumKategorien: { since: since28, until },
+    generatedAt: new Date(now).toISOString(), influencerCheck: ifmCheck, heute: today, zeitraum: { since, until }, zeitraumKategorien: { since: since28, until },
     regeln: RULES, metaFaktorIstAnnahme: true,
     shop: {
       metaSpend14: r2(metaSpend), metaSpendVor14: r2(metaPrev),
@@ -1208,7 +1208,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
         starkBis: stark, noetigProTagStark: tageStark && lyRest ? r2((offen * lyStark / lyRest) / tageStark) : null,
         erwartetProTagStark: tageStark ? r2(lyStark * (tempoVS != null && phase?.keinHoch ? tempoVS : tempo) / tageStark) : null,
         moeglich: planData.gesamt.moeglich ?? null,
-        gewinn: gewinnEcht, influencerCheck: ifmCheck,
+        gewinn: gewinnEcht,
         letzte8ProTag: r2(ty / 8), shopQuoteMtd: shopQuoteMtd == null ? null : r4(shopQuoteMtd),
         freiProTag: shopQuoteMtd == null ? null : r2(Math.max(0, (RULES.shopQuote - shopQuoteMtd)) * (ty / 8)),
       };

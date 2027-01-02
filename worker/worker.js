@@ -1,3 +1,4 @@
+import PNL from "./src/pnl-plan.json";
 /**
  * 7 O'CLOCK · Rohertrag-Worker (Cloudflare)
  * Zieht taeglich die Daten selbst (server-seitig, keine Claude/App-Abhaengigkeit)
@@ -1127,24 +1128,33 @@ const FC_MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli",
 async function buildForecast(env) {
   const token = await env.KV.get("shopify_token");
   const cfg = await getConfig(env); const uplift = (cfg.uplift != null) ? +cfg.uplift : 0.20;
-  const yst = isoDaysAgo(1); // Stand „bis gestern 23:59" – der laufende Tag verzerrt sonst die Resttage-Rechnung
-  // Ist-Umsatz (netto+Versand) je Monat 2026 aus Shopify, nur bis gestern
-  const umsatz = {}; const cogs = {};
-  try { const rows = await sqlRows(env, token, `FROM sales SHOW net_sales, shipping_charges, cost_of_goods_sold TIMESERIES month SINCE 2026-01-01 UNTIL ${yst}`); for (const r of rows) { const mi = new Date(String(r.month).slice(0, 10) + "T00:00:00Z").getUTCMonth(); umsatz[mi] = (umsatz[mi] || 0) + (+r.net_sales || 0) + (+r.shipping_charges || 0); cogs[mi] = (cogs[mi] || 0) + (+r.cost_of_goods_sold || 0); } } catch (e) {}
-  // Ist-Marketing je Monat aus rohertrag_data (Tagesfelder 5=Meta,6=Google,7=IFM) – ebenfalls nur bis gestern, KEIN Live-Heute
-  const mkt = {};
-  try { const raw = await env.KV.get("rohertrag_data"); if (raw) { const d = JSON.parse(raw); for (const row of (d.data || [])) { const dt = String(row[0]); if (dt.slice(0, 4) !== "2026" || dt > yst) continue; const mi = +dt.slice(5, 7) - 1; const a = mkt[mi] || (mkt[mi] = [0, 0, 0]); a[0] += +row[5] || 0; a[1] += +row[6] || 0; a[2] += +row[7] || 0; } } } catch (e) {}
+  const yst = isoDaysAgo(1); // Stand „bis gestern 23:59"
+  // Jahr = laufendes Jahr (Can, 02.01.2027: Forecast auf 2027). Plan = Sandys Umsatzplan (pnl-plan.json), Basis = Vorjahres-Ist live.
+  const Y = +yst.slice(0, 4), V = Y - 1;
+  const ist = async (yr, bis) => {
+    const u = {}, c = {}, m = {};
+    try { const rows = await sqlRows(env, token, `FROM sales SHOW net_sales, shipping_charges, cost_of_goods_sold TIMESERIES month SINCE ${yr}-01-01 UNTIL ${bis}`); for (const r of rows) { const mi = new Date(String(r.month).slice(0, 10) + "T00:00:00Z").getUTCMonth(); u[mi] = (u[mi] || 0) + (+r.net_sales || 0) + (+r.shipping_charges || 0); c[mi] = (c[mi] || 0) + (+r.cost_of_goods_sold || 0); } } catch (e) {}
+    try { const raw = await env.KV.get("rohertrag_data"); if (raw) { const d = JSON.parse(raw); for (const row of (d.data || [])) { const dt = String(row[0]); if (dt.slice(0, 4) !== String(yr) || dt > bis) continue; const mi = +dt.slice(5, 7) - 1; const a = m[mi] || (m[mi] = [0, 0, 0]); a[0] += +row[5] || 0; a[1] += +row[6] || 0; a[2] += +row[7] || 0; } } } catch (e) {}
+    return { u, c, m };
+  };
+  const cur = await ist(Y, yst);
+  let prev = null; try { const pc = await env.KV.get("fc_prev_" + V); if (pc) prev = JSON.parse(pc); } catch (e) {}
+  if (!prev) { prev = await ist(V, V + "-12-31"); if (Object.keys(prev.u).length >= 12) await env.KV.put("fc_prev_" + V, JSON.stringify(prev), { expirationTtl: 30 * 86400 }); }
   let notes = {}; try { const n = await env.KV.get("forecast_notes"); if (n) notes = JSON.parse(n); } catch (e) {}
-  const out = { generatedAt: new Date().toISOString(), uplift, throughDate: yst, months: [] };
+  const out = { generatedAt: new Date().toISOString(), uplift, year: Y, baseYear: V, planQuelle: "Sevio-Umsatzplan (Sandy)", throughDate: yst, months: [] };
   for (let mi = 0; mi < 12; mi++) {
-    const b = FC_BASE[mi], bU = b[0], bM = b[1], bG = b[2], bI = b[3], bC = b[4] || 0;
-    const planU = bU * (1 + uplift), planM = planU * (bM / bU), planG = planU * (bG / bU), planI = planU * (bI / bU), planMkt = planM + planG + planI, planC = planU * (bC / bU);
-    const im = mkt[mi] || [0, 0, 0]; const istU = umsatz[mi] || 0, istM = im[0], istG = im[1], istI = im[2], istMkt = istM + istG + istI, istC = cogs[mi] || 0;
-    const key = "2026-" + String(mi + 1).padStart(2, "0");
+    const key = Y + "-" + String(mi + 1).padStart(2, "0");
+    const pm = (PNL.monate || {})[key] || null;
+    const bm = prev.m[mi] || [0, 0, 0], bU = prev.u[mi] || 0, bC = prev.c[mi] || 0;
+    let planU, planM, planG, planI, planC;
+    if (pm && pm.umsatz > 0) { const P = pm.prozent || {}; planU = pm.umsatz; planM = planU * (P.meta_ads || 0) / 100; planG = planU * (P.google_ads || 0) / 100; planI = planU * (P.ifm_provision || 0) / 100; planC = pm.waren || 0; }
+    else { planU = bU * (1 + uplift); planM = bU ? planU * bm[0] / bU : 0; planG = bU ? planU * bm[1] / bU : 0; planI = bU ? planU * bm[2] / bU : 0; planC = bU ? planU * bC / bU : 0; }
+    const planMkt = planM + planG + planI;
+    const im = cur.m[mi] || [0, 0, 0]; const istU = cur.u[mi] || 0, istM = im[0], istG = im[1], istI = im[2], istMkt = istM + istG + istI, istC = cur.c[mi] || 0;
+    const base = { umsatz: r2(bU), meta: r2(bm[0]), goog: r2(bm[1]), ifm: r2(bm[2]), cogs: r2(bC) };
     out.months.push({
-      mi, name: FC_MONTHS[mi], key,
-      base2025: { umsatz: r2(bU), meta: r2(bM), goog: r2(bG), ifm: r2(bI), cogs: r2(bC) },
-      plan: { umsatz: r2(planU), meta: r2(planM), goog: r2(planG), ifm: r2(planI), mkt: r2(planMkt), mktPct: planU ? planMkt / planU : 0, cogs: r2(planC), cogsPct: planU ? planC / planU : 0 },
+      mi, name: FC_MONTHS[mi], key, base, base2025: base,
+      plan: { umsatz: r2(planU), meta: r2(planM), goog: r2(planG), ifm: r2(planI), mkt: r2(planMkt), mktPct: planU ? planMkt / planU : 0, cogs: r2(planC), cogsPct: planU ? planC / planU : 0, quelle: pm ? "sevio" : "uplift" },
       ist: { umsatz: r2(istU), meta: r2(istM), goog: r2(istG), ifm: r2(istI), mkt: r2(istMkt), mktPct: istU ? istMkt / istU : 0, cogs: r2(istC), cogsPct: istU ? istC / istU : 0, has: istU > 0 },
       growth: bU ? (istU - bU) / bU : 0, attain: planU ? istU / planU : 0,
       note: notes[key] || { why: "", loesung: "" }

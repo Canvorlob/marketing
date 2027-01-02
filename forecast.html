@@ -37,10 +37,10 @@ tr.cur{background:#fbf7ee}
 .notetext{text-align:left;font-size:12px;color:#4a4335;line-height:1.4}.notetext .why{margin-bottom:3px}.notetext .lo{color:var(--blue)}
 .foot{color:var(--mut);font-size:11px;margin-top:16px;line-height:1.5}
 </style></head><body><div class=wrap>
-<div class=brand>7 O'CLOCK · CONTROLLING</div><h1>Forecast 2026 — Plan vs. Ist</h1>
-<div class=sub>Euer Weekly-Forecast, live: Plan (2025 × Uplift) gegen den echten Ist-Umsatz &amp; Marketing-Spend je Monat. Ist zieht sich automatisch — Notizen &amp; Uplift editierbar. Das Excel läuft parallel weiter.</div>
+<div class=brand>7 O'CLOCK · CONTROLLING</div><h1 id=fch1>Forecast — Plan vs. Ist</h1>
+<div class=sub>Euer Weekly-Forecast, live: Plan (Sandys Umsatzplan aus Sevio) gegen den echten Ist-Umsatz &amp; Marketing-Spend je Monat. Ist zieht sich automatisch — Notizen &amp; Uplift editierbar. Das Excel läuft parallel weiter.</div>
 <div class=bar>
- <span class=pill>Uplift 2026 vs 2025: <b id=upl>–</b> <button id=uplEdit style="margin-left:6px">ändern</button></span>
+ <span class=pill>Uplift (nur ohne Sevio-Plan): <b id=upl>–</b> <button id=uplEdit style="margin-left:6px">ändern</button></span>
  <span class=pill>YTD-Ziel: <b id=ytdAtt>–</b></span>
 </div>
 <div id=stand>lädt …</div>
@@ -78,13 +78,13 @@ function render(){
  let t="";
  t+=tile(istYTD>=planYTD?"good":"bad","Ist-Umsatz YTD",eur(istYTD),"Ziel bis dato: "+eur(planYTD));
  t+=tile("info","Zielerreichung YTD",planYTD?pc0(istYTD/planYTD):"–","Ist ÷ Plan (abgelaufene Monate)");
- t+=tile("gold","Jahresziel 2026",eur(planFull),"Summe Plan-Umsatz (Uplift "+pc0(CUR.uplift)+")");
+ t+=tile("gold","Jahresziel "+(CUR.year||""),eur(planFull),"Summe Plan-Umsatz (Uplift "+pc0(CUR.uplift)+")");
  t+=tile("info","Marketing-Quote YTD",istYTD?pc(mktYTD/istYTD):"–","Ist Meta+Google+IFM ÷ Ist-Umsatz");
  $("tiles").innerHTML=t;
  // Resttage-Box laufender Monat (Stand bis gestern)
  renderMonthBox(M);
  // Tabelle
- let h='<table><tr><th class=l>Monat</th><th>Plan-Umsatz</th><th>Ist-Umsatz</th><th>Zielerreichung</th><th>Wachstum ’25</th><th>Plan-Mkt</th><th>Plan Mkt-%</th><th>Ist-Mkt</th><th>Ist Mkt-%</th><th style="border-left:1px solid var(--line)">Plan-COGS</th><th>Plan COGS-%</th><th>Ist-COGS</th><th>Ist COGS-%</th><th class=l>Notiz</th></tr>';
+ let h='<table><tr><th class=l>Monat</th><th>Plan-Umsatz</th><th>Ist-Umsatz</th><th>Zielerreichung</th><th>Wachstum Vorjahr</th><th>Plan-Mkt</th><th>Plan Mkt-%</th><th>Ist-Mkt</th><th>Ist Mkt-%</th><th style="border-left:1px solid var(--line)">Plan-COGS</th><th>Plan COGS-%</th><th>Ist-COGS</th><th>Ist COGS-%</th><th class=l>Notiz</th></tr>';
  h+=M.map(m=>{
   const has=m.ist.has, cur=m.mi===nowMi;
   const att=m.attain, attCls=!has?'':(att>=1?'good':(att>=0.9?'':'bad'));
@@ -143,13 +143,13 @@ function render(){
   +'<td class=l>YTD</td></tr>';
  h+='</table>';
  h+='<div style="margin-top:12px;padding:12px 15px;background:#fbf7ee;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;font-size:13.5px">'
-  +'🎯 <b>Jahresziel 2026 (Plan-Umsatz gesamt): '+eur(planFull)+'</b> — bei '+pc0(CUR.uplift)+' Uplift auf 2025. '
+  +'🎯 <b>Jahresziel '+(CUR.year||'')+' (Plan-Umsatz gesamt): '+eur(planFull)+'</b> — Sandys Umsatzplan aus Sevio. '
   +'Geplante Marketing-Ausgaben gesamt: <b>'+eur(planMktFull)+'</b> ('+pc(planFull?planMktFull/planFull:0)+' v. Umsatz). '
   +'Ist bis dato: <b>'+eur(istYTD)+'</b> ('+(planYTD?pc0(istYTD/planYTD):'–')+' des anteiligen Ziels).</div>';
  $("table").innerHTML=h;
  renderChannels(M,elapsed,istYTD);
  const gen=CUR.generatedAt?new Date(CUR.generatedAt):null;
- $("stand").innerHTML="Plan = 2025-Ist × (1+Uplift) · Ist "+(CUR.throughDate?"bis "+fmtd(CUR.throughDate)+" 23:59":"live")+" (Shopify + Meta/Google/GoAffPro)"+(gen?" · geladen "+pad(gen.getDate())+"."+pad(gen.getMonth()+1)+". "+pad(gen.getHours())+":"+pad(gen.getMinutes()):"");
+ $("stand").innerHTML="Plan = Sevio-Umsatzplan (Sandy) · Ist "+(CUR.throughDate?"bis "+fmtd(CUR.throughDate)+" 23:59":"live")+" (Shopify + Meta/Google/GoAffPro)"+(gen?" · geladen "+pad(gen.getDate())+"."+pad(gen.getMonth()+1)+". "+pad(gen.getHours())+":"+pad(gen.getMinutes()):"");
 }
 function renderChannels(M,elapsed,istYTD){
  // je Kanal: Plan € (grau) | Ist € | Ist %
@@ -166,7 +166,7 @@ function renderChannels(M,elapsed,istYTD){
  const sM=elapsed.reduce((a,m)=>a+m.ist.meta,0),sG=elapsed.reduce((a,m)=>a+m.ist.goog,0),sI=elapsed.reduce((a,m)=>a+m.ist.ifm,0);
  const sc=(p,s)=>'<td style="color:var(--mut)">'+eur(p)+'</td><td><b>'+eur(s)+'</b></td><td style="color:var(--mut)">'+(istYTD?pc(s/istYTD):'–')+'</td>';
  h+='<tr style="border-top:2px solid var(--dark);font-weight:700;background:#f4f1ea"><td class=l>Summe / YTD</td>'+sc(pM,sM)+sc(pG,sG)+sc(pI,sI)+'</tr>';
- h+='</table><div class=desc style="margin-top:8px;color:var(--mut)">Plan € = geplantes Kanal-Budget (Plan-Umsatz × Kanal-Anteil 2025). Ist € = tatsächlicher Spend, Ist % = Anteil am Ist-Umsatz. Summe: Plan der abgelaufenen Monate vs. Ist YTD (vergleichbar).</div>';
+ h+='</table><div class=desc style="margin-top:8px;color:var(--mut)">Plan € = geplantes Kanal-Budget (Plan-Umsatz × Kanal-Anteil aus Sandys Plan). Ist € = tatsächlicher Spend, Ist % = Anteil am Ist-Umsatz. Summe: Plan der abgelaufenen Monate vs. Ist YTD (vergleichbar).</div>';
  $("chtable").innerHTML=h;
 }
 function renderMonthBox(M){
@@ -196,13 +196,13 @@ function saveNote(key){
    const m=CUR.months.find(x=>x.key===key);if(m)m.note=d.note;OPEN=null;render();}).catch(e=>{$("nmsg").textContent="Fehler: "+e;});
 }
 $("uplEdit").onclick=()=>{
- const v=prompt("Uplift 2026 vs 2025 in % (z. B. 20):",Math.round((CUR.uplift||0)*100));
+ const v=prompt("Uplift gegen Vorjahr in % (nur für Monate ohne Sevio-Plan):",Math.round((CUR.uplift||0)*100));
  if(v===null)return;const num=parseFloat(String(v).replace(",","."));if(!isFinite(num))return;
  const p=pwd();if(!p)return;
  fetch(CFG,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:p,config:{uplift:num/100}})})
   .then(r=>r.json()).then(d=>{if(d.error){alert("Fehler: "+d.error);if(d.error==="unauthorized")sessionStorage.removeItem("fcpw");return;}load();}).catch(e=>alert(e));
 };
-function load(){$("stand").textContent="lädt …";fetch(W+"?z="+Date.now()).then(r=>r.json()).then(d=>{CUR=d;render();}).catch(e=>{$("stand").textContent="Fehler: "+e;});}
-$("legend").innerHTML="<b>Plan</b> = 2025-Ist-Umsatz × (1+Uplift); Plan-Budget je Kanal = Plan-Umsatz × (Kanal-Anteil 2025). <b>Ist</b> = Shopify Netto+Versand (ohne MwSt) & Meta/Google/IFM-Spend je Monat, live. <b>Zielerreichung</b> = Ist-Umsatz ÷ Plan-Umsatz. <b>Wachstum ’25</b> = Ist 2026 vs. Ist 2025. <b>Plan-COGS</b> = Plan-Umsatz × COGS-Quote 2025; <b>Ist-COGS</b> = Wareneinsatz live aus Shopify, <b>Ist COGS-%</b> rot = über Plan-Quote (Marge schlechter), grün = darunter. Notizen/Uplift passwortgeschützt. Die Excel-Dateien werden vom Weekly-Task parallel weiter befüllt.";
+function load(){$("stand").textContent="lädt …";fetch(W+"?z="+Date.now()).then(r=>r.json()).then(d=>{CUR=d;if(d.year)$("fch1").textContent="Forecast "+d.year+" — Plan vs. Ist";render();}).catch(e=>{$("stand").textContent="Fehler: "+e;});}
+$("legend").innerHTML="<b>Plan</b> = Sandys Umsatzplan aus Sevio (Monate ohne Plan: Vorjahr × (1+Uplift)); Plan-Budget je Kanal = Plan-Umsatz × Kanal-Anteil aus dem Plan. <b>Ist</b> = Shopify Netto+Versand (ohne MwSt) & Meta/Google/IFM-Spend je Monat, live. <b>Zielerreichung</b> = Ist-Umsatz ÷ Plan-Umsatz. <b>Wachstum</b> = Ist gegen Vorjahresmonat. <b>Plan-COGS</b> = Wareneinsatz aus dem Plan; <b>Ist-COGS</b> = Wareneinsatz live aus Shopify, <b>Ist COGS-%</b> rot = über Plan-Quote (Marge schlechter), grün = darunter. Notizen/Uplift passwortgeschützt. Die Excel-Dateien werden vom Weekly-Task parallel weiter befüllt.";
 load();
 </script></body></html>

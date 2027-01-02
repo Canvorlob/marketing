@@ -1169,7 +1169,11 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
 
   return {
     hebel,
-    generatedAt: new Date(now).toISOString(), influencerCheck: ifmCheck, heute: today, zeitraum: { since, until }, zeitraumKategorien: { since: since28, until },
+    generatedAt: new Date(now).toISOString(), influencerCheck: ifmCheck, heute: today,
+    // Werbebudget laufender Monat je Plattform aus Sandys Plan (Can, 02.01.2027)
+    budgetMonat: (() => { const pm = planMonat(sevio, today.slice(0, 7)); if (!pm) return null; const P = pm.prozent ?? {}, U = pm.umsatz;
+      const meta = U * (P.meta_ads ?? 0) / 100, google = U * (P.google_ads ?? 0) / 100, tiktok = U * (P.tiktok_ads ?? 0) / 100, ifm = U * (P.ifm_provision ?? 0) / 100;
+      return { monat: today.slice(0, 7), umsatz: U, meta: r2(meta), google: r2(google), tiktok: r2(tiktok), ifm: r2(ifm), gesamt: r2(meta + google + tiktok + ifm) }; })(), zeitraum: { since, until }, zeitraumKategorien: { since: since28, until },
     regeln: RULES, metaFaktorIstAnnahme: true,
     shop: {
       metaSpend14: r2(metaSpend), metaSpendVor14: r2(metaPrev),

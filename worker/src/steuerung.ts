@@ -679,7 +679,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   let notbremse = false;
   if (!aktionAktiv && dSpend > 0) notbremse = dUmsatz <= 0 || dSpend / dUmsatz > RULES.notbremseCent;
   const phase = RULES.phasen.find((f) => today >= f.von && today <= f.bis) ?? null;
-  const istAnpassungstag = RULES.anpassungstage.includes(weekdayBerlin(today)) || RULES.phasen.some((f) => f.extraTage.includes(today));
+  // Keine festen Anpassungstage mehr (Can, 02.01.2027): jede Gruppe darf sich ändern, sobald ihre 48-h-Sperre abgelaufen ist
+  const istAnpassungstag = true;
 
   const kampagnen: any[] = [];
   let spendAllg = 0, spendGesamt = 0;

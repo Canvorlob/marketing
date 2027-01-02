@@ -1119,6 +1119,12 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   // Umsatz (netto + Versand − Retouren) − Wareneinsatz (Shopify) − DHL/Verpackung/Zahlung je Bestellung (zentrale Config)
   // − Werbung (Meta + Google inkl. Marke) − freigegebene Influencer-Provisionen − Fixkosten des Monats.
   // Rest des Monats: Kosten- und Werbequote wie bisher im Monat.
+  // GoAffPro-Prüfung unabhängig von der Gewinn-Hochrechnung (Can, 02.01.2027): Vormonat + laufender Monat, nur Summen
+  const ifmCheck: any = {};
+  for (const [lbl, von, bis] of [["vormonat", shift(until.slice(0, 8) + "01", -1).slice(0, 8) + "01", shift(until.slice(0, 8) + "01", -1)], ["monat", until.slice(0, 8) + "01", until]] as const) {
+    try { ifmCheck[lbl] = (await ifmGoaffpro(env, von, bis)) ?? { fehler: "Zugangsdaten fehlen" }; }
+    catch (e) { ifmCheck[lbl] = { fehler: String((e as Error).message).slice(0, 80) }; }
+  }
   const gewinnEcht = await (async () => {
     try {
       if (!planData || !saison) return null;
@@ -1186,7 +1192,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
         starkBis: stark, noetigProTagStark: tageStark && lyRest ? r2((offen * lyStark / lyRest) / tageStark) : null,
         erwartetProTagStark: tageStark ? r2(lyStark * (tempoVS != null && phase?.keinHoch ? tempoVS : tempo) / tageStark) : null,
         moeglich: planData.gesamt.moeglich ?? null,
-        gewinn: gewinnEcht,
+        gewinn: gewinnEcht, influencerCheck: ifmCheck,
         letzte8ProTag: r2(ty / 8), shopQuoteMtd: shopQuoteMtd == null ? null : r4(shopQuoteMtd),
         freiProTag: shopQuoteMtd == null ? null : r2(Math.max(0, (RULES.shopQuote - shopQuoteMtd)) * (ty / 8)),
       };

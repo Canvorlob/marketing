@@ -46,6 +46,7 @@ async function handleSteuerung(request: Request, env: Env, ctx: ExecutionContext
   }
   if (url.searchParams.get("budgetlog") === "1") return new Response(JSON.stringify(await budgetLog(env as any)), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
   if (url.searchParams.get("vorschau") === "1") return new Response(JSON.stringify(await vorschauEndpoint(env as any)), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
+  if (url.searchParams.get("gperm") === "1") return new Response(JSON.stringify(await (await import("./google-ads.ts")).googleSchreibtest(env as any)), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
   if (url.searchParams.get("perm") === "1") return new Response(JSON.stringify(await berechtigung(env as any)), { headers: { ...STEU_HEADERS, "cache-control": "no-store" } });
   if (url.searchParams.get("hebel") === "1") {
     const r = await refreshHebelQuellen(env as any);

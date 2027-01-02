@@ -53,13 +53,13 @@ export class GoogleAds {
 }
 
 /** Schreiben (Can, 02.01.2027): Budget setzen und pausieren aus der Steuerung. */
-export async function googleMutate(env: Env, resource: "campaignBudgets" | "campaigns", operations: any[]): Promise<any> {
+export async function googleMutate(env: Env, resource: "campaignBudgets" | "campaigns", operations: any[], validateOnly = false): Promise<any> {
   const token = await accessToken(env);
   const cid = String(env.GOOGLE_CUSTOMER_ID).replace(/-/g, "");
   const headers: Record<string, string> = { authorization: `Bearer ${token}`, "developer-token": String(env.GOOGLE_DEV_TOKEN), "content-type": "application/json" };
   if (env.GOOGLE_LOGIN_CUSTOMER_ID) headers["login-customer-id"] = String(env.GOOGLE_LOGIN_CUSTOMER_ID).replace(/-/g, "");
   const v = (await env.KV.get("gads_ver")) ?? VERSIONS[0];
-  const r = await fetch(`https://googleads.googleapis.com/${v}/customers/${cid}/${resource}:mutate`, { method: "POST", headers, body: JSON.stringify({ operations }) });
+  const r = await fetch(`https://googleads.googleapis.com/${v}/customers/${cid}/${resource}:mutate`, { method: "POST", headers, body: JSON.stringify({ operations, validateOnly }) });
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok || j?.error) {
     const detail = (j?.error?.details ?? []).flatMap((d: any) => (d.errors ?? []).map((e: any) => e.message)).join(" | ");
@@ -152,4 +152,14 @@ export async function loadGoogle(env: Env, since: string, until: string, vorSinc
   } catch (e) { fehler.push("Änderungsverlauf: " + String((e as Error).message).slice(0, 120)); }
 
   return { campaigns: Object.values(byId), products, landings, lastChange, fehler };
+}
+
+/** Schreibrecht prüfen ohne etwas zu ändern (validateOnly). */
+export async function googleSchreibtest(env: Env): Promise<any> {
+  try {
+    const rows = await new GoogleAds(env).query(`SELECT campaign.id, campaign.name, campaign_budget.resource_name, campaign_budget.amount_micros FROM campaign WHERE campaign.status = 'ENABLED' LIMIT 1`);
+    const r = rows[0]; if (!r) return { ok: false, fehler: "keine aktive Kampagne" };
+    await googleMutate(env, "campaignBudgets", [{ update: { resourceName: r.campaignBudget.resourceName, amountMicros: String(r.campaignBudget.amountMicros) }, updateMask: "amount_micros" }], true);
+    return { ok: true, schreiben: true, getestetAn: r.campaign.name };
+  } catch (e) { return { ok: false, schreiben: false, fehler: String((e as Error).message).slice(0, 300) }; }
 }

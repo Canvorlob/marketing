@@ -665,9 +665,9 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   // Freigaben aus der Steuerung sofort als Änderung zählen (Meta-Historie kommt teils verzögert)
   try {
     const flog: any[] = JSON.parse((await env.KV.get("steu:budgetlog:v1")) ?? "[]");
-    for (const e of flog) if (e.ok && e.id) { setLC(e.id, e.at); setLC("as:" + e.id, e.at); }
+    for (const e of flog) if (e.ok && e.id) { if (e.kanal === "Google") lastChange["g:" + e.id] = e.at > (lastChange["g:" + e.id] ?? "") ? e.at : lastChange["g:" + e.id]; else { setLC(e.id, e.at); setLC("as:" + e.id, e.at); } }
   } catch { /* ohne Protokoll */ }
-  for (const [id, t] of Object.entries(goog?.lastChange ?? {})) lastChange["g:" + id] = t;
+  for (const [id, t] of Object.entries(goog?.lastChange ?? {})) if (String(t) > (lastChange["g:" + id] ?? "")) lastChange["g:" + id] = t as string;
   const halten: Record<string, string> = JSON.parse((await env.KV.get(KV_HALTEN)) ?? "{}");
   const neuHalten: Record<string, string> = {};
 

@@ -52,6 +52,35 @@ export class GoogleAds {
   }
 }
 
+/** Schreiben (Can, 02.01.2027): Budget setzen und pausieren aus der Steuerung. */
+export async function googleMutate(env: Env, resource: "campaignBudgets" | "campaigns", operations: any[]): Promise<any> {
+  const token = await accessToken(env);
+  const cid = String(env.GOOGLE_CUSTOMER_ID).replace(/-/g, "");
+  const headers: Record<string, string> = { authorization: `Bearer ${token}`, "developer-token": String(env.GOOGLE_DEV_TOKEN), "content-type": "application/json" };
+  if (env.GOOGLE_LOGIN_CUSTOMER_ID) headers["login-customer-id"] = String(env.GOOGLE_LOGIN_CUSTOMER_ID).replace(/-/g, "");
+  const v = (await env.KV.get("gads_ver")) ?? VERSIONS[0];
+  const r = await fetch(`https://googleads.googleapis.com/${v}/customers/${cid}/${resource}:mutate`, { method: "POST", headers, body: JSON.stringify({ operations }) });
+  const j: any = await r.json().catch(() => ({}));
+  if (!r.ok || j?.error) {
+    const detail = (j?.error?.details ?? []).flatMap((d: any) => (d.errors ?? []).map((e: any) => e.message)).join(" | ");
+    throw new Error(`Google Ads: ${detail || j?.error?.message || r.status}`);
+  }
+  return j;
+}
+export async function googleKampagne(env: Env, campaignId: string): Promise<{ status: string; budgetRes: string; budget: number; geteilt: boolean } | null> {
+  const id = campaignId.replace(/\D/g, "");
+  const rows = await new GoogleAds(env).query(`SELECT campaign.id, campaign.status, campaign_budget.resource_name, campaign_budget.amount_micros, campaign_budget.explicitly_shared, campaign_budget.reference_count FROM campaign WHERE campaign.id = ${id}`);
+  const r = rows[0]; if (!r) return null;
+  return { status: r.campaign?.status ?? "", budgetRes: r.campaignBudget?.resourceName ?? "", budget: micros(r.campaignBudget?.amountMicros), geteilt: !!r.campaignBudget?.explicitlyShared && Number(r.campaignBudget?.referenceCount) > 1 };
+}
+export async function googleBudgetSetzen(env: Env, budgetRes: string, eur: number): Promise<void> {
+  await googleMutate(env, "campaignBudgets", [{ update: { resourceName: budgetRes, amountMicros: String(Math.round(eur * 100) * 10000) }, updateMask: "amount_micros" }]);
+}
+export async function googlePausieren(env: Env, campaignId: string): Promise<void> {
+  const cid = String(env.GOOGLE_CUSTOMER_ID).replace(/-/g, "");
+  await googleMutate(env, "campaigns", [{ update: { resourceName: `customers/${cid}/campaigns/${campaignId.replace(/\D/g, "")}`, status: "PAUSED" }, updateMask: "status" }]);
+}
+
 export interface GCampaign {
   id: string; name: string; status: string; typ: string; start: string | null; budgetTag: number | null;
   spend: number; conversions: number; value: number;

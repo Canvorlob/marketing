@@ -202,7 +202,7 @@ let FG_LOG=[];
 const neuTxt=k=>k.aus?"aus":eur(k.budgetNeu);
 const fgDone=k=>FG_LOG.find(e=>e.id===k.id&&e.ok&&e.at.slice(0,10)===(D&&D.heute));
 function fgBtn(k){
- if((k.kanal||"Meta")!=="Meta")return "";
+ 
  const e=fgDone(k);if(e)return ` <span class="sp s-done">✓ ${e.aus?"aus":eur(e.bestaetigt??e.neu)} · ${esc(e.wer)}</span>`;
  return ` <button class=fg data-id="${esc(k.id)}" onclick="freigeben(this)">${k.aus?"Ausschalten":"Freigeben"}</button>`;
 }
@@ -210,7 +210,7 @@ function fgCode(neu){let c=null;try{c=localStorage.getItem("fgCode")}catch(_){}
  if(!c||neu){c=prompt("Freigabe-Code eingeben (einmal pro Gerät):");if(!c)return null;try{localStorage.setItem("fgCode",c.trim())}catch(_){} }return c.trim()}
 async function freigeben(btn,still){
  const k=D.kampagnen.find(x=>x.id===btn.dataset.id);if(!k)return false;
- if(!still&&!confirm(k.aus?`${k.name}\nIn Meta ausschalten (pausieren)?`:`${k.name}\nTagesbudget ${eur(k.budgetTag)} → ${eur(k.budgetNeu)} in Meta setzen?`))return false;
+ if(!still&&!confirm(k.aus?`${k.name}\nIn ${k.kanal||"Meta"} ausschalten (pausieren)?`:`${k.name}\nTagesbudget ${eur(k.budgetTag)} → ${eur(k.budgetNeu)} in ${k.kanal||"Meta"} setzen?`))return false;
  const code=fgCode();if(!code)return false;
  btn.disabled=true;btn.textContent="…";
  try{const r=await fetch(W+"/steuerung.json?freigabe=1",{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify({code,id:k.id,alt:k.budgetTag,neu:k.budgetNeu})});
@@ -223,7 +223,7 @@ async function freigeben(btn,still){
 async function alleFreigeben(){
  const btns=[...document.querySelectorAll("#kamp button.fg")];if(!btns.length){alert("In dieser Ansicht steht nichts zur Freigabe an.");return}
  const ks=btns.map(b=>D.kampagnen.find(x=>x.id===b.dataset.id)).filter(Boolean);
- if(!confirm(`${ks.length} Budgets in Meta setzen?\n\n`+ks.map(k=>`${k.aus?"⏸":k.status==="Hoch"?"⬆":"⬇"} ${k.name}: ${eur(k.budgetTag)} → ${neuTxt(k)}`).join("\n")))return;
+ if(!confirm(`${ks.length} Budgets in Meta/Google setzen?\n\n`+ks.map(k=>`${k.aus?"⏸":k.status==="Hoch"?"⬆":"⬇"} ${k.name}: ${eur(k.budgetTag)} → ${neuTxt(k)}`).join("\n")))return;
  if(!fgCode())return;
  const fehler=[];for(const b of btns){const r=await freigeben(b,true);if(r!==true)fehler.push(`${D.kampagnen.find(x=>x.id===b.dataset.id)?.name}: ${r}`)}
  alert(fehler.length?`Fertig, ${fehler.length} nicht umgesetzt:\n\n`+fehler.join("\n"):"Alle umgesetzt.");
@@ -518,7 +518,7 @@ function render(){
    if(k.zielAusverkauft&&k.zielAusverkauft.length)why+=` · <b style="color:var(--red)">Anzeige führt auf ausverkauftes Produkt:</b> ${k.zielAusverkauft.map(z=>`${esc(z.produkt)} (${eur(z.spend)})`).join(", ")}`;
    if(k.haltenTage!=null)why+=` · Warnung seit ${k.haltenTage} Tag${k.haltenTage===1?"":"en"} (max. ${d.regeln.haltenMaxTage})`;
    const qc=k.quote==null?"":k.quote<k.erlaubt?"color:var(--green)":k.quote<=k.gewinnschwelle?"color:var(--amber)":"color:var(--red)";
-   const heute=k.jetztUmsetzen&&k.budgetNeu&&(k.kanal||"Meta")==="Meta"?`<div style="margin-top:6px;white-space:nowrap;font-size:12px">${eur(k.budgetTag)} → <b>${neuTxt(k)}</b>${fgBtn(k)}</div>`
+   const heute=k.jetztUmsetzen&&k.budgetNeu?`<div style="margin-top:6px;white-space:nowrap;font-size:12px">${eur(k.budgetTag)} → <b>${neuTxt(k)}</b>${fgBtn(k)}</div>`
     :k.budgetNeu&&k.gesperrtBis?`<div class=g style="margin-top:6px;font-size:11.5px">${(k.letzteAenderung||"").slice(0,10)===D.heute?"heute schon geändert<br>":""}gesperrt bis ${dt(k.gesperrtBis)}</div>`
     :k.budgetNeu&&(k.kanal||"Meta")!=="Meta"?`<div class=g style="margin-top:6px;font-size:11.5px">Google – im Google-Konto umsetzen</div>`
     :k.budgetNeu&&!d.shop.istAnpassungstag?`<div class=g style="margin-top:6px;font-size:11.5px">→ ${neuTxt(k)} am ${dt(d.shop.naechsterAnpassungstag)}</div>`:"";

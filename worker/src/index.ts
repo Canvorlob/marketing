@@ -54,7 +54,7 @@ async function handleSteuerung(request: Request, env: Env, ctx: ExecutionContext
   if (url.searchParams.get("recalc") === "1") {
     // Knopf „Jetzt neu rechnen“ auf der Seite: höchstens alle 10 Minuten
     const last = Number(await env.KV.get("steu:recalc:at") ?? 0);
-    if (Date.now() - last < 10 * 60 * 1000) return new Response(JSON.stringify({ ok: false, info: "Gerade erst gerechnet – bitte in ein paar Minuten noch einmal." }), { headers: STEU_HEADERS });
+    if (Date.now() - last < 3 * 60 * 1000) return new Response(JSON.stringify({ ok: false, info: "Gerade erst gerechnet – bitte in ein paar Minuten noch einmal." }), { headers: STEU_HEADERS });
     await env.KV.put("steu:recalc:at", String(Date.now()), { expirationTtl: 3600 });
     try {
       await refreshAdLinks(env as any).catch(() => null);

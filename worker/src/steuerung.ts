@@ -1064,7 +1064,7 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
       seitAenderung: sa ? { ab: sa.ab, spend: r2(sa.spend), umsatz: r2(sa.umsatz), kaeufe: sa.kaeufe, quote: saQuote == null || !isFinite(saQuote) ? null : r4(saQuote) } : null,
       bestandKnapp: x.kanal === "Meta" ? (zielKnapp[x.id] ?? []).map((z) => ({ produkt: z.produkt, tage: Math.round(z.tage), spend: r2(z.spend) })) : [],
       zielAusverkauft: x.kanal === "Meta" ? (zielAus[x.id] ?? []).map((z) => ({ produkt: z.produkt, spend: r2(z.spend) })) : [],
-      jetztUmsetzen: budgetNeuF != null && schritt !== 0 && !gesperrt && istAnpassungstag,
+      jetztUmsetzen: budgetNeuF != null && schritt !== 0 && !gesperrt && (istAnpassungstag || schritt < 0), // Kürzungen jeden Tag (Can, 02.01.2027)
     });
   }
   const order = { Runter: 0, Hoch: 1, Halten: 2, Lernen: 3 } as const;

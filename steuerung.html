@@ -464,7 +464,7 @@ function render(){
  { const jetzt=d.kampagnen.filter(k=>k.jetztUmsetzen),ges=d.kampagnen.filter(k=>k.gesperrtBis&&(k.status==="Hoch"||k.status==="Runter"));
   document.getElementById("heute").innerHTML=s.istAnpassungstag
    ?`<div class="banner ok" style="font-size:15px"><b>Heute ist Anpassungstag.</b> ${jetzt.length?`${jetzt.length} Kampagne${jetzt.length===1?"":"n"} jetzt anpassen (Spalte „Budget/Tag“, fett).`:"Heute ist keine Anpassung fällig."}${ges.length?` ${ges.length} mit Empfehlung sind noch gesperrt – nicht anfassen.`:""} Meta: höchstens alle ${d.regeln.sperreTageMeta||2} Tage, Google alle ${d.regeln.sperreTage} Tage.</div>`
-   :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – keine Budgets ändern.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>. Angepasst wird Mo, Mi und Fr.</div>`;
+   :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – nur Kürzungen.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>. Angepasst wird Mo, Mi und Fr.</div>`;
   if(s.shopBremse&&s.shopBremse.aktiv)document.getElementById("heute").innerHTML+=`<div class="banner bad"><b>Shop-Sicherung aktiv – keine Erhöhungen.</b> Der zusätzliche Euro Umsatz kostet ${s.shopBremse.zusatz>=99?"Werbung ohne Mehrumsatz":(s.shopBremse.zusatz*100).toFixed(0)+" Cent Werbung"} (Grenze 40 Cent). ${esc(s.shopBremse.info)}</div>`;
   else if(s.shopBremse&&s.shopBremse.zusatz!=null)document.getElementById("heute").innerHTML+=`<div class=g style="margin:4px 0 10px;font-size:12.5px">Shop-Sicherung: zusätzlicher Euro Umsatz kostet ${(s.shopBremse.zusatz*100).toFixed(0)} Cent Werbung (Grenze 40) · ${esc(s.shopBremse.info)}</div>`;
   if(warn.length)document.getElementById("heute").innerHTML=warn.map(w=>`<div class="banner bad"><b>Achtung Daten:</b> ${esc(w)}</div>`).join("")+document.getElementById("heute").innerHTML; }
@@ -520,7 +520,7 @@ function render(){
    const qc=k.quote==null?"":k.quote<k.erlaubt?"color:var(--green)":k.quote<=k.gewinnschwelle?"color:var(--amber)":"color:var(--red)";
    const heute=k.jetztUmsetzen&&k.budgetNeu&&(k.kanal||"Meta")==="Meta"?`<div style="margin-top:6px;white-space:nowrap;font-size:12px">${eur(k.budgetTag)} → <b>${neuTxt(k)}</b>${fgBtn(k)}</div>`
     :k.budgetNeu&&k.gesperrtBis?`<div class=g style="margin-top:6px;font-size:11.5px">${(k.letzteAenderung||"").slice(0,10)===D.heute?"heute schon geändert<br>":""}gesperrt bis ${dt(k.gesperrtBis)}</div>`
-    :k.budgetNeu&&(k.kanal||"Meta")!=="Meta"?`<div class=g style="margin-top:6px;font-size:11.5px">Google – Agentur</div>`
+    :k.budgetNeu&&(k.kanal||"Meta")!=="Meta"?`<div class=g style="margin-top:6px;font-size:11.5px">Google – im Google-Konto umsetzen</div>`
     :k.budgetNeu&&!d.shop.istAnpassungstag?`<div class=g style="margin-top:6px;font-size:11.5px">→ ${neuTxt(k)} am ${dt(d.shop.naechsterAnpassungstag)}</div>`:"";
    return `<tr><td class=l><span class="st ${k.status}">${k.status}</span>${heute}</td>
     <td class=l style="word-break:break-word">${nm(k)}<div class=g style="font-size:11.5px;margin-top:3px">${esc(k.kanal||"Meta")} · ${esc(k.kategorie)}${mix}</div></td>

@@ -56,7 +56,6 @@ export async function freigeben(env: Env, steu: any, body: any, heute: string): 
   const k = (steu?.kampagnen ?? []).find((x: any) => x.id === id);
   if (!k) return out({ ok: false, fehler: "Kampagne nicht in der Steuerung gefunden." }, 400);
   if ((k.kanal ?? "Meta") !== "Meta") return out({ ok: false, fehler: "Nur Meta-Budgets können freigegeben werden." }, 400);
-  if (!steu?.shop?.istAnpassungstag) return out({ ok: false, fehler: "Heute ist kein Anpassungstag." }, 400);
   if (!k.jetztUmsetzen || k.budgetNeu == null) return out({ ok: false, fehler: "Für diese Kampagne steht heute keine Anpassung an." }, 400);
   if (Math.round(k.budgetNeu) !== Math.round(neu) || Math.round(k.budgetTag) !== Math.round(alt)) return out({ ok: false, fehler: "Die Empfehlung hat sich geändert – Seite neu laden." }, 409);
   // Rundung kann knapp über 20 % liegen: dann auf genau 20 % begrenzen statt abzulehnen

@@ -894,6 +894,21 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
     const restUnten = tempo != null ? lyRest * Math.min(tempoVS ?? tempo, tempo) : 0;
     return tempo != null && lyWd > 0 ? { ty: l8.gesamt, lyWd, tempo, tempo8, tempoSaison, saisonTage, tempoVS, vsTage, lyRest, lyRestVS, restProj, restUnten, M: l8.gesamt > 0 ? restProj / l8.gesamt : 0, katL8: l8.kat, katMtd: mtd.kat, istGesamt: mtd.gesamt, restTage } : null;
   })().catch(() => null);
+  // Außerhalb Dezember (Can, 02.01.2027): Ist ebenfalls als netto + Versand − Retouren, damit Plan-Block und Shop-Block dieselbe Zahl zeigen
+  if (!saison && planData) {
+    try {
+      const mtd = await wahrerUmsatz(env, until.slice(0, 8) + "01", until);
+      for (const r of planData.kategorien as any[]) {
+        const neu = mtd.kat[r.kategorie] ?? r.ist, f = r.ist > 0 ? neu / r.ist : 1;
+        r.hochrechnung = r2((r.hochrechnung ?? 0) * f); r.ist = r2(neu);
+        r.erreichung = r.plan > 0 ? r4(r.hochrechnung / r.plan) : null;
+        r.ampel = r.erreichung == null ? null : r.erreichung >= RULES.planGruen ? "gruen" : r.erreichung >= RULES.planGelb ? "gelb" : "rot";
+      }
+      const fG = planData.gesamt.ist > 0 ? mtd.gesamt / planData.gesamt.ist : 1;
+      planData.gesamt.ist = r2(mtd.gesamt); planData.gesamt.hochrechnung = r2(planData.gesamt.hochrechnung * fG);
+      planData.gesamt.erreichung = planData.gesamt.plan > 0 ? r4(planData.gesamt.hochrechnung / planData.gesamt.plan) : null;
+    } catch { /* bleibt bei Produkt-Netto */ }
+  }
   if (saison && planData) {
     for (const r of planData.kategorien as any[]) {
       r.ist = r2(saison.katMtd[r.kategorie] ?? 0);

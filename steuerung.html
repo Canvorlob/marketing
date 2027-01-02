@@ -81,7 +81,7 @@ button.fg{margin-left:6px;padding:3px 10px;border-radius:14px;border:1px solid #
  <div class=filter id=shopF style="margin:6px 0 10px"><button data-p=monat class=on>Monat bisher</button><button data-p=1>Gestern</button><button data-p=7>7 Tage</button><button data-p=30>30 Tage</button><button data-p=90>90 Tage</button> <span style="font-size:12px;color:var(--mut)">eigener Zeitraum: <input type=date id=sd1> <input type=date id=sd2> <button id=sgo>anzeigen</button></span></div>
  <div class=h2s id=shopSub>Lade …</div>
  <div class=grid id=shop></div>
- <div class=h2s style="margin-top:14px"><b>Regeln</b> – bewertet wird immer der laufende Monat (1. bis gestern), egal welcher Zeitraum oben gewählt ist.</div>
+ <div class=h2s style="margin-top:14px"><b>Regeln</b> – bewertet wird der laufende Monat (1. bis gestern), in den ersten 6 Tagen die letzten 14 Tage – egal welcher Zeitraum oben gewählt ist.</div>
  <div class=grid id=shopRegel></div>
  <div id=bremse></div>
 </div>
@@ -454,7 +454,7 @@ function render(){
  if(!window.__shopInit){window.__shopInit=1;initShop()}
  document.getElementById("bremse").innerHTML=s.aktion?`<div class="banner info">Aktion „${esc(s.aktion.name)}“ läuft (${esc(s.aktion.von)} – ${esc(s.aktion.bis)}): Notbremse ist ausgesetzt.</div>`
   :s.notbremse?`<div class="banner bad">Notbremse aktiv: Zusätzlicher Umsatz kostet zu viel zusätzliche Werbung. Alle Erhöhungen sind gestoppt, Kürzungen laufen weiter.</div>`
-  :`<div class="banner ok">Notbremse aus: Erhöhungen sind erlaubt.</div>`;
+  :(s.shopBremse&&s.shopBremse.aktiv?`<div class="banner bad">Shop-Sicherung aktiv: Erhöhungen gestoppt, Kürzungen laufen (siehe oben).</div>`:`<div class="banner ok">Notbremse und Shop-Sicherung aus: Erhöhungen sind erlaubt.</div>`);
  if(s.googleMarkeKampagnen&&s.googleMarkeKampagnen.length)document.getElementById("bremse").innerHTML+=`<div class="banner info">Außen vor (Google-Markensuche, ${eur(s.googleMarke14)} im Bewertungszeitraum): ${s.googleMarkeKampagnen.map(k=>esc(k.name)).join(" · ")}</div>`;
 
 
@@ -464,7 +464,7 @@ function render(){
  { const jetzt=d.kampagnen.filter(k=>k.jetztUmsetzen),ges=d.kampagnen.filter(k=>k.gesperrtBis&&(k.status==="Hoch"||k.status==="Runter"));
   document.getElementById("heute").innerHTML=s.istAnpassungstag
    ?`<div class="banner ok" style="font-size:15px"><b>Heute ist Anpassungstag.</b> ${jetzt.length?`${jetzt.length} Kampagne${jetzt.length===1?"":"n"} jetzt anpassen (Spalte „Budget/Tag“, fett).`:"Heute ist keine Anpassung fällig."}${ges.length?` ${ges.length} mit Empfehlung sind noch gesperrt – nicht anfassen.`:""} Meta: höchstens alle ${d.regeln.sperreTageMeta||2} Tage, Google alle ${d.regeln.sperreTage} Tage.</div>`
-   :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – nur Kürzungen.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>. Angepasst wird Mo, Mi und Fr.</div>`;
+   :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – nur Kürzungen.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>.</div>`;
   if(s.shopBremse&&s.shopBremse.aktiv)document.getElementById("heute").innerHTML+=`<div class="banner bad"><b>Shop-Sicherung aktiv – keine Erhöhungen.</b> Der zusätzliche Euro Umsatz kostet ${s.shopBremse.zusatz>=99?"Werbung ohne Mehrumsatz":(s.shopBremse.zusatz*100).toFixed(0)+" Cent Werbung"} (Grenze 40 Cent). ${esc(s.shopBremse.info)}</div>`;
   else if(s.shopBremse&&s.shopBremse.zusatz!=null)document.getElementById("heute").innerHTML+=`<div class=g style="margin:4px 0 10px;font-size:12.5px">Shop-Sicherung: zusätzlicher Euro Umsatz kostet ${(s.shopBremse.zusatz*100).toFixed(0)} Cent Werbung (Grenze 40) · ${esc(s.shopBremse.info)}</div>`;
   if(warn.length)document.getElementById("heute").innerHTML=warn.map(w=>`<div class="banner bad"><b>Achtung Daten:</b> ${esc(w)}</div>`).join("")+document.getElementById("heute").innerHTML; }

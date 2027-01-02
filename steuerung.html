@@ -439,7 +439,7 @@ function render(){
  const d=ZM?zukunft(D,ZM):D,s=d.shop;
  for(const id of ["weeklySec","lpSec"]){const e=document.getElementById(id);if(e&&ZM)e.style.display="none";else if(e&&id==="weeklySec")e.style.display="";}
  { const k=document.getElementById("kamp");if(k)k.closest(".sec").style.display=ZM?"none":""; }
- document.getElementById("stand").innerHTML=`Bewertung (laufender Monat) ${dt(d.zeitraum.since)} – ${dt(d.zeitraum.until)} · berechnet ${new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · Meta + Google · Meta: Zählweise wie im Werbeanzeigenmanager (Klick + Ansicht) <span class=pill style="background:#fbeed6;color:#8a5a12">bis Lift-Test Januar</span> · Google-Faktor ${num(d.regeln.googleFaktor)} <span class="pill ann">Annahme</span>`;
+ document.getElementById("stand").innerHTML=`Bewertung ${d.zeitraum.since.slice(8,10)==="01"?"(laufender Monat)":"(letzte 14 Tage, Monatsanfang)"} ${dt(d.zeitraum.since)} – ${dt(d.zeitraum.until)} · berechnet ${new Date(d.generatedAt).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · Meta + Google · Meta: Zählweise wie im Werbeanzeigenmanager (Klick + Ansicht) <span class=pill style="background:#fbeed6;color:#8a5a12">bis Lift-Test Januar</span> · Google-Faktor ${num(d.regeln.googleFaktor)} <span class="pill ann">Annahme</span>`;
  document.getElementById("src").textContent="Meta (Zählweise wie Werbeanzeigenmanager), Google Ads (Googles Zuordnung), Shopify-Bestellungen, Sevio-Kategorien";
 
  // „Heute anpassen“ entfernt (Can 07.12.2026): gearbeitet wird Kategorie für Kategorie
@@ -464,7 +464,7 @@ function render(){
  { const jetzt=d.kampagnen.filter(k=>k.jetztUmsetzen),ges=d.kampagnen.filter(k=>k.gesperrtBis&&(k.status==="Hoch"||k.status==="Runter"));
   document.getElementById("heute").innerHTML=s.istAnpassungstag
    ?`<div class="banner ok" style="font-size:15px"><b>Heute ist Anpassungstag.</b> ${jetzt.length?`${jetzt.length} Kampagne${jetzt.length===1?"":"n"} jetzt anpassen (Spalte „Budget/Tag“, fett).`:"Heute ist keine Anpassung fällig."}${ges.length?` ${ges.length} mit Empfehlung sind noch gesperrt – nicht anfassen.`:""} Meta: höchstens alle ${d.regeln.sperreTageMeta||2} Tage, Google alle ${d.regeln.sperreTage} Tage.</div>`
-   :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – keine Budgets ändern.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>. Angepasst wird Mo, Mi und Fr, bis 18.12. jeden Werktag.</div>`;
+   :`<div class="banner info" style="font-size:15px"><b>Heute kein Anpassungstag – keine Budgets ändern.</b> Nächster Anpassungstag: <b>${dt(s.naechsterAnpassungstag)}</b>. Angepasst wird Mo, Mi und Fr.</div>`;
   if(s.shopBremse&&s.shopBremse.aktiv)document.getElementById("heute").innerHTML+=`<div class="banner bad"><b>Shop-Sicherung aktiv – keine Erhöhungen.</b> Der zusätzliche Euro Umsatz kostet ${s.shopBremse.zusatz>=99?"Werbung ohne Mehrumsatz":(s.shopBremse.zusatz*100).toFixed(0)+" Cent Werbung"} (Grenze 40 Cent). ${esc(s.shopBremse.info)}</div>`;
   else if(s.shopBremse&&s.shopBremse.zusatz!=null)document.getElementById("heute").innerHTML+=`<div class=g style="margin:4px 0 10px;font-size:12.5px">Shop-Sicherung: zusätzlicher Euro Umsatz kostet ${(s.shopBremse.zusatz*100).toFixed(0)} Cent Werbung (Grenze 40) · ${esc(s.shopBremse.info)}</div>`;
   if(warn.length)document.getElementById("heute").innerHTML=warn.map(w=>`<div class="banner bad"><b>Achtung Daten:</b> ${esc(w)}</div>`).join("")+document.getElementById("heute").innerHTML; }
@@ -481,8 +481,8 @@ function render(){
     ["Gewinn laut Plan",eur(g.gewinnPlan),"aus Sandys Gewinn-/Verlustplanung"]
    ].map(t=>`<div class=tile><div class=nm>${t[0]}</div><div class=val>${t[1]}</div><div class=d>${t[2]}</div></div>`).join("")}</div>`}
   else if(g){const er=g.hochrechnung/g.plan,amp=er>=.95?"gruen":er>=.8?"gelb":"rot";
-   el.style.display="";el.innerHTML=`<h2>Shop gesamt · Dezember <span class=pill>Stand bis ${dt(g.bis)}</span></h2>
-   <div class=h2s>Hochrechnung nach dem Verlauf von Dezember 2025 (starke Tage bis 18.12., Einbruch 19.–24.12., Erholung danach), hochgerechnet mit dem Tempo der ganzen Saison gegenüber denselben Wochentagen im Vorjahr – ohne Aktionstage und ohne die Versandschluss-Tage. Nach dem Versandschluss laufen die Tage bis Heiligabend im Tempo seit Versandschluss; die Spanne zeigt unten alle Resttage in diesem Tempo, oben das Tempo der letzten 8 Tage. Umsatz = netto + Versand − Retouren.</div>
+   el.style.display="";el.innerHTML=`<h2>Shop gesamt · ${new Date((d.plan&&d.plan.monat||"2026-12")+"-01T00:00:00").toLocaleDateString("de-DE",{month:"long",year:"numeric"})} <span class=pill>Stand bis ${dt(g.bis)}</span></h2>
+   <div class=h2s>${esc((d.plan&&d.plan.hinweis)||"")}</div>
    <div class=grid>${[
     ["Plan Monat",eur(g.plan),`Sevio-Umsatzplan · mit Ware möglich ${g.moeglich?eur(g.moeglich):"–"}${g.moeglich&&g.moeglich<g.plan?" – Lager ist der Engpass":""}`],
     ["Ist bisher",eur(g.ist),`noch offen ${eur(g.offen)}`],

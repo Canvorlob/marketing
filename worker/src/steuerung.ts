@@ -504,6 +504,8 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   // Nach einer großen Aktion sind die ersten Tage erfahrungsgemäß schwach (Can, 07.12.2026: wie im Vorjahr) – die zählen nicht mit
   let since = until.slice(0, 8) + "01";
   for (const ende of RULES.aktionsEnden) { const ab = shift(ende, RULES.nachlaufTage + 1); if (ab > since && ab <= shift(until, -2)) since = ab; }
+  // Monatsanfang (Can, 02.01.2027): unter 7 Tagen im Monat reichen die Daten nicht – dann die letzten 14 Tage bewerten
+  if (Math.round((Date.parse(until) - Date.parse(since)) / 86400000) + 1 < 7) since = shift(until, -13);
   const tageFenster = Math.round((Date.parse(until) - Date.parse(since)) / 86400000) + 1;
   const since28 = shift(until, -27);
   const hinweise: string[] = [];

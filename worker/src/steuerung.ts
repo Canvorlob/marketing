@@ -354,7 +354,10 @@ async function categoryOfLink(env: Env, link: string | null, map: Record<string,
   const h = handleFromLink(link);
   if (h.kind === "home" || h.kind === "none" || h.kind === "extern") return ALLGEMEIN;
   const key = `${h.kind}:${h.handle}`;
-  if (map[key]) return map[key];
+  // Produkt-Links immer zuerst frisch über Sevio auflösen (Can, 02.01.2027): sonst bleibt eine alte Zuordnung hängen, wenn Sevio die Kategorie ändert
+  if (h.kind === "product") { const direct = katOfHandle(h.handle!); if (direct) { map[key] = direct; return direct; } }
+  if (map[key] && map[key] !== ALLGEMEIN) return map[key];
+  if (map[key] === ALLGEMEIN && h.kind !== "product") return map[key];
   if (failedThisRun.has(key)) return ALLGEMEIN; // pro Lauf nur ein Versuch je Link
   if (lookupBudget <= 0) { failedThisRun.add(key); return ALLGEMEIN; }
   lookupBudget -= 2;
@@ -570,14 +573,23 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
   if (ohneSumme > 0) hinweise.push(`${Math.round(ohneSumme).toLocaleString("de-DE")} € Umsatz (${(ohneSumme / (shop28 || 1) * 100).toFixed(1).replace(".", ",")} %) gehören zu Produkten ohne Sevio-Kategorie – siehe Liste unten.`);
 
   const shopDB = shopMitEK > 0 ? 1 - shopEK / shopMitEK - shopVar / shop28 : null;
+  // Plan früh laden (Can, 02.01.2027): Kategorien mit eigenem Plan (≥ 0,5 % vom Monatsplan) werden auch ohne Umsatz eigenständig geführt
+  const planData = sevio ? await planIst(env, sevio, today).catch(() => null) : null;
+  const planGes = planData ? (planData.kategorien as any[]).reduce((a: number, r: any) => a + (r.plan || 0), 0) : 0;
+  const mitPlan = new Set<string>(planData ? (planData.kategorien as any[]).filter((r: any) => planGes > 0 && r.plan >= 0.005 * planGes).map((r: any) => r.kategorie) : []);
   const kat: Record<string, Kat> = {};
   for (const [name, c] of Object.entries(k)) {
-    if (c.umsatz < 0.005 * shop28) continue; // Kleinstkategorien (<0,5 % Umsatz) nicht eigenständig steuern
+    if (c.umsatz < 0.005 * shop28 && !mitPlan.has(name)) continue; // Kleinstkategorien ohne eigenen Plan nicht eigenständig steuern
     if (name === OHNE) continue;             // keine echte Kategorie → zählt gegen den Shop (Allgemein), bis Sevio gepflegt ist
+    const klein = c.umsatz < 0.005 * shop28; // neue Kategorie mit Plan, noch kaum Umsatz → Shop-Werte bis echte Zahlen da sind
     const wq = c.umsatzMitEK > 0 ? c.ek / c.umsatzMitEK : (shopMitEK > 0 ? shopEK / shopMitEK : 0.35);
-    const db = 1 - wq - c.var / c.umsatz;
-    const faktor = c.mainOwnNet > 0 ? c.mainOrderNet / c.mainOwnNet : 1;
+    const db = klein ? (shopDB ?? 0.5) : 1 - wq - c.var / c.umsatz;
+    const faktor = !klein && c.mainOwnNet > 0 ? c.mainOrderNet / c.mainOwnNet : 1;
     kat[name] = { name, umsatz: r2(c.umsatz), db: r4(db), faktor: r4(faktor), erlaubt: 0, gewinnschwelle: r4(db * faktor), spend14: 0, spendMeta14: 0, spendGoogle14: 0, umsatzMeta14: 0, quote14: null, ampel: null, kampagnen: 0 };
+  }
+  for (const name of mitPlan) if (!kat[name] && name !== OHNE && name !== ALLGEMEIN) {
+    const db = shopDB ?? 0.5;
+    kat[name] = { name, umsatz: 0, db: r4(db), faktor: 1, erlaubt: 0, gewinnschwelle: r4(db), spend14: 0, spendMeta14: 0, spendGoogle14: 0, umsatzMeta14: 0, quote14: null, ampel: null, kampagnen: 0 };
   }
   // Normierung: umsatzgewichteter Schnitt der erlaubten Quoten = 25 %
   const list = Object.values(kat);
@@ -849,7 +861,6 @@ export async function computeSteuerung(env: Env, get: Fetcher, now = Date.now())
 
   // Wachstumsmodus (Can, 07.12.2026): Kategorie über Plan und Shop unter 25 % → darf über die erlaubte Quote wachsen,
   // solange der zusätzliche Werbe-Euro (letzte 3 Tage gegen die Tage davor) unter 40 % Quote bleibt.
-  const planData = sevio ? await planIst(env, sevio, today) : null;
   // Saisonale Hochrechnung (Can, 11.12.2026): Ist + Vorjahres-Rest (nach Datum) × Tempo der letzten 8 Tage gegen dieselben Wochentage im Vorjahr
   const saison = await (async () => {
     if (!planData || until.slice(5, 7) !== "12") return null;

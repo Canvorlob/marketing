@@ -1,6 +1,6 @@
 {
- "_stand": "2026-12-16",
- "_quelle": "Sevio pnl_values (Steuerung – Gewinn-/Verlustplanung), Umsätze 2027 von Sandy am 16.12.2026 aktualisiert, von Claude übernommen.",
+ "_stand": "2027-01-02",
+ "_quelle": "Sevio pnl_values (Steuerung – Gewinn-/Verlustplanung), Umsätze 2027 von Sandy am 16.12.2026 aktualisiert, von Claude übernommen. Wareneinkauf 2027 am 02.01.2027 von Can (Screenshot Planung) übernommen.",
  "monate": {
   "2026-12": {
    "umsatz": 800000,
@@ -30,7 +30,7 @@
   },
   "2027-01": {
    "umsatz": 645000,
-   "waren": 116978.25,
+   "waren": 195384,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
@@ -56,7 +56,7 @@
   },
   "2027-02": {
    "umsatz": 647000,
-   "waren": 126832.41,
+   "waren": 216098,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
@@ -82,7 +82,7 @@
   },
   "2027-03": {
    "umsatz": 708000,
-   "waren": 129134.83,
+   "waren": 201206,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
@@ -108,7 +108,7 @@
   },
   "2027-04": {
    "umsatz": 552000,
-   "waren": 109112.82,
+   "waren": 161604,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
@@ -134,7 +134,7 @@
   },
   "2027-05": {
    "umsatz": 641000,
-   "waren": 133955.13,
+   "waren": 181107,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
@@ -160,7 +160,7 @@
   },
   "2027-06": {
    "umsatz": 630000,
-   "waren": 151859.21,
+   "waren": 219797,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
@@ -186,7 +186,7 @@
   },
   "2027-07": {
    "umsatz": 709000,
-   "waren": 131527.88,
+   "waren": 202051,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
@@ -212,7 +212,7 @@
   },
   "2027-08": {
    "umsatz": 814000,
-   "waren": 148186.51,
+   "waren": 180709,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
@@ -238,7 +238,7 @@
   },
   "2027-09": {
    "umsatz": 738000,
-   "waren": 151561,
+   "waren": 191714,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
@@ -264,7 +264,7 @@
   },
   "2027-10": {
    "umsatz": 714000,
-   "waren": 143779,
+   "waren": 173508,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
@@ -290,7 +290,7 @@
   },
   "2027-11": {
    "umsatz": 1922000,
-   "waren": 353788,
+   "waren": 475860,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
@@ -316,7 +316,7 @@
   },
   "2027-12": {
    "umsatz": 1280000,
-   "waren": 212800,
+   "waren": 300962,
    "prozent": {
     "zoll": 3.7,
     "spedition": 4.3,
